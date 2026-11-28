@@ -87,11 +87,11 @@ try {
   if (!fetchLog[0].url.includes('ting-export-relay-1.b921603.workers.dev')) fail('首請求未優先走站長通道: ' + fetchLog[0].url.slice(0, 100));
   const login = fetchLog.find((f) => f.url.includes('/api/v2/auth/authorize'));
   if (!login) return fail('沒有登入請求');
-  if (!login.body || !login.body.includes('passwordhash')) return fail('登入 payload 沒用 passwordhash: ' + login.body);
+  if (!login.body || !login.body.includes('passhash') && !login.body.includes('passwordhash')) return fail('登入 payload 沒用 passhash（生產線形狀）: ' + login.body);
   if (login.method !== 'POST') return fail('登入不是 POST');
   const uniqHosts = [...new Set(fetchLog.map((f) => new URL(f.url).host))];
   console.log('✓ 請求數:', fetchLog.length, '｜通道主機:', uniqHosts.join(', '));
-  console.log('✓ 登入 payload 含 passwordhash ✓ POST ✓');
+  console.log('✓ 登入 payload 含 passhash ✓ POST ✓');
   if (!els.msg.className.includes('ok')) fail('結束訊息非成功: ' + els.msg.className + ' ' + els.msg.textContent);
   console.log('✓ 完成訊息:', els.msg.textContent);
   if (els.result.style.display !== 'block') fail('結果區未顯示');

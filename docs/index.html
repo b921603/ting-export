@@ -200,10 +200,10 @@ async function run() {
     const label = lang === 'es' ? '每日西语听力' : '每日英语听力';
     const mask = account.length > 4 ? account.slice(0, 2) + '***' + account.slice(-2) : account;
     const lg = await xmit(lang, {}, true, 'POST', '/api/v2/auth/authorize',
-      { username: account, passwordhash: _E.pwd(password) });
+      { username: account, passhash: _E.pwd(password) });
     const lj = jp(lg.text) || {};
-    const token = lj.token || (lj.data && lj.data.token) || '';
-    const userid = lj.userid || (lj.data && lj.data.userid) || '';
+    const token = lj.token || (lj.data && lj.data.token) || (lj.data && lj.data.user && lj.data.user.token) || '';
+    const userid = lj.userid || (lj.data && lj.data.userid) || (lj.data && lj.data.user && lj.data.user.userid) || '';
     if (lg.code === 401 || lg.code === 400 || !token) {
       say('登入沒有成功。請確認帳號與密碼後再試一次。', 'err');
       return;
