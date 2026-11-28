@@ -21,9 +21,11 @@
 
 瀏覽器的安全模型需要一個「通道」代為轉發請求。網頁的通道順序：
 
-1. **本地通道**（推薦）：終端機執行 `npx github:b921603/ting-export relay`（需 Node.js），
-   網頁自動偵測 `127.0.0.1:8788`——零雲端、零設定、只在你的機器上
-2. **私人雲端通道**：頁面按鈕一鍵部署到 Cloudflare（永不休眠）或 Render，網址貼進欄位
+1. **本地通道**（推薦）：
+   - 下載[雙擊即用版](https://github.com/b921603/ting-export/releases/latest/download/ting-relay-windows-amd64.exe)（Windows）／[macOS 版](https://github.com/b921603/ting-export/releases/latest/download/ting-relay-darwin-arm64)（免安裝，雙擊執行）
+   - 或終端機執行 `npx github:b921603/ting-export relay`（需 Node.js）
+   - 網頁自動偵測 `127.0.0.1:8788`——零雲端、零設定、只在你的機器上
+2. **服務引擎版**：`worker/` 目錄一鍵部署到 Cloudflare 後，那個網址**本身就是完整服務**（網頁＋通道一體），分享給任何人直接用
 3. **公用通道**：留空時自動嘗試（公用轉發服務經常飽和，不通不是你的問題）
 
 ## 命令列版

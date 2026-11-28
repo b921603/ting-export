@@ -107,7 +107,7 @@
       <a href="https://render.com/deploy?repo=https://github.com/b921603/ting-export" target="_blank" rel="noopener"><img alt="Deploy to Render" src="https://render.com/images/deploy-to-render-button.svg" style="height:40px;border-radius:8px"></a>
     </div>
     <ol class="steps">
-      <li><b>本地通道（最快最穩）</b>：裝有 Node.js 的話，終端機執行 <code>npx github:b921603/ting-export relay</code>，網頁會自動偵測，零雲端零設定</li>
+      <li><b>本地通道（最快最穩）</b>：<a href="https://github.com/b921603/ting-export/releases/latest/download/ting-relay-windows-amd64.exe" download>⬇ Windows 雙擊版</a> · <a href="https://github.com/b921603/ting-export/releases/latest/download/ting-relay-darwin-arm64" download>macOS</a>（下載後雙擊執行，保持視窗開著）；或 <code>npx github:b921603/ting-export relay</code>（有 Node.js 的話）</li>
       <li><b>Cloudflare</b>：點上按鈕 → GitHub 登入 → 自動部署 → 複製 <code>xxx.workers.dev</code> 網址貼進上方欄位（永不休眠）</li>
       <li><b>Render</b>：點按鈕 → 建立服務 → 貼網址（免費方案閒置 15 分鐘會休眠，喚醒約 30 秒）</li>
     </ol>
@@ -281,6 +281,18 @@ async function xmit(lang, cred, v, method, path, body) {
     'EudicUserAgent': tag,
   };
   if (body) headers['Content-Type'] = 'application/json';
+  /* ⓪ 同源通道（站點本身就是服務引擎時）*/
+  if (location && location.origin && !/github\.io$/.test(location.hostname) && location.protocol === 'https:') {
+    try {
+      const r = await fetch(location.origin + '/relay?' + PORTAL + path, {
+        method, headers,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(60000),
+      });
+      const t = await r.text();
+      if (!isNoise(t)) { setMode('服務引擎', true); return { code: r.status, text: t }; }
+    } catch (_) { /* fall through */ }
+  }
   /* ① 本地通道（零雲端、永久可用）*/
   if (localOk !== false) {
     try {
