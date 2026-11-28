@@ -28,8 +28,8 @@ const RESP = {
   '/api/v2/auth/UserInfo': { code: 200, body: JSON.stringify({ profile: { nickname: '測試俠' } }) },
   '/api/v3/user/checkin': { code: 200, body: JSON.stringify({ continuous: 9, goldcount: 4242 }) },
   '/api/v5/ting/subscribecollections': { code: 200, body: JSON.stringify({ collections: [{ id: 'c1', name: '夾一' }, { id: 'c2', name: '夾二' }] }) },
-  '/api/v5/ting/subscribecollection/c1': { code: 200, body: JSON.stringify({ channels: [{ name: '頻道甲' }, { name: '頻道乙' }] }) },
-  '/api/v5/ting/subscribecollection/c2': { code: 200, body: JSON.stringify({ channels: [{ name: '頻道丙' }] }) },
+  '/api/v5/ting/subscribecollection/c1': { code: 200, body: JSON.stringify({ channels: [{ title: '頻道甲', excerpt: '甲的簡介文字', tags: ['Podcast'] }, { specialtitle: '頻道乙' }] }) },
+  '/api/v5/ting/subscribecollection/c2': { code: 200, body: JSON.stringify({ channels: [{ title: '頻道丙', excerpt: '丙的簡介文字' }] }) },
 };
 async function fetchStub(url, opts) {
   fetchLog.push({ url, method: opts && opts.method, body: opts && opts.body });
@@ -99,7 +99,9 @@ try {
   const chipText = els.chips.innerHTML ? els.chips.children.map((c) => c.textContent).join(' / ') : els.chips.textContent;
   console.log('✓ 統計 chips:', chipText);
   if (!els.prev.textContent.includes('夾一') || !els.prev.textContent.includes('頻道甲')) fail('預覽沒有收藏夾內容');
-  console.log('✓ 預覽含收藏夾與頻道');
+  if (!els.prev.textContent.includes('甲的簡介文字')) fail('頻道簡介沒有進輸出');
+  if (!els.prev.textContent.includes('〔Podcast〕')) fail('頻道標籤沒有進輸出');
+  console.log('✓ 預覽含收藏夾、頻道、簡介與標籤');
   if (!els.stage.textContent && !els.stage.innerHTML) fail('文字進度（stage）沒有更新');
   console.log('✓ 文字進度有更新（' + (els.stage.children.length || 1) + ' 條）');
   if (!sandbox.localStorage._s.ting_rec) fail('飛行紀錄器沒有寫入 localStorage');
