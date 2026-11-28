@@ -74,7 +74,7 @@
   <div class="card">
     <h2><span class="stepnum">1</span>登入 <span class="pill" id="modepill">模式：自動</span></h2>
     <label for="backend">傳輸服務網址（推薦：自己部署一個，見下方按鈕；留空＝自動嘗試公用通道）</label>
-    <input type="text" id="backend" placeholder="https://ting-export-xxxx.onrender.com">
+    <input type="text" id="backend" placeholder="留空＝自動：本地通道 → 公用通道；或貼上你的 xxx.workers.dev / xxx.onrender.com">
     <label for="lang">產品</label>
     <select id="lang">
       <option value="en">每日英语听力（英语）</option>
@@ -101,17 +101,17 @@
   </div>
 
   <div class="card">
-    <h2><span class="stepnum">2</span>推薦：部署專屬傳輸服務（免費 · 約 2 分鐘 · 一勞永逸）</h2>
+    <h2><span class="stepnum">2</span>專屬通道（免費 · 一勞永逸 · 三選一）</h2>
     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+      <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/b921603/ting-export" target="_blank" rel="noopener"><button style="margin:0; display:inline-block;">☁️ 一鍵部署到 Cloudflare（推薦 · 永不休眠 · 約 30 秒）</button></a>
       <a href="https://render.com/deploy?repo=https://github.com/b921603/ting-export" target="_blank" rel="noopener"><img alt="Deploy to Render" src="https://render.com/images/deploy-to-render-button.svg" style="height:40px;border-radius:8px"></a>
-      <a href="https://app.koyeb.com/deploy?type=git&amp;repository=github.com/b921603/ting-export&amp;branch=main&amp;builder=dockerfile&amp;ports=8787;http;/health" target="_blank" rel="noopener"><img alt="Deploy to Koyeb" src="https://www.koyeb.com/static/images/deploy/button.svg" style="height:40px;border-radius:8px"></a>
     </div>
     <ol class="steps">
-      <li>點上方按鈕 → 用 GitHub 帳號登入 → 建立服務（免費方案，免信用卡）</li>
-      <li>建置完成後複製網址（長得像 <code>https://xxx.onrender.com</code>）</li>
-      <li>貼進上面「傳輸服務網址」欄位 → 之後匯出都走你自己的通道</li>
+      <li><b>本地通道（最快最穩）</b>：裝有 Node.js 的話，終端機執行 <code>npx github:b921603/ting-export relay</code>，網頁會自動偵測，零雲端零設定</li>
+      <li><b>Cloudflare</b>：點上按鈕 → GitHub 登入 → 自動部署 → 複製 <code>xxx.workers.dev</code> 網址貼進上方欄位（永不休眠）</li>
+      <li><b>Render</b>：點按鈕 → 建立服務 → 貼網址（免費方案閒置 15 分鐘會休眠，喚醒約 30 秒）</li>
     </ol>
-    <p class="priv">免費方案閒置 15 分鐘會休眠；匯出前若失敗，先開一次服務網址喚醒（約 30 秒）。部署的是你自己的私有實例，只有你在用。</p>
+    <p class="priv">三種通道都是只有你在用的私有實例，不儲存任何資料。</p>
     <details>
       <summary>技術派：也可以自架 10 行 Worker 當傳輸層</summary>
       <p style="margin-top:8px">到 <a href="https://workers.cloudflare.com" target="_blank" rel="noopener">Cloudflare Workers</a>（免費）建 Worker，貼上以下程式碼部署，把網址填進上面欄位（格式 <code>https://xxx.workers.dev</code>）：</p>
@@ -226,12 +226,53 @@ const PUB = [
   { name: 'workers.dev', wrap: (u) => 'https://test.cors.workers.dev/?' + u },
   { name: 'cors.eu.org', wrap: (u) => 'https://cors.eu.org/' + u },
   { name: 'cors.lol', wrap: (u) => 'https://api.cors.lol/?url=' + encodeURIComponent(u) },
+  { name: 'allorigins', wrap: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
   { name: 'codetabs', wrap: (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) },
 ];
 const isNoise = (t) => !t || t.trim().startsWith('<') || /cloudflare|rate limit|api key/i.test(t.slice(0, 300));
 function getBackend() { return ($('backend').value || '').trim().replace(/\/+$/, ''); }
 function setMode(txt, ok) { const e = $('modepill'); e.textContent = '模式：' + txt; e.className = 'pill' + (ok === undefined ? '' : ok ? ' ok' : ' err'); }
 
+let localOk = null; // null=未測 true/false
+async function viaLocal(headers, method, path, body) {
+  const r = await fetch('http://127.0.0.1:8788/relay?' + PORTAL + path, {
+    method, headers,
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(8000),
+  });
+  const t = await r.text();
+  if (isNoise(t)) throw new Error('noise');
+  localOk = true;
+  return { code: r.status, text: t };
+}
+async function viaRelay(base, headers, method, path, body, timeout) {
+  const r = await fetch(base + '/relay?' + PORTAL + path, {
+    method, headers,
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(timeout),
+  });
+  const t = await r.text();
+  if (isNoise(t)) throw new Error('noise');
+  return { code: r.status, text: t };
+}
+async function racePublic(headers, method, path, body) {
+  for (let wave = 0; wave < 2; wave++) {
+    const jobs = PUB.map((x) => (async () => {
+      const r = await fetch(x.wrap(PORTAL + path), {
+        method, headers,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(15000),
+      });
+      const t = await r.text();
+      if (isNoise(t)) throw new Error(x.name);
+      return { code: r.status, text: t, via: x.name };
+    })());
+    const win = await Promise.any(jobs).catch(() => null);
+    if (win) return win;
+    if (wave === 0) await new Promise((r) => setTimeout(r, 1500)); // 第二波前小歇
+  }
+  return null;
+}
 async function xmit(lang, cred, v, method, path, body) {
   const tag = lang === 'es' ? _UAS : _UAE;
   const headers = {
@@ -240,30 +281,28 @@ async function xmit(lang, cred, v, method, path, body) {
     'EudicUserAgent': tag,
   };
   if (body) headers['Content-Type'] = 'application/json';
+  /* ① 本地通道（零雲端、永久可用）*/
+  if (localOk !== false) {
+    try {
+      const out = await viaLocal(headers, method, path, body);
+      setMode('本地通道', true);
+      return out;
+    } catch (_) { if (localOk === null) localOk = false; }
+  }
+  /* ② 私人雲端通道 */
   const be = getBackend();
   if (be) {
     try {
-      const r = await fetch(be + '/relay?' + PORTAL + path, {
-        method, headers,
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(60000),
-      });
-      const t = await r.text();
-      if (!isNoise(t)) { setMode('私人通道', true); return { code: r.status, text: t }; }
+      const out = await viaRelay(be, headers, method, path, body, 60000);
+      setMode('私人通道', true);
+      return out;
     } catch (_) { /* fall through */ }
   }
-  const jobs = PUB.map((x) => (async () => {
-    const r = await fetch(x.wrap(PORTAL + path), {
-      method, headers,
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(25000),
-    });
-    const t = await r.text();
-    if (isNoise(t)) throw new Error(x.name + ' 不可用');
-    return { code: r.status, text: t, via: x.name };
-  })());
-  const win = await Promise.any(jobs).catch(() => null);
-  if (!win) throw new Error('所有傳輸通道都不可用。\n建議：部署專屬傳輸服務（見下方「推薦」卡，約 2 分鐘），把網址貼進上方欄位即可。');
+  /* ③ 公用通道（盡力而為）*/
+  const win = await racePublic(headers, method, path, body);
+  if (!win) {
+    throw new Error('公用通道目前全部飽和（這是公用轉發服務的常態，不是你的設定問題）。\n\n三個解法擇一：\n① 本地通道：終端機執行 npx github:b921603/ting-export relay（需 Node.js，最穩）\n② 雲端通道：點下方「一鍵部署到 Cloudflare」（約 30 秒，永不休眠），網址貼進上方欄位\n③ 稍後再試公用通道');
+  }
   setMode('公用：' + win.via, true);
   return { code: win.code, text: win.text };
 }
@@ -394,6 +433,12 @@ $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') fullRu
 $('backend').addEventListener('change', () => localStorage.setItem('ting_backend', getBackend()));
 $('ping').addEventListener('click', async () => {
   const lines = [];
+  try {
+    const r = await fetch('http://127.0.0.1:8788/health', { signal: AbortSignal.timeout(6000) });
+    const ok = r.ok;
+    lines.push('本地通道：' + (ok ? '✓ 可用（終端機的 npx 還在跑，直接匯出即可）' : 'HTTP ' + r.status));
+    if (ok) { localOk = true; setMode('本地通道', true); }
+  } catch (_) { lines.push('本地通道：未啟動（選配；啟動：npx github:b921603/ting-export relay）'); }
   const be = getBackend();
   if (be) {
     try {

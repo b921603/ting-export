@@ -1,0 +1,6 @@
+name = "ting-export-relay"
+main = "worker/relay.js"
+compatibility_date = "2024-09-01"
+
+[vars]
+# 只允許轉發到官方 API
