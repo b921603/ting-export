@@ -46,7 +46,7 @@ export default {
       return new Response('{"ok":true,"mode":"worker"}', { headers: { 'Content-Type': 'application/json', ...cors } });
     }
     if (u.pathname === '/relay') {
-      if (throttled(ip, 60)) return new Response('rate limited', { status: 429, headers: cors });
+      if (throttled(ip, 240)) return new Response('rate limited', { status: 429, headers: cors });
       const raw = u.search.slice(1);
       const target = raw.startsWith('/') ? 'https://api.frdic.com' + raw : raw;
       if (!/^https:\\/\\/api\\.frdic\\.com\\//.test(decodeURIComponent(target))) {

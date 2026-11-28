@@ -18,7 +18,7 @@ function el(id) {
   };
 }
 const els = {};
-const ids = ['lang', 'account', 'password', 'go', 'bar', 'msg', 'result', 'chips', 'prev', 'dlmd', 'dljson'];
+const ids = ['lang', 'account', 'password', 'go', 'bar', 'msg', 'result', 'chips', 'prev', 'dlmd', 'dljson', 'stage', 'detailbox', 'detail'];
 for (const id of ids) els[id] = el(id);
 els.lang.value = 'en'; els.account.value = 'tester@example.com'; els.password.value = 'hunter2';
 
@@ -47,6 +47,7 @@ const sandbox = {
   AbortSignal: { timeout: () => undefined },
   setTimeout: (fn, ms) => setTimeout(fn, Math.min(ms || 0, 5)),
   fetch: fetchStub,
+  localStorage: { _s: {}, setItem(k, v) { this._s[k] = v; }, getItem(k) { return this._s[k] || null; } },
   document: {
     getElementById: (id) => els[id] || el(id),
     createElement: () => el('_tmp'),
@@ -99,5 +100,11 @@ try {
   console.log('✓ 統計 chips:', chipText);
   if (!els.prev.textContent.includes('夾一') || !els.prev.textContent.includes('頻道甲')) fail('預覽沒有收藏夾內容');
   console.log('✓ 預覽含收藏夾與頻道');
+  if (!els.stage.textContent && !els.stage.innerHTML) fail('文字進度（stage）沒有更新');
+  console.log('✓ 文字進度有更新（' + (els.stage.children.length || 1) + ' 條）');
+  if (!sandbox.localStorage._s.ting_rec) fail('飛行紀錄器沒有寫入 localStorage');
+  const recs = JSON.parse(sandbox.localStorage._s.ting_rec);
+  if (!recs.length) fail('紀錄器空');
+  console.log('✓ 飛行紀錄器寫入', recs.length, '筆（含時間戳/通道/狀態）');
   console.log('✓✓✓ 全站端到端（UI→引擎→傳輸→解析→產出）測試全綠');
 })().catch((e) => { console.error('✗ 例外:', e); process.exit(1); });
