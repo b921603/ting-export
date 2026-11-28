@@ -78,13 +78,13 @@ try {
     try { u = new URL(f.url); } catch (_) { fail(`URL 解析失敗: ${f.url.slice(0, 120)}`); }
     if (u.protocol !== 'https:' || !f.url.includes('api.frdic.com')) fail(`請求 URL 形狀錯誤: ${f.url.slice(0, 120)}`);
   }
-  const station = fetchLog.filter((f) => f.url.includes('ting-export-relay.b921603.workers.dev'));
+  const station = fetchLog.filter((f) => f.url.includes('ting-export-relay-1.b921603.workers.dev'));
   if (!station.length) fail('站長通道未被使用');
   for (const f of station) {
-    if (!/^https:\/\/ting-export-relay\.b921603\.workers\.dev\/relay\?https:\/\/api\.frdic\.com\//.test(f.url))
+    if (!/^https:\/\/ting-export-relay-1\.b921603\.workers\.dev\/relay\?https:\/\/api\.frdic\.com\//.test(f.url))
       fail(`站長通道 URL 形狀錯誤: ${f.url.slice(0, 120)}`);
   }
-  if (!fetchLog[0].url.includes('ting-export-relay.b921603.workers.dev')) fail('首請求未優先走站長通道: ' + fetchLog[0].url.slice(0, 100));
+  if (!fetchLog[0].url.includes('ting-export-relay-1.b921603.workers.dev')) fail('首請求未優先走站長通道: ' + fetchLog[0].url.slice(0, 100));
   const login = fetchLog.find((f) => f.url.includes('/api/v2/auth/authorize'));
   if (!login) return fail('沒有登入請求');
   if (!login.body || !login.body.includes('passwordhash')) return fail('登入 payload 沒用 passwordhash: ' + login.body);
