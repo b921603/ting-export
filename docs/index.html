@@ -101,7 +101,11 @@
   </div>
 
   <div class="card">
-    <h2><span class="stepnum">2</span>專屬通道（免費 · 一勞永逸 · 三選一）</h2>
+    <div style="background:rgba(57,194,109,.1); border:1px solid rgba(57,194,109,.3); border-radius:10px; padding:10px 14px; font-size:.88rem; margin-bottom:14px;">
+      ✅ <b>服務引擎已上線</b>——匯出直接可用，無需任何設定！
+      也可以用完整服務版：<a href="https://ting-export-relay.b921603.workers.dev/" target="_blank" rel="noopener">ting-export-relay.b921603.workers.dev</a>（網頁＋通道一體）
+    </div>
+    <h2><span class="stepnum">2</span>專屬通道（選配 · 想更穩更快再部署自己的）</h2>
     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
       <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/b921603/ting-export" target="_blank" rel="noopener"><button style="margin:0; display:inline-block;">☁️ 一鍵部署到 Cloudflare（推薦 · 永不休眠 · 約 30 秒）</button></a>
       <a href="https://render.com/deploy?repo=https://github.com/b921603/ting-export" target="_blank" rel="noopener"><img alt="Deploy to Render" src="https://render.com/images/deploy-to-render-button.svg" style="height:40px;border-radius:8px"></a>
@@ -223,6 +227,7 @@ const PORTAL = 'https://api.frdic.com';
 const _UAE = '/eusoft_ting_en_desktop/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
 const _UAS = '/eusoft_ting_es_desktop/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
 const PUB = [
+  { name: '站長通道', wrap: (u) => 'https://ting-export-relay.b921603.workers.dev/relay?' + u },
   { name: 'workers.dev', wrap: (u) => 'https://test.cors.workers.dev/?' + u },
   { name: 'cors.eu.org', wrap: (u) => 'https://cors.eu.org/' + u },
   { name: 'cors.lol', wrap: (u) => 'https://api.cors.lol/?url=' + encodeURIComponent(u) },
@@ -313,7 +318,7 @@ async function xmit(lang, cred, v, method, path, body) {
   /* ③ 公用通道（盡力而為）*/
   const win = await racePublic(headers, method, path, body);
   if (!win) {
-    throw new Error('公用通道目前全部飽和（這是公用轉發服務的常態，不是你的設定問題）。\n\n三個解法擇一：\n① 本地通道：終端機執行 npx github:b921603/ting-export relay（需 Node.js，最穩）\n② 雲端通道：點下方「一鍵部署到 Cloudflare」（約 30 秒，永不休眠），網址貼進上方欄位\n③ 稍後再試公用通道');
+    throw new Error('公用通道目前全部飽和（這是公用轉發服務的常態，不是你的設定問題）。\n\n三個解法擇一：\n① 稍後再試（站長通道偶爾維護中）\n② 雲端通道：點下方「一鍵部署到 Cloudflare」（約 30 秒，永不休眠），網址貼進上方欄位\n③ 稍後再試公用通道');
   }
   setMode('公用：' + win.via, true);
   return { code: win.code, text: win.text };
