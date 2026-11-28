@@ -153,8 +153,8 @@ const PUB = [
   { name: 'c', wrap: (u) => 'https://cors.eu.org/' + u },
 ];
 const _noise = (t) => !t || t.trim().startsWith('<') || /cloudflare|rate limit|api key/i.test(t.slice(0, 300));
-async function _one(base, headers, method, path, body, to) {
-  const r = await fetch(base + '/relay?' + PORTAL + path, {
+async function _one(ch, headers, method, path, body, to) {
+  const r = await fetch(ch.wrap(PORTAL + path), {
     method, headers,
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(to),
@@ -171,7 +171,7 @@ async function xmit(lang, cred, v, method, path, body) {
   };
   if (body) headers['Content-Type'] = 'application/json';
   for (let wave = 0; wave < 2; wave++) {
-    const jobs = PUB.map((x) => _one(x.wrap, headers, method, path, body, wave === 0 ? 15000 : 25000)
+    const jobs = PUB.map((x) => _one(x, headers, method, path, body, wave === 0 ? 15000 : 25000)
       .catch(() => { throw new Error(x.name); }));
     try { return await Promise.any(jobs); } catch (_) {}
     if (wave === 0) await new Promise((r) => setTimeout(r, 1200));
