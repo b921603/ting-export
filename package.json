@@ -1,0 +1,14 @@
+{
+  "name": "ting-export",
+  "version": "1.0.0",
+  "description": "每日英语听力／西语听力 訂閱頻道與分類樹一鍵匯出（CLI + 自架網頁版）",
+  "main": "ting-export.cjs",
+  "scripts": {
+    "start": "node server.cjs",
+    "export": "node ting-export.cjs",
+    "setup": "node lib/setup-runtime.cjs"
+  },
+  "engines": { "node": ">=16" },
+  "license": "MIT",
+  "private": false
+}

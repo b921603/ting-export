@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日英语听力／西语听力 — 訂閱與分類樹匯出</title>
+<style>
+  :root { --bg:#0f1420; --card:#1a2233; --ink:#e8edf7; --mut:#8b97ad; --acc:#4f8cff; --ok:#39c26d; --err:#ff6b6b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif; line-height:1.6; padding:32px 16px; }
+  .wrap { max-width:640px; margin:0 auto; }
+  h1 { font-size:1.5rem; margin-bottom:6px; }
+  .sub { color:var(--mut); font-size:.92rem; margin-bottom:24px; }
+  .card { background:var(--card); border:1px solid #2a3a52; border-radius:14px; padding:22px; margin-bottom:16px; }
+  label { display:block; font-size:.86rem; color:var(--mut); margin:14px 0 6px; }
+  input[type=text],input[type=password],select { width:100%; padding:11px 12px; border-radius:9px; border:1px solid #33415e; background:#121a2b; color:var(--ink); font-size:1rem; }
+  input:focus,select:focus { outline:none; border-color:var(--acc); }
+  .row { display:flex; gap:12px; }
+  .row > div { flex:1; }
+  button { width:100%; margin-top:20px; padding:13px; font-size:1.02rem; font-weight:600; color:#fff; background:var(--acc); border:0; border-radius:10px; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .msg { margin-top:14px; padding:11px 13px; border-radius:9px; font-size:.92rem; display:none; white-space:pre-wrap; word-break:break-all; }
+  .msg.ok { display:block; background:#12301f; color:var(--ok); }
+  .msg.err { display:block; background:#381a1e; color:var(--err); }
+  .priv { font-size:.82rem; color:var(--mut); margin-top:14px; }
+  .dl { display:none; margin-top:12px; text-align:center; }
+  .dl a { color:var(--acc); font-size:.95rem; }
+  code { background:#121a2b; padding:1px 6px; border-radius:5px; font-size:.88em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📚 每日英语听力／西语听力 · 訂閱與分類樹匯出</h1>
+  <p class="sub">輸入你自己的 Eudic 帳號密碼，立即匯出你追蹤的頻道、各收藏夾歸屬，產生一份 Markdown 清單。</p>
+
+  <div class="card">
+    <label for="lang">產品</label>
+    <select id="lang">
+      <option value="en">每日英语听力（英语）</option>
+      <option value="es">每日西语听力（西语）</option>
+    </select>
+    <label for="account">帳號（Email 或手機號）</label>
+    <input type="text" id="account" autocomplete="username" maxlength="64" placeholder="your@email.com">
+    <label for="password">密碼</label>
+    <input type="password" id="password" autocomplete="current-password" maxlength="128" placeholder="••••••••">
+    <button id="go">匯出我的訂閱清單</button>
+    <div class="msg" id="msg"></div>
+    <div class="dl" id="dl"><a id="dla" download="ting-export.md">⬇ 下載 Markdown 檔</a></div>
+    <p class="priv">
+      🔒 帳號密碼僅在本次請求期間存在於伺服器記憶體，用於向 Eudic 官方 API 登入，<b>不儲存、不記錄</b>。
+      服務建議<a style="color:var(--acc)" href="https://github.com/b921603/ting-export">自行架設</a>使用。
+    </p>
+  </div>
+
+  <div class="card">
+    <b style="font-size:.95rem">也有一鍵命令列版</b>
+    <p class="priv" style="margin-top:8px">
+      <code>node ting-export.cjs -u 帳號 -p 密碼</code><br>
+      含 token（cookie）自動刷新、官方安裝包自動抽取簽名核心，詳見
+      <a style="color:var(--acc)" href="https://github.com/b921603/ting-export">GitHub README</a>。
+    </p>
+  </div>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let lastMd = null, lastFname = null;
+  $('go').addEventListener('click', async () => {
+    const msg = $('msg'), btn = $('go');
+    msg.className = 'msg'; msg.textContent = '';
+    const account = $('account').value.trim(), password = $('password').value, lang = $('lang').value;
+    if (!account || !password) { msg.className = 'msg err'; msg.textContent = '請填寫帳號與密碼'; return; }
+    btn.disabled = true; btn.textContent = '匯出中…（首次約需 10–60 秒）';
+    try {
+      const r = await fetch('/api/export', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account, password, lang }),
+      });
+      const j = await r.json();
+      if (j.ok) {
+        lastMd = j.markdown; lastFname = j.filename || 'ting-export.md';
+        msg.className = 'msg ok';
+        msg.textContent = '✓ 匯出成功：' + j.counts.collections + ' 個收藏夾 / ' + j.counts.channels + ' 個頻道';
+        $('dla').setAttribute('download', lastFname);
+        $('dl').style.display = 'block';
+      } else {
+        msg.className = 'msg err'; msg.textContent = '✗ ' + (j.error || '失敗');
+        $('dl').style.display = 'none';
+      }
+    } catch (e) {
+      msg.className = 'msg err'; msg.textContent = '✗ 連線失敗：' + e;
+    }
+    btn.disabled = false; btn.textContent = '匯出我的訂閱清單';
+  });
+  $('dla').addEventListener('click', (e) => {
+    if (!lastMd) return;
+    e.preventDefault();
+    const blob = new Blob([lastMd], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = lastFname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+</script>
+</body>
+</html>

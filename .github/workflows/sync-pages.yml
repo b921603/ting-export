@@ -1,0 +1,26 @@
+name: sync-pages
+on:
+  push:
+    branches: [main]
+    paths: [docs/**]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 同步 docs/ → gh-pages（站點內容在分支根部）
+        run: |
+          git config user.name "pages-sync"
+          git config user.email "pages-sync@users.noreply.github.com"
+          git fetch origin gh-pages
+          git worktree add gp origin/gh-pages
+          rm -f gp/index.html
+          cp docs/index.html gp/index.html
+          cd gp
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A && git commit -m "sync: docs from main ${GITHUB_SHA::7}" && git push origin HEAD:gh-pages
+          else
+            echo "no changes"
+          fi

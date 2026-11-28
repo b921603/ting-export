@@ -1,0 +1,8 @@
+# 執行期產物（皆不入庫）
+vendor/
+*.node
+.ting-export/
+ting-订阅与分类树-*.md
+token-*.json
+node_modules/
+.env

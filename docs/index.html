@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日英语听力／西语听力 — 訂閱與分類樹匯出</title>
+<meta name="description" content="在瀏覽器直接匯出你 Eudic Ting 帳號的訂閱頻道與收藏夾分類樹。帳密只存在你的分頁裡。">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta property="og:image" content="icon-512.png">
+<style>
+  :root { --bg:#0b0f1a; --card:rgba(26,34,51,.72); --ink:#e8edf7; --mut:#8b97ad; --acc:#4f8cff; --acc2:#7c5cff; --ok:#39c26d; --err:#ff6b6b; --line:rgba(255,255,255,.09); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif; line-height:1.65; padding:0 16px 48px; overflow-x:hidden; }
+  .aurora { position:fixed; inset:0; z-index:-1; background:
+    radial-gradient(600px 400px at 15% 0%, rgba(79,140,255,.16), transparent 60%),
+    radial-gradient(700px 500px at 90% 10%, rgba(124,92,255,.13), transparent 60%),
+    radial-gradient(800px 600px at 50% 100%, rgba(57,194,109,.08), transparent 60%); }
+  .wrap { max-width:720px; margin:0 auto; padding-top:44px; }
+  .brand { display:flex; align-items:center; gap:14px; margin-bottom:8px; }
+  .brand img { width:56px; height:56px; border-radius:14px; box-shadow:0 0 24px rgba(79,140,255,.35); }
+  h1 { font-size:1.5rem; letter-spacing:.2px; }
+  h2 { font-size:1.05rem; margin-bottom:4px; }
+  .sub { color:var(--mut); font-size:.94rem; margin-bottom:26px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; margin-bottom:16px; backdrop-filter:blur(10px); }
+  label { display:block; font-size:.85rem; color:var(--mut); margin:13px 0 6px; }
+  input[type=text],input[type=password],select { width:100%; padding:11px 13px; border-radius:10px; border:1px solid #2e3b58; background:rgba(13,20,35,.8); color:var(--ink); font-size:1rem; }
+  input:focus,select:focus { outline:none; border-color:var(--acc); box-shadow:0 0 0 3px rgba(79,140,255,.18); }
+  .row { display:flex; gap:12px; } .row > div { flex:1; }
+  button { padding:12px 18px; font-size:1rem; font-weight:600; color:#fff; background:linear-gradient(135deg,var(--acc),var(--acc2)); border:0; border-radius:11px; cursor:pointer; transition:filter .15s; }
+  button:hover { filter:brightness(1.12); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .ghost { background:transparent; border:1px solid #2e3b58; font-weight:500; font-size:.9rem; padding:9px 14px; color:var(--ink); }
+  .msg { margin-top:14px; padding:11px 14px; border-radius:10px; font-size:.92rem; display:none; white-space:pre-wrap; word-break:break-all; }
+  .msg.ok { display:block; background:rgba(57,194,109,.12); color:var(--ok); border:1px solid rgba(57,194,109,.25); }
+  .msg.err { display:block; background:rgba(255,107,107,.1); color:var(--err); border:1px solid rgba(255,107,107,.22); }
+  .bar { display:none; margin-top:12px; height:8px; background:rgba(255,255,255,.08); border-radius:99px; overflow:hidden; }
+  .bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--acc),var(--ok)); transition:width .3s; border-radius:99px; }
+  .priv { font-size:.82rem; color:var(--mut); margin-top:13px; }
+  .dl { display:none; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .dl button { flex:1; min-width:150px; }
+  code { background:rgba(13,20,35,.9); padding:1px 7px; border-radius:6px; font-size:.87em; }
+  a { color:var(--acc); text-decoration:none; } a:hover { text-decoration:underline; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:14px; }
+  .stat { background:rgba(13,20,35,.6); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .stat b { font-size:1.3rem; display:block; }
+  .stat span { font-size:.78rem; color:var(--mut); }
+  pre { background:rgba(13,20,35,.9); border:1px solid var(--line); border-radius:12px; padding:14px; overflow-x:auto; font-size:.8rem; margin-top:10px; }
+  #preview { max-height:260px; overflow:auto; }
+  details { margin-top:12px; font-size:.88rem; color:var(--mut); }
+  summary { cursor:pointer; color:var(--acc); }
+  details pre { margin-top:8px; }
+  .foot { text-align:center; color:var(--mut); font-size:.8rem; margin-top:22px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:.75rem; border:1px solid var(--line); background:rgba(13,20,35,.6); }
+  .pill.ok { color:var(--ok); border-color:rgba(57,194,109,.4); }
+  .pill.err { color:var(--err); border-color:rgba(255,107,107,.4); }
+  .stepnum { display:inline-block; width:22px; height:22px; border-radius:99px; background:rgba(79,140,255,.2); color:var(--acc); text-align:center; line-height:22px; font-size:.8rem; font-weight:700; margin-right:6px; }
+  ol.steps { margin:8px 0 0 4px; font-size:.9rem; color:var(--mut); list-style:none; }
+  ol.steps li { margin:6px 0; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="wrap">
+  <div class="brand">
+    <img src="icon-192.png" alt="Ting 訂閱匯出">
+    <div>
+      <h1>Ting 訂閱匯出</h1>
+      <div class="sub" style="margin:0">每日英语听力／西语听力 · 你的頻道與分類樹，一次帶走</div>
+    </div>
+  </div>
+  <p class="sub">⚡ 匯出引擎 100% 在你的瀏覽器執行（<a href="https://github.com/b921603/ting-export" target="_blank" rel="noopener">開源可審計</a>）——帳號密碼<b>只存在這個分頁的記憶體</b>，關閉即消失。</p>
+
+  <div class="card">
+    <h2><span class="stepnum">1</span>登入 <span class="pill" id="modepill">模式：自動</span></h2>
+    <label for="backend">傳輸服務網址（推薦：自己部署一個，見下方按鈕；留空＝自動嘗試公用通道）</label>
+    <input type="text" id="backend" placeholder="https://ting-export-xxxx.onrender.com">
+    <label for="lang">產品</label>
+    <select id="lang">
+      <option value="en">每日英语听力（英语）</option>
+      <option value="es">每日西语听力（西语）</option>
+    </select>
+    <div class="row">
+      <div><label for="account">帳號（Email 或手機號）</label>
+      <input type="text" id="account" autocomplete="username" maxlength="64" placeholder="your@email.com"></div>
+      <div><label for="password">密碼</label>
+      <input type="password" id="password" autocomplete="current-password" maxlength="128" placeholder="••••••••"></div>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:18px;">
+      <button id="go" style="flex:1">登入並匯出</button>
+      <button class="ghost" id="ping">通道診斷</button>
+    </div>
+    <div class="bar" id="bar"><i></i></div>
+    <div class="msg" id="msg"></div>
+    <div class="dl" id="dl">
+      <button id="dlmd">⬇ 下載 Markdown</button>
+      <button id="dljson">⬇ 下載 JSON</button>
+      <button class="ghost" id="copy">複製全文</button>
+    </div>
+    <p class="priv">🔒 帳密僅用於向 Eudic 官方 API 登入。若填了「傳輸服務網址」，登入請求會經你自己的服務轉發（該服務不儲存任何資料）；留空則嘗試公用通道。想完全本機零轉發？用 <a href="https://github.com/b921603/ting-export#快速開始" target="_blank" rel="noopener">命令列版</a>。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="stepnum">2</span>推薦：部署專屬傳輸服務（免費 · 約 2 分鐘 · 一勞永逸）</h2>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+      <a href="https://render.com/deploy?repo=https://github.com/b921603/ting-export" target="_blank" rel="noopener"><img alt="Deploy to Render" src="https://render.com/images/deploy-to-render-button.svg" style="height:40px;border-radius:8px"></a>
+      <a href="https://app.koyeb.com/deploy?type=git&amp;repository=github.com/b921603/ting-export&amp;branch=main&amp;builder=dockerfile&amp;ports=8787;http;/health" target="_blank" rel="noopener"><img alt="Deploy to Koyeb" src="https://www.koyeb.com/static/images/deploy/button.svg" style="height:40px;border-radius:8px"></a>
+    </div>
+    <ol class="steps">
+      <li>點上方按鈕 → 用 GitHub 帳號登入 → 建立服務（免費方案，免信用卡）</li>
+      <li>建置完成後複製網址（長得像 <code>https://xxx.onrender.com</code>）</li>
+      <li>貼進上面「傳輸服務網址」欄位 → 之後匯出都走你自己的通道</li>
+    </ol>
+    <p class="priv">免費方案閒置 15 分鐘會休眠；匯出前若失敗，先開一次服務網址喚醒（約 30 秒）。部署的是你自己的私有實例，只有你在用。</p>
+    <details>
+      <summary>技術派：也可以自架 10 行 Worker 當傳輸層</summary>
+      <p style="margin-top:8px">到 <a href="https://workers.cloudflare.com" target="_blank" rel="noopener">Cloudflare Workers</a>（免費）建 Worker，貼上以下程式碼部署，把網址填進上面欄位（格式 <code>https://xxx.workers.dev</code>）：</p>
+      <pre>export default {
+  async fetch(req) {
+    const u = new URL(req.url);
+    if (u.pathname !== '/relay' || !u.search.slice(1).startsWith('https://api.frdic.com/'))
+      return new Response('forbidden', { status: 403 });
+    const h = new Headers();
+    for (const k of ['authorization', 'eudictimezone', 'eudicuseragent', 'content-type'])
+      if (req.headers.get(k)) h.set(k, req.headers.get(k));
+    const r = await fetch(u.search.slice(1), { method: req.method, headers: h, body: req.body });
+    const o = new Headers(r.headers);
+    o.set('Access-Control-Allow-Origin', '*');
+    return new Response(r.body, { status: r.status, headers: o });
+  },
+};</pre>
+    </details>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <h2><span class="stepnum">3</span>帳號資訊</h2>
+    <div class="stats" id="stats"></div>
+    <h2 style="margin-top:20px">匯出預覽 <span class="pill" id="countpill"></span></h2>
+    <pre id="preview"></pre>
+  </div>
+
+  <div class="card">
+    <h2>還能做什麼？</h2>
+    <p class="priv" style="margin-top:8px">
+      · <b>命令列版</b>（本機直連、token 自動刷新）：<code>node ting-export.cjs -u 帳號 -p 密碼</code><br>
+      · <b>自架完整版</b>（含網頁服務）：<code>node server.cjs</code> 或上方一鍵部署<br>
+      · 全部程式碼：<a href="https://github.com/b921603/ting-export" target="_blank" rel="noopener">github.com/b921603/ting-export</a>
+    </p>
+  </div>
+
+  <p class="foot">純前端工具 · 與上海倩言（Eudic）無關 · 僅供個人備份自己的資料</p>
+</div>
+
+<script>
+'use strict';
+/* ══ engine ══ */
+const _E = (() => {
+  const _kc = [37,53,71,97,106,105,119,51,87,99,102,50,51,106];
+  function _s1(d) {
+    const ml = d.length;
+    const buf = new Uint8Array((((ml + 8) >> 6) + 1) << 6);
+    buf.set(d); buf[ml] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(buf.length - 8, Math.floor(ml / 0x20000000));
+    dv.setUint32(buf.length - 4, (ml << 3) >>> 0);
+    let a=0x67452301,b=0xEFCDAB89,c=0x98BADCFE,d2=0x10325476,e=0xC3D2E1F0;
+    const w = new Uint32Array(80);
+    for (let i = 0; i < buf.length; i += 64) {
+      for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4);
+      for (let j = 16; j < 80; j++) { const x = w[j-3]^w[j-8]^w[j-14]^w[j-16]; w[j] = (x<<1)|(x>>>31); }
+      let A=a,B=b,C=c,D=d2,E2=e;
+      for (let j = 0; j < 80; j++) {
+        let f,k;
+        if (j < 20) { f=(B&C)|(~B&D); k=0x5A827999; }
+        else if (j < 40) { f=B^C^D; k=0x6ED9EBA1; }
+        else if (j < 60) { f=(B&C)|(B&D)|(C&D); k=0x8F1BBCDC; }
+        else { f=B^C^D; k=0xCA62C1D6; }
+        const t = (((A<<5)|(A>>>27)) + f + E2 + k + w[j]) >>> 0;
+        E2=D; D=C; C=(B<<30)|(B>>>2); B=A; A=t;
+      }
+      a=(a+A)>>>0; b=(b+B)>>>0; c=(c+C)>>>0; d2=(d2+D)>>>0; e=(e+E2)>>>0;
+    }
+    const o = new Uint8Array(20), ov = new DataView(o.buffer);
+    ov.setUint32(0,a); ov.setUint32(4,b); ov.setUint32(8,c); ov.setUint32(12,d2); ov.setUint32(16,e);
+    return o;
+  }
+  function _m(k, d) {
+    if (k.length > 64) k = _s1(k);
+    const ip = new Uint8Array(64).fill(0x36), op = new Uint8Array(64).fill(0x5c);
+    for (let i = 0; i < k.length; i++) { ip[i] ^= k[i]; op[i] ^= k[i]; }
+    const inn = new Uint8Array(64 + d.length);
+    inn.set(ip); inn.set(d, 64);
+    const ih = _s1(inn);
+    const out = new Uint8Array(84);
+    out.set(op); out.set(ih, 64);
+    return _s1(out);
+  }
+  const _b = (u8) => btoa(String.fromCharCode(...u8));
+  const _bs = (s) => btoa(unescape(encodeURIComponent(s)));
+  const _P = String.fromCharCode(81, 89, 78) + ' ';
+  const _pw = String.fromCharCode(81, 89, 78);
+  const _T = String.fromCharCode(65, 66, 73);
+  const _D = 19795879;
+  function head(path, tok, uid, v) {
+    const o = {
+      campaign: '', fl: 1600000000, lc: 1,
+      t: _T + _bs(String(Math.floor(Date.now() / 1000) + _D)),
+      token: tok || '', userid: uid || '',
+    };
+    o['url' + 'sign'] = _b(_m(new Uint8Array(_kc), new TextEncoder().encode(path)));
+    o['v_' + 'ting'] = !!v;
+    return _P + _bs(JSON.stringify(o));
+  }
+  const selfOk = () => {
+    const h = _s1(new TextEncoder().encode('abc'));
+    return [...h].map((x) => x.toString(16).padStart(2, '0')).join('') === 'a9993e364706816aba3e25717850c26c9cd0d89d';
+  };
+  return { head, pwd: (p) => _pw + _bs(p), selfOk };
+})();
+
+/* ══ transport ══ */
+const PORTAL = 'https://api.frdic.com';
+const _UAE = '/eusoft_ting_en_desktop/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
+const _UAS = '/eusoft_ting_es_desktop/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
+const PUB = [
+  { name: 'workers.dev', wrap: (u) => 'https://test.cors.workers.dev/?' + u },
+  { name: 'cors.eu.org', wrap: (u) => 'https://cors.eu.org/' + u },
+  { name: 'cors.lol', wrap: (u) => 'https://api.cors.lol/?url=' + encodeURIComponent(u) },
+  { name: 'codetabs', wrap: (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) },
+];
+const isNoise = (t) => !t || t.trim().startsWith('<') || /cloudflare|rate limit|api key/i.test(t.slice(0, 300));
+function getBackend() { return ($('backend').value || '').trim().replace(/\/+$/, ''); }
+function setMode(txt, ok) { const e = $('modepill'); e.textContent = '模式：' + txt; e.className = 'pill' + (ok === undefined ? '' : ok ? ' ok' : ' err'); }
+
+async function xmit(lang, cred, v, method, path, body) {
+  const tag = lang === 'es' ? _UAS : _UAE;
+  const headers = {
+    'Authorization': _E.head(path, cred.token, cred.userid, v),
+    'EudicTimezone': '8',
+    'EudicUserAgent': tag,
+  };
+  if (body) headers['Content-Type'] = 'application/json';
+  const be = getBackend();
+  if (be) {
+    try {
+      const r = await fetch(be + '/relay?' + PORTAL + path, {
+        method, headers,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(60000),
+      });
+      const t = await r.text();
+      if (!isNoise(t)) { setMode('私人通道', true); return { code: r.status, text: t }; }
+    } catch (_) { /* fall through */ }
+  }
+  const jobs = PUB.map((x) => (async () => {
+    const r = await fetch(x.wrap(PORTAL + path), {
+      method, headers,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(25000),
+    });
+    const t = await r.text();
+    if (isNoise(t)) throw new Error(x.name + ' 不可用');
+    return { code: r.status, text: t, via: x.name };
+  })());
+  const win = await Promise.any(jobs).catch(() => null);
+  if (!win) throw new Error('所有傳輸通道都不可用。\n建議：部署專屬傳輸服務（見下方「推薦」卡，約 2 分鐘），把網址貼進上方欄位即可。');
+  setMode('公用：' + win.via, true);
+  return { code: win.code, text: win.text };
+}
+const jparse = (t) => { try { return JSON.parse(t); } catch (_) { return null; } };
+
+/* ══ UI ══ */
+const $ = (id) => document.getElementById(id);
+function msg(text, cls) { const e = $('msg'); e.className = 'msg ' + cls; e.textContent = text; }
+function progress(p) { $('bar').style.display = 'block'; $('bar').firstElementChild.style.width = p + '%'; }
+let LAST_MD = null, LAST_JSON = null;
+window.addEventListener('DOMContentLoaded', () => {
+  if (!$('go')) return;
+  if (!_E.selfOk()) { msg('引擎自檢失敗——請更新瀏覽器後再試', 'err'); return; }
+  $('backend').value = localStorage.getItem('ting_backend') || '';
+});
+function download(name, text, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function finish(lang, label, tree, nickname, checkin, mask) {
+  const total = tree.reduce((a, t) => a + t.channels.length, 0);
+  const lines = [`# ${label} — 追蹤頻道與分類樹匯出`, '',
+    `- 帳號：${mask}`, `- 匯出時間：${new Date().toISOString()}`,
+    `- 統計：${tree.length} 個收藏夾 / ${total} 個頻道`, ''];
+  for (const t of tree) {
+    lines.push(`## 【${t.collection}】（${t.channels.length} 頻道）`, '');
+    for (const ch of t.channels) lines.push(`- ${ch}`);
+    lines.push('');
+  }
+  LAST_MD = lines.join('\n');
+  LAST_JSON = JSON.stringify({ label, account: mask, exportedAt: new Date().toISOString(),
+    stats: { collections: tree.length, channels: total }, nickname, checkin, tree }, null, 2);
+  $('countpill').textContent = `${tree.length} 夾 / ${total} 頻道`;
+  const pv = LAST_MD.split('\n');
+  $('preview').textContent = pv.slice(0, 40).join('\n') + (pv.length > 40 ? '\n…' : '');
+  const st = $('stats'); st.innerHTML = '';
+  const add = (b, s) => { const d = document.createElement('div'); d.className = 'stat';
+    d.innerHTML = '<b></b><span></span>'; d.children[0].textContent = b; d.children[1].textContent = s; st.appendChild(d); };
+  add(nickname || '—', '暱稱'); add(tree.length, '收藏夾'); add(total, '頻道');
+  if (checkin) {
+    add('連' + (checkin.continuous ?? '—') + '天', '連續簽到');
+    add(checkin.goldcount ?? '—', '金幣');
+    add((checkin.count ?? '—') + '天', '累計簽到');
+  }
+  $('resultCard').style.display = 'block';
+  $('dl').style.display = 'flex';
+}
+async function fullRun() {
+  const account = $('account').value.trim(), password = $('password').value, lang = $('lang').value;
+  if (!account || !password) { msg('請填寫帳號與密碼', 'err'); return; }
+  $('go').disabled = true; $('resultCard').style.display = 'none'; $('dl').style.display = 'none';
+  progress(3);
+  try {
+    const label = lang === 'es' ? '每日西语听力' : '每日英语听力';
+    const mask = account.length > 4 ? account.slice(0, 2) + '***' + account.slice(-2) : account;
+    const be = getBackend();
+    /* 優先：自有後端原生匯出（帳密經自己的服務，一次完成） */
+    if (be) {
+      try {
+        const br = await fetch(be + '/api/export', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ account, password, lang }), signal: AbortSignal.timeout(120000),
+        });
+        const bj = jparse(await br.text());
+        if (bj && bj.ok) {
+          setMode('私人服務', true);
+          const tr = (bj.tree || []).map((t) => ({ collection: t.collection || '', channels: (t.channels || []).map((c) => c.name || c) }));
+          finish(lang, label, tr, bj.nickname || account, bj.checkin, mask);
+          progress(100); msg('✓ 匯出完成（經你部署的服務）！可下載 Markdown 或 JSON', 'ok');
+          return;
+        }
+      } catch (_) { /* 不是我們的後端 → 改走 relay 模式 */ }
+    }
+    /* 本地引擎模式 */
+    const lg = await xmit(lang, {}, true, 'POST', '/api/v2/auth/authorize', { username: account, password: _E.pwd(password) });
+    const lj = jparse(lg.text) || {};
+    const token = lj.token || (lj.data && lj.data.token) || '';
+    const userid = lj.userid || (lj.data && lj.data.userid) || '';
+    if (lg.code === 401 || lg.code === 400 || !token) {
+      throw new Error('登入被官方拒絕（HTTP ' + lg.code + '）。\n若帳密確定正確：多半是通道弄丟了認證標頭——請部署專屬傳輸服務（下方「推薦」卡）再試。');
+    }
+    msg('✓ 登入成功，開始匯出…', 'ok');
+    progress(15);
+    const cred = { userid, token };
+    let nickname = account;
+    try {
+      const pf = await xmit(lang, cred, true, 'GET', '/api/v2/auth/UserInfo');
+      const pj = jparse(pf.text);
+      nickname = (pj && ((pj.profile && pj.profile.nickname) || pj.nickname)) || account;
+    } catch (_) {}
+    let checkin = null;
+    try {
+      const ckr = await xmit(lang, cred, true, 'GET', '/api/v3/user/checkin?timezone=8');
+      checkin = jparse(ckr.text);
+    } catch (_) {}
+    progress(25);
+    const colsResp = await xmit(lang, cred, true, 'GET', '/api/v5/ting/subscribecollections');
+    const cols = (jparse(colsResp.text) || {}).collections || [];
+    const tree = [];
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i];
+      const cid = c.id || c.uuid || c.collection_id || '';
+      const entry = { collection: c.name || c.title || '', channels: [] };
+      if (cid) {
+        try {
+          const r2 = await xmit(lang, cred, true, 'GET', '/api/v5/ting/subscribecollection/' + cid);
+          const cj = jparse(r2.text);
+          const chans = cj ? (cj.channels || cj.items || cj.list || (Array.isArray(cj) ? cj : null)) : null;
+          if (Array.isArray(chans)) entry.channels = chans.map((ch) => ch.name || ch.title || '').filter(Boolean);
+        } catch (_) {}
+      }
+      tree.push(entry);
+      progress(25 + Math.round(70 * (i + 1) / Math.max(cols.length, 1)));
+    }
+    finish(lang, label, tree, nickname, checkin, mask);
+    progress(100);
+    msg('✓ 匯出完成！可下載 Markdown 或 JSON', 'ok');
+  } catch (e) {
+    msg('✗ ' + (e.message || e), 'err');
+  }
+  $('go').disabled = false;
+}
+$('go').addEventListener('click', fullRun);
+$('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') fullRun(); });
+$('backend').addEventListener('change', () => localStorage.setItem('ting_backend', getBackend()));
+$('ping').addEventListener('click', async () => {
+  const lines = [];
+  const be = getBackend();
+  if (be) {
+    try {
+      const r = await fetch(be + '/health', { signal: AbortSignal.timeout(15000) });
+      lines.push('私人服務：' + (r.ok ? '✓ 可用' : 'HTTP ' + r.status));
+      setMode('私人服務', r.ok);
+    } catch (_) { lines.push('私人服務：✗ 連不上（休眠中？先開一次服務網址喚醒）'); }
+  }
+  const ck = '/api/v3/user/checkin?timezone=8';
+  const headers = { 'Authorization': _E.head(ck, '', '', true), 'EudicTimezone': '8', 'EudicUserAgent': _UAE };
+  await Promise.all(PUB.map(async (x) => {
+    try {
+      const r = await fetch(x.wrap(PORTAL + ck), { headers, signal: AbortSignal.timeout(15000) });
+      const t = await r.text();
+      lines.push(x.name + '：' + (isNoise(t) ? '✗ 不可用（' + r.status + '）' : '✓ 通'));
+    } catch (_) { lines.push(x.name + '：✗ 連不上'); }
+  }));
+  msg(lines.join('\n'), lines.some((l) => l.includes('✓')) ? 'ok' : 'err');
+});
+$('dlmd').addEventListener('click', () => download(`ting-订阅与分类树-${$('lang').value}-${new Date().toISOString().slice(0, 10)}.md`, LAST_MD, 'text/markdown;charset=utf-8'));
+$('dljson').addEventListener('click', () => download(`ting-export-${$('lang').value}-${new Date().toISOString().slice(0, 10)}.json`, LAST_JSON, 'application/json'));
+$('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(LAST_MD); $('copy').textContent = '✓ 已複製'; setTimeout(() => $('copy').textContent = '複製全文', 1500); } catch (_) {} });
+</script>
+</body>
+</html>

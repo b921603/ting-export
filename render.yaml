@@ -1,0 +1,10 @@
+# Render.com 一鍵部署藍圖（免費方案）：公開網址 https://<service>.onrender.com
+# 在 Render 建新服務時選「Blueprint」指向本 repo，或用 README 的 Deploy 按鈕。
+services:
+  - type: web
+    name: ting-export
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    # 免費方案閒置 15 分鐘會休眠；首次喚醒約 20-40 秒（簽名核心已烤進映像檔，不會重新下載）

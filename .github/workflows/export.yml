@@ -1,0 +1,30 @@
+name: ting-export
+on:
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: "en=英语听力 / es=西语听力"
+        required: true
+        default: "en"
+        type: choice
+        options: [en, es]
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 匯出（憑證來自 secrets，不落 log）
+        env:
+          TING_ACCOUNT: ${{ secrets.EUDIC_ACCOUNT }}
+          TING_PASSWORD: ${{ secrets.EUDIC_PASSWORD }}
+        run: node ting-export.cjs -l "${{ inputs.lang }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ting-订阅与分类树-${{ inputs.lang }}
+          path: ting-订阅与分类树-*.md
+          if-no-files-found: error
+          retention-days: 7
