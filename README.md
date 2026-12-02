@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon-512.png" alt="ting-export logo" width="144"></p>
+
 # ting-export — 每日英语听力／西语听力 訂閱與分類樹匯出
 
 把你追蹤的**頻道**、**各收藏夾歸屬**一次匯出成 Markdown／JSON 清單備份。
