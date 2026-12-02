@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>每日英语听力／西语听力 · 訂閱匯出</title>
 <meta name="description" content="匯出你在每日英语听力／西语听力追蹤的頻道與收藏夾清單。">
+<link rel="alternate icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
@@ -47,6 +48,27 @@
   .dlrow button { flex:1; padding:11px; font-size:.92rem; font-weight:600; border-radius:11px; border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
   .dlrow button:hover { background:#f2f6ff; }
   .foot { text-align:center; color:#98a2b8; font-size:.78rem; margin-top:22px; }
+  .detailtitle { font-size:.8rem; color:#69748c; margin-bottom:6px; }
+  @media (prefers-color-scheme: dark) {
+    body { background:linear-gradient(160deg,#121828 0%,#161a26 60%,#111d1a 100%); color:#e6eaf3; color-scheme:dark; }
+    .head img { box-shadow:0 10px 30px rgba(0,0,0,.5); }
+    .head p, label, .detailtitle, .stage { color:#93a0b8; }
+    .card { background:#1c2233; box-shadow:0 14px 44px rgba(0,0,0,.45); }
+    input, select { background:#151b2a; border-color:#2c3448; color:#e6eaf3; }
+    input:focus, select:focus { background:#1a2133; }
+    .bar { background:#262e42; }
+    .stage .done { color:#58c98a; }
+    .detailbox { border-top-color:#2c3448; }
+    .msg.ok { background:#12291d; color:#58c98a; }
+    .msg.err { background:#2e1a1c; color:#e07a7a; }
+    .result { border-top-color:#262e42; }
+    .chip { background:#223052; color:#9db8ef; }
+    .chip.g { background:#12291d; color:#58c98a; }
+    .prev { background:#151b2a; border-color:#262e42; color:#8fa0bd; }
+    .dlrow button { background:#1c2233; border-color:#2c3448; color:#9db8ef; }
+    .dlrow button:hover { background:#223052; }
+    .foot { color:#6b7690; }
+  }
 </style>
 </head>
 <body>
@@ -71,7 +93,7 @@
     <div class="stage" id="stage"></div>
     <div class="msg" id="msg"></div>
     <div class="detailbox" id="detailbox" style="display:none">
-      <div style="font-size:.8rem;color:#69748c;margin-bottom:6px">逐請求紀錄（最近 14 筆）：</div>
+      <div class="detailtitle">逐請求紀錄（最近 14 筆）：</div>
       <div class="prev" id="detail" style="max-height:180px"></div>
     </div>
     <div class="result" id="result">

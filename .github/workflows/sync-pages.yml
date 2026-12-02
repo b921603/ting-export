@@ -18,7 +18,7 @@ jobs:
           git worktree add gp origin/gh-pages
           rm -f gp/index.html
           cp docs/index.html gp/index.html
-          cp docs/icon-*.png gp/
+          cp docs/icon-*.png docs/favicon.ico gp/
           cd gp
           if [ -n "$(git status --porcelain)" ]; then
             git add -A && git commit -m "sync: docs from main ${GITHUB_SHA::7}" && git push origin HEAD:gh-pages
