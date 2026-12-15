@@ -191,3 +191,38 @@ test('bin.cjs actually invokes CLI (--help prints usage instead of silent exit)'
   const out = execFileSync(process.execPath, [path.join(__dirname, '..', 'bin.cjs'), '--help'], { encoding: 'utf8' });
   assert.ok(out.includes('ting-export') && out.includes('reconcile'));
 });
+
+test('client.call preserves multi-byte UTF-8 characters split across TCP chunks', async () => {
+  const https = require('https');
+  const { EventEmitter } = require('events');
+  const X = require('../lib/client.cjs');
+  const origRequest = https.request;
+  const payload = JSON.stringify({ excerpt: '目的就是教给神经科学家与医学博士：《格雷斯与弗兰基》洞察力' });
+  const raw = Buffer.from(payload, 'utf8');
+  // Split right inside a 3-byte Chinese UTF-8 sequence
+  const cut = raw.indexOf(Buffer.from('是', 'utf8')) + 1;
+  assert.ok(cut > 1 && cut < raw.length);
+
+  https.request = (_opts, cb) => {
+    const req = new EventEmitter();
+    req.write = () => {};
+    req.destroy = () => {};
+    req.end = () => {
+      const res = new EventEmitter();
+      res.statusCode = 200;
+      cb(res);
+      res.emit('data', raw.subarray(0, cut));
+      res.emit('data', raw.subarray(cut));
+      res.emit('end');
+    };
+    return req;
+  };
+  try {
+    const out = await X.call('GET', '/api/v5/ting/subscribecollections', null, {}, 5000, 'https://api.frdic.com');
+    assert.equal(out.code, 200);
+    assert.equal(out.text, payload);
+    assert.equal(out.text.includes('\ufffd'), false);
+  } finally {
+    https.request = origRequest;
+  }
+});

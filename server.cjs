@@ -139,11 +139,23 @@ function createServer() {
           error: '請求過於頻繁（每小時上限 ' + RATE.max + ' 次），請稍後再試',
         }));
       }
-      let body = '';
+      const chunks = [];
+      let totalLen = 0;
       let over = false;
-      req.on('data', (c) => { body += c; if (body.length > MAX_API_BODY) { over = true; req.destroy(); } });
+      req.on('data', (c) => {
+        const b = Buffer.isBuffer(c) ? c : Buffer.from(c);
+        totalLen += b.length;
+        if (totalLen > MAX_API_BODY) {
+          over = true;
+          send(res, 413, 'application/json', JSON.stringify({ ok: false, error: '請求主體過大' }));
+          req.destroy();
+          return;
+        }
+        chunks.push(b);
+      });
       req.on('end', async () => {
         if (over) return;
+        const body = Buffer.concat(chunks).toString('utf8');
         let j = null;
         try { j = JSON.parse(body); } catch (_) {}
         const account = String((j && j.account) || '').trim();
