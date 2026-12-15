@@ -50,7 +50,7 @@ func validateTarget(rawQuery string) (string, bool) {
 		return "", false
 	}
 	low := strings.ToLower(cand)
-	if strings.HasPrefix(low, "https%3a%2f%2f") || strings.HasPrefix(low, "%2f") {
+	if strings.HasPrefix(low, "https%3a%2f%2f") || strings.HasPrefix(low, "https:%2f%2f") || strings.HasPrefix(low, "%2f") {
 		decoded, err := url.PathUnescape(cand)
 		if err != nil {
 			return "", false
