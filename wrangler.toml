@@ -1,6 +1,7 @@
-name = "ting-export-relay"
+name = "ting-export-relay-1"
 main = "worker/relay.js"
 compatibility_date = "2024-09-01"
 
 [vars]
-# 只允許轉發到官方 API
+# Strict SSRF-safe relay forwarding only to allowlisted HTTPS endpoints
+
