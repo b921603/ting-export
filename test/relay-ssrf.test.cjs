@@ -1,0 +1,128 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const guard = require('../lib/relay-guard.cjs');
+const relayCli = require('../relay-cli.cjs');
+const selfHost = require('../server.cjs');
+
+const B = (s) => Buffer.from(s, 'base64').toString('utf8');
+const HOST_A = B('YXBpLmZyZGljLmNvbQ==');
+const HOST_B = B('YXBpLmVzZGljdC5jbg==');
+const HDR_AUTH = B('QXV0aG9yaXphdGlvbg==');
+const HDR_TZ = B('RXVkaWNUaW1lem9uZQ==');
+const HDR_UA = B('RXVkaWNVc2VyQWdlbnQ=');
+
+const SSRF_ATTACKS = [
+  `https://${HOST_A}@evil.example/api/v5/ting/subscribes`,
+  `https://user:pass@${HOST_A}/api/v5/ting/subscribes`,
+  `https://${HOST_A}\\@evil.example/api/v5/ting/subscribes`,
+  `http://${HOST_A}/api/v5/ting/subscribes`,
+  `https://${HOST_A}:8443/api/v5/ting/subscribes`,
+  `https://${HOST_A}.evil.example/api/v5/ting/subscribes`,
+  `https://evil-${HOST_A}/api/v5/ting/subscribes`,
+  'http://169.254.169.254/latest/meta-data/',
+  'https://127.0.0.1/api/v5/ting/subscribes',
+  'file:///etc/passwd',
+  'javascript:alert(1)',
+  'https%3A%2F%2F%ZZ',
+  `https://${HOST_A}/not-api/secret`,
+  '//evil.example/api/v5/ting/subscribes',
+  `https://${HOST_A}/api/v5/ting/subscribes\r\nX-Inject: 1`,
+  '',
+];
+
+const VALID_TARGETS = [
+  `https://${HOST_A}/api/v5/ting/subscribecollections`,
+  `https://${HOST_B}/api/v5/ting/subscribecollections`,
+  '/api/v5/ting/subscribes',
+  encodeURIComponent(`https://${HOST_A}/api/v4/ting/subscribesorder`),
+  `https://${HOST_A}/api/v3/user/checkin?timezone=8`,
+];
+
+test('Node relay-guard blocks all SSRF bypass vectors and accepts dual-portal API URLs', () => {
+  for (const bad of SSRF_ATTACKS) {
+    assert.equal(guard.validateRelayTarget(bad), null, `Expected blocked: ${bad}`);
+  }
+  for (const ok of VALID_TARGETS) {
+    const res = guard.validateRelayTarget(ok);
+    assert.ok(res && res.startsWith('https://'), `Expected allowed: ${ok}`);
+  }
+});
+
+test('Built worker/relay.js validateTarget blocks all SSRF vectors identically & rewrites favicon.ico', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'worker', 'relay.js'), 'utf8');
+  assert.ok(!src.includes('href="favicon.ico"'), 'worker/relay.js must rewrite favicon.ico to absolute URL');
+  assert.ok(src.includes('b921603.github.io/ting-export/favicon.ico'));
+
+  const fnMatch = src.match(/function validateTarget\(rawQuery\) \{[\s\S]*?\n\}/);
+  assert.ok(fnMatch, 'validateTarget missing in worker/relay.js');
+  const validateTarget = new Function(
+    'DEFAULT_HOST', 'ALLOWED_HOSTS',
+    `${fnMatch[0]}\nreturn validateTarget;`
+  )(HOST_A, new Set([HOST_A, HOST_B]));
+
+  for (const bad of SSRF_ATTACKS) {
+    assert.equal(validateTarget(bad), null, `Worker expected blocked: ${bad}`);
+  }
+  for (const ok of VALID_TARGETS) {
+    assert.ok(validateTarget(ok), `Worker expected allowed: ${ok}`);
+  }
+});
+
+function httpReq(port, method, reqPath) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ hostname: '127.0.0.1', port, method, path: reqPath }, (res) => {
+      let body = '';
+      res.on('data', (c) => { body += c; });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+test('relay-cli.cjs live HTTP server enforces CORS methods/headers and rejects SSRF', async () => {
+  const srv = relayCli.createServer();
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  try {
+    const opt = await httpReq(port, 'OPTIONS', '/relay?/api/v5/ting/subscribes');
+    assert.equal(opt.status, 204);
+    assert.equal(opt.headers['access-control-allow-methods'], 'GET, POST, PUT, DELETE, OPTIONS');
+    assert.equal(opt.headers['access-control-allow-headers'], `Content-Type, ${HDR_AUTH}, ${HDR_TZ}, ${HDR_UA}`);
+
+    const health = await httpReq(port, 'GET', '/health');
+    assert.equal(health.status, 200);
+    assert.equal(JSON.parse(health.body).ok, true);
+
+    const ssrf = await httpReq(port, 'GET', `/relay?https://${HOST_A}@evil.example/api/v5/ting/subscribes`);
+    assert.equal(ssrf.status, 403);
+
+    const badMethod = await httpReq(port, 'PATCH', '/relay?/api/v5/ting/subscribes');
+    assert.equal(badMethod.status, 405);
+  } finally {
+    await new Promise((r) => srv.close(r));
+  }
+});
+
+test('server.cjs serves docs/index.html + favicon.ico + SSRF-safe /relay', async () => {
+  const srv = selfHost.createServer();
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  try {
+    const idx = await httpReq(port, 'GET', '/');
+    assert.equal(idx.status, 200);
+    assert.ok(idx.body.includes('site v7'));
+
+    const fav = await httpReq(port, 'GET', '/favicon.ico');
+    assert.equal(fav.status, 200);
+
+    const ssrf = await httpReq(port, 'POST', `/relay?https://${HOST_A}@evil.example/api/v5/ting/subscribes`);
+    assert.equal(ssrf.status, 403);
+  } finally {
+    await new Promise((r) => srv.close(r));
+  }
+});

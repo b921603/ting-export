@@ -1,64 +1,277 @@
 #!/usr/bin/env node
 'use strict';
-/* 一鍵匯出「每日英语听力 / 每日西语听力」訂閱頻道與分類樹。
+/* 訂閱與收藏夾分類樹 匯出備份 & 宣告式對帳整理工具（CLI）。
  * 用法：
- *   node ting-export.cjs -u <帳號> -p <密碼> [-l en|es] [-o 輸出.md]
- *   node ting-export.cjs --setup          # 僅準備執行元件
- * 或用環境變數 TING_ACCOUNT / TING_PASSWORD。
- * token（cookie）會快取在 ~/.ting-export/，失效自動重新登入刷新。 */
+ *   node ting-export.cjs [export] -u <帳號> -p <密碼> [-l en|es] [-o 輸出.md] [--json 輸出.json]
+ *   node ting-export.cjs reconcile -i <目標.v2.json> [-l en|es] [--apply] [--allow-unsubscribe] [--backup 備份.json]
+ * 環境變數：TING_ACCOUNT / TING_PASSWORD / TING_RUNTIME（選用）。 */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { ensureRuntime, runtimePath } = require('./lib/setup-runtime.cjs');
+const X = require('./lib/client.cjs');
+const P = require('./lib/protocol.cjs');
+const R = require('./lib/reconcile.cjs');
 
-function arg(name, short) {
-  const i = process.argv.indexOf('--' + name);
-  const j = process.argv.indexOf('-' + short);
-  const k = Math.max(i, j);
-  return k >= 0 && process.argv[k + 1] && !process.argv[k + 1].startsWith('-')
-    ? process.argv[k + 1] : undefined;
-}
-function hasFlag(name, short) {
-  return process.argv.includes('--' + name) || process.argv.includes('-' + short);
+const VALUE_FLAGS = new Set([
+  '-u', '--user',
+  '-p', '--pass',
+  '-l', '--lang',
+  '-o', '--out',
+  '--json',
+  '-i', '--input',
+  '--backup',
+  '--batch-size',
+]);
+
+function parseArgs(argv) {
+  const opts = {};
+  const positional = [];
+  for (let i = 0; i < argv.length; i++) {
+    const tok = argv[i];
+    if (tok === '--') {
+      positional.push(...argv.slice(i + 1));
+      break;
+    }
+    const eq = tok.startsWith('--') ? tok.indexOf('=') : -1;
+    if (eq > 0) {
+      const key = tok.slice(0, eq);
+      const val = tok.slice(eq + 1);
+      opts[key] = val;
+      continue;
+    }
+    if (VALUE_FLAGS.has(tok)) {
+      if (i + 1 >= argv.length) {
+        throw new Error(`參數 ${tok} 缺少值`);
+      }
+      // Accept values starting with '-' (e.g. passwords like "-secret")
+      opts[tok] = argv[++i];
+      continue;
+    }
+    if (tok.startsWith('-')) {
+      opts[tok] = true;
+      continue;
+    }
+    positional.push(tok);
+  }
+  return { opts, positional };
 }
 
-(async () => {
-  if (hasFlag('help', 'h')) {
-    console.log(fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8').split('## 快速開始')[0]);
-    return;
-  }
-  if (hasFlag('setup', 's')) {
-    await ensureRuntime((m) => console.log(m));
-    console.log('執行元件就緒：' + runtimePath());
-    return;
-  }
-  const user = arg('user', 'u') || process.env.TING_ACCOUNT;
-  const pass = arg('pass', 'p') || process.env.TING_PASSWORD;
-  const lang = (arg('lang', 'l') || 'en').toLowerCase();
-  const out = arg('out', 'o') || path.join(process.cwd(), `ting-订阅与分类树-${lang}-${new Date().toISOString().slice(0, 10)}.md`);
+function getOpt(opts, longName, shortName) {
+  if (opts['--' + longName] !== undefined) return opts['--' + longName];
+  if (shortName && opts['-' + shortName] !== undefined) return opts['-' + shortName];
+  return undefined;
+}
+
+function printHelp() {
+  console.log([
+    'ting-export — 英語聽力／西語聽力 訂閱與收藏夾分類樹 匯出備份與整理工具',
+    '',
+    '用法：',
+    '  匯出（唯讀）：',
+    '    node ting-export.cjs [export] -u <帳號> -p <密碼> [-l en|es] [-o <檔.md>] [--json <檔.json>] [--no-cache]',
+    '',
+    '  匯入／對帳整理（預設 Dry-Run 預覽，需加 --apply 才正式寫入）：',
+    '    node ting-export.cjs reconcile -i <目標.v2.json> [-u <帳號> -p <密碼>] [-l en|es]',
+    '        [--apply] [--allow-unsubscribe] [--backup <快照.json>] [--batch-size 25] [--no-cache]',
+    '',
+    '  本地網頁通道：',
+    '    node relay-cli.cjs   （或 npx github:b921603/ting-export relay）',
+    '',
+    '環境變數：TING_ACCOUNT、TING_PASSWORD、TING_RUNTIME（選用）',
+  ].join('\n'));
+}
+
+function ensureDir(filePath) {
+  fs.mkdirSync(path.dirname(path.resolve(filePath)), { recursive: true });
+}
+
+function dateStamp() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function timeStamp() {
+  return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+}
+
+async function runExport(opts) {
+  const user = getOpt(opts, 'user', 'u') || process.env.TING_ACCOUNT;
+  const pass = getOpt(opts, 'pass', 'p') || process.env.TING_PASSWORD;
+  const lang = String(getOpt(opts, 'lang', 'l') || 'en').toLowerCase();
+  const outArg = getOpt(opts, 'out', 'o');
+  const jsonArg = getOpt(opts, 'json');
+  const noCache = Boolean(opts['--no-cache']);
+
   if (!user || !pass) {
-    console.error('用法：node ting-export.cjs -u <帳號> -p <密碼> [-l en|es] [-o 輸出.md]');
+    console.error('用法：node ting-export.cjs -u <帳號> -p <密碼> [-l en|es] [-o 輸出.md] [--json 輸出.json]');
     process.exit(2);
   }
-  if (lang !== 'en' && lang !== 'es') { console.error('-l 只接受 en 或 es'); process.exit(2); }
+  if (lang !== 'en' && lang !== 'es') {
+    console.error('-l 只接受 en 或 es');
+    process.exit(2);
+  }
 
-  console.log(`[1/4] 準備執行元件…`);
-  process.env.TING_RUNTIME = await ensureRuntime((m) => console.log('  ' + m));
-  const X = require('./lib/client.cjs');
+  let mdOut = null;
+  let jsonOut = jsonArg || null;
+  if (outArg) {
+    if (outArg.toLowerCase().endsWith('.json')) jsonOut = outArg;
+    else mdOut = outArg;
+  } else if (!jsonOut) {
+    const base = path.join(process.cwd(), `ting-tree-${lang}-${dateStamp()}`);
+    mdOut = base + '.md';
+    jsonOut = base + '.v2.json';
+  }
 
-  console.log(`[2/4] 登入 ${X.UNITS[lang].label}…`);
-  const cacheFile = path.join(os.homedir(), '.ting-export', `token-${lang}.json`);
+  console.log(`[1/3] 登入 ${X.UNITS[lang].label}…`);
+  const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${lang}.json`);
   const sess = await X.openSession(lang, user, pass, cacheFile, (m) => console.log('  ' + m));
   if (sess.error) { console.error('✗ ' + sess.error); process.exit(1); }
-  console.log(`  登入 OK（userid=${sess.cred.user}）${sess.fromCache ? '，token 來自快取' : '，新 token 已快取'}`);
+  console.log(`  登入 OK（${sess.fromCache ? '使用快取憑證' : (noCache ? '未快取憑證' : '新憑證已快取')}）`);
 
-  console.log('[3/4] 抓取收藏夾與各夾頻道…');
-  const { tree, error } = await X.exportTree(sess, (m) => console.log(m));
-  if (error) { console.error('✗ ' + error); process.exit(1); }
-  const total = tree.reduce((a, t) => a + t.channels.length, 0);
+  console.log('[2/3] 讀取收藏夾、頻道與訂閱總表…');
+  const masked = X.maskAccount(user);
+  const { doc, error } = await X.exportTree(sess, (m) => console.log(m), { accountMasked: masked });
+  if (error || !doc) { console.error('✗ ' + (error || '匯出失敗')); process.exit(1); }
 
-  console.log('[4/4] 產生 Markdown…');
-  const md = X.toMarkdown(lang, tree, X.maskAccount(user));
-  fs.writeFileSync(out, md);
-  console.log(`✓ 完成：${tree.length} 個收藏夾 / ${total} 個頻道 → ${out}`);
-})().catch((e) => { console.error('✗', e.message); process.exit(1); });
+  console.log('[3/3] 寫入輸出檔…');
+  const written = [];
+  if (mdOut) {
+    ensureDir(mdOut);
+    fs.writeFileSync(mdOut, X.toMarkdown(doc), 'utf8');
+    written.push(mdOut);
+  }
+  if (jsonOut) {
+    ensureDir(jsonOut);
+    fs.writeFileSync(jsonOut, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+    written.push(jsonOut);
+  }
+
+  const integ = doc.integrity;
+  console.log(`✓ 完成：${integ.collections_total} 個收藏夾 / ${integ.unique_channels} 個不重複頻道（${integ.total_memberships} 筆歸屬，complete=${integ.complete}）`);
+  for (const f of written) console.log('  → ' + f);
+  if (integ.child_count_drifts && integ.child_count_drifts.length) {
+    console.log(`  ⚠ 伺服器列表計數偏差（非致命）：${integ.child_count_drifts.length} 夾`);
+  }
+  if (!integ.complete) {
+    console.error(`  ⚠ 完整性警告：failed=${integ.collections_failed}, orphans=${integ.orphans.length}, mismatches=${integ.detail_mismatches.length}`);
+    if (!opts['--allow-incomplete']) process.exit(1);
+  }
+}
+
+async function runReconcile(opts) {
+  const inputFile = getOpt(opts, 'input', 'i');
+  const user = getOpt(opts, 'user', 'u') || process.env.TING_ACCOUNT;
+  const pass = getOpt(opts, 'pass', 'p') || process.env.TING_PASSWORD;
+  const apply = Boolean(opts['--apply']);
+  const allowUnsubscribe = Boolean(opts['--allow-unsubscribe']);
+  const noCache = Boolean(opts['--no-cache']);
+  const batchSize = Number(getOpt(opts, 'batch-size') || R.DEFAULT_BATCH_SIZE);
+
+  if (!inputFile) {
+    console.error('用法：node ting-export.cjs reconcile -i <目標.v2.json> [-u <帳號> -p <密碼>] [-l en|es] [--apply]');
+    process.exit(2);
+  }
+  if (!fs.existsSync(inputFile)) {
+    console.error('✗ 找不到目標檔案：' + inputFile);
+    process.exit(2);
+  }
+
+  let desiredDoc;
+  try {
+    desiredDoc = JSON.parse(fs.readFileSync(inputFile, 'utf8'));
+  } catch (e) {
+    console.error('✗ 目標檔 JSON 解析失敗：' + e.message);
+    process.exit(2);
+  }
+  const preCheck = P.normalizeDesiredDocument(desiredDoc);
+  if (!preCheck.ok) {
+    console.error('✗ 目標檔驗證失敗：\n  - ' + preCheck.errors.join('\n  - '));
+    process.exit(2);
+  }
+
+  const lang = String(getOpt(opts, 'lang', 'l') || desiredDoc.lang || 'en').toLowerCase();
+  if (lang !== 'en' && lang !== 'es') {
+    console.error('-l 只接受 en 或 es');
+    process.exit(2);
+  }
+  if (!user || !pass) {
+    console.error('✗ 請以 -u/-p 或環境變數 TING_ACCOUNT / TING_PASSWORD 提供帳號密碼');
+    process.exit(2);
+  }
+
+  console.log(`[1/4] 登入 ${X.UNITS[lang].label}…`);
+  const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${lang}.json`);
+  const sess = await X.openSession(lang, user, pass, cacheFile, (m) => console.log('  ' + m));
+  if (sess.error) { console.error('✗ ' + sess.error); process.exit(1); }
+  console.log(`  登入 OK（${sess.fromCache ? '使用快取憑證' : (noCache ? '未快取憑證' : '新憑證已快取')}）`);
+
+  console.log('[2/4] 匯出目前線上快照並自動備份…');
+  const masked = X.maskAccount(user);
+  const { doc: liveDoc, error } = await X.exportTree(sess, (m) => console.log(m), { accountMasked: masked });
+  if (error || !liveDoc) { console.error('✗ ' + (error || '線上快照讀取失敗')); process.exit(1); }
+
+  const backupPath = getOpt(opts, 'backup') || path.join(process.cwd(), `ting-backup-${lang}-${timeStamp()}.v2.json`);
+  ensureDir(backupPath);
+  fs.writeFileSync(backupPath, JSON.stringify(liveDoc, null, 2) + '\n', 'utf8');
+  console.log('  ✓ 事前快照已自動備份 → ' + backupPath);
+
+  console.log('[3/4] 計算差異計畫（Dry-Run Diff）…');
+  const plan = R.planReconcile(liveDoc, desiredDoc, { allowUnsubscribe });
+  console.log(R.formatPlanSummary(plan));
+
+  if (!plan.ok) process.exit(2);
+  if (plan.blocked) process.exit(3);
+
+  if (!apply) {
+    console.log('\n[Dry-Run 模式] 未寫入任何變更。確認無誤後請加上 --apply 正式套用。');
+    return;
+  }
+
+  console.log('\n[4/4] 執行 6 階段安全套用…');
+  const adapter = X.createAdapter(sess, (m) => console.log('  ' + m), { accountMasked: masked });
+  const result = await R.applyReconcile(
+    adapter,
+    liveDoc,
+    desiredDoc,
+    { allowUnsubscribe, batchSize },
+    (msg) => console.log('  ' + msg)
+  );
+
+  if (result.noop) {
+    console.log('✓ 線上狀態已與目標一致，無需變更。');
+    return;
+  }
+  if (result.zero_diff) {
+    console.log('✓✓ 套用完成並通過最終零差異驗證！');
+    return;
+  }
+  console.error('✗ 套用完成但最終驗證仍有殘餘差異：');
+  console.error(R.formatPlanSummary(result.remaining_diff));
+  process.exit(4);
+}
+
+async function main(argv) {
+  const { opts, positional } = parseArgs(argv);
+  if (opts['--help'] || opts['-h']) {
+    printHelp();
+    return;
+  }
+  const cmd = positional[0] || 'export';
+  if (cmd === 'export') return runExport(opts);
+  if (cmd === 'reconcile' || cmd === 'import') return runReconcile(opts);
+  if (cmd === 'relay' || cmd === 'channel') {
+    require('./relay-cli.cjs');
+    return;
+  }
+  console.error('未知子命令：' + cmd);
+  printHelp();
+  process.exit(2);
+}
+
+if (require.main === module) {
+  main(process.argv.slice(2)).catch((e) => {
+    console.error('✗', e && e.message ? e.message : String(e));
+    process.exit(1);
+  });
+}
+
+module.exports = { parseArgs, main };

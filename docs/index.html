@@ -3,71 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>每日英语听力／西语听力 · 訂閱匯出</title>
-<meta name="description" content="匯出你在每日英语听力／西语听力追蹤的頻道與收藏夾清單。">
+<title>英語聽力／西語聽力 · 訂閱分類樹匯出與整理</title>
+<meta name="description" content="個人訂閱頻道與收藏夾分類樹匯出備份與宣告式整理工具（Protocol v2）。">
 <link rel="alternate icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<!-- site v6 -->
+<!-- site v7 -->
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   body { min-height:100vh; background:linear-gradient(160deg,#eef2fb 0%,#f7f4ef 60%,#eef6f2 100%);
          color:#1c2537; font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;
-         display:flex; align-items:flex-start; justify-content:center; padding:56px 16px 60px; line-height:1.6; }
-  .app { width:100%; max-width:460px; }
-  .head { text-align:center; margin-bottom:26px; }
+         display:flex; align-items:flex-start; justify-content:center; padding:44px 16px 60px; line-height:1.6; }
+  .app { width:100%; max-width:540px; }
+  .head { text-align:center; margin-bottom:22px; }
   .head img { width:72px; height:72px; border-radius:18px; box-shadow:0 10px 30px rgba(79,140,255,.22); }
-  .head h1 { font-size:1.3rem; margin-top:14px; letter-spacing:.3px; }
+  .head h1 { font-size:1.32rem; margin-top:14px; letter-spacing:.3px; }
   .head p { color:#69748c; font-size:.9rem; margin-top:4px; }
-  .card { background:#fff; border-radius:20px; box-shadow:0 14px 44px rgba(28,37,55,.10); padding:26px 24px; }
-  label { display:block; font-size:.84rem; color:#69748c; margin:14px 0 6px; }
+  .card { background:#fff; border-radius:20px; box-shadow:0 14px 44px rgba(28,37,55,.10); padding:24px; }
+  .tabs { display:flex; gap:8px; margin-bottom:18px; background:#f2f5fb; padding:5px; border-radius:13px; }
+  .tabs button { flex:1; padding:9px 10px; font-size:.9rem; font-weight:700; border:0; border-radius:10px;
+                 background:transparent; color:#5a657f; cursor:pointer; transition:all .15s; }
+  .tabs button.active { background:#fff; color:#2b57d0; box-shadow:0 3px 10px rgba(28,37,55,.08); }
+  label { display:block; font-size:.84rem; color:#69748c; margin:12px 0 5px; }
   label:first-child { margin-top:0; }
-  input, select { width:100%; padding:12px 14px; border-radius:11px; border:1.5px solid #dfe5f0; background:#fbfcfe; color:#1c2537; font-size:1rem; transition:border .15s; }
-  input:focus, select:focus { outline:none; border-color:#4f8cff; background:#fff; }
-  button.main { width:100%; margin-top:20px; padding:14px; font-size:1.02rem; font-weight:700; color:#fff;
-                background:linear-gradient(135deg,#4f8cff,#7c5cff); border:0; border-radius:12px; cursor:pointer; transition:filter .15s, transform .05s; }
-  button.main:hover { filter:brightness(1.08); }
-  button.main:active { transform:scale(.99); }
-  button.main:disabled { opacity:.55; cursor:wait; }
+  input[type=text], input[type=password], select, textarea {
+    width:100%; padding:11px 13px; border-radius:11px; border:1.5px solid #dfe5f0; background:#fbfcfe;
+    color:#1c2537; font-size:.96rem; transition:border .15s; font-family:inherit;
+  }
+  textarea { font-family:ui-monospace,Consolas,monospace; font-size:.8rem; min-height:130px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:#4f8cff; background:#fff; }
+  input[type=file] { width:100%; font-size:.86rem; color:#4c5872; margin-top:4px; }
+  button.main { width:100%; margin-top:16px; padding:13px; font-size:1rem; font-weight:700; color:#fff;
+                background:linear-gradient(135deg,#4f8cff,#7c5cff); border:0; border-radius:12px; cursor:pointer;
+                transition:filter .15s, transform .05s; }
+  button.main.warn { background:linear-gradient(135deg,#e06d2b,#d64545); }
+  button.main:hover:not(:disabled) { filter:brightness(1.07); }
+  button.main:active:not(:disabled) { transform:scale(.99); }
+  button.main:disabled { opacity:.5; cursor:not-allowed; }
+  .btnrow { display:flex; gap:10px; margin-top:12px; }
+  .btnrow button { flex:1; padding:10px; font-size:.9rem; font-weight:600; border-radius:11px;
+                   border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
+  .btnrow button:hover:not(:disabled) { background:#f2f6ff; }
+  .btnrow button:disabled { opacity:.5; cursor:not-allowed; }
   .bar { display:none; height:6px; background:#eef1f8; border-radius:99px; overflow:hidden; margin-top:16px; }
   .bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,#4f8cff,#39c26d); transition:width .35s; border-radius:99px; }
-  .stage { display:none; margin-top:12px; font-size:.84rem; color:#4c5872; }
+  .stage { display:none; margin-top:12px; font-size:.83rem; color:#4c5872; }
   .stage div { padding:2px 0; }
   .stage .done { color:#1d8f4e; }
   .detailbox { margin-top:12px; border-top:1px dashed #e3e8f2; padding-top:10px; }
-  .msg { display:none; margin-top:14px; padding:11px 14px; border-radius:11px; font-size:.9rem; white-space:pre-wrap; word-break:break-all; }
+  .msg { display:none; margin-top:14px; padding:11px 14px; border-radius:11px; font-size:.89rem; white-space:pre-wrap; word-break:break-word; }
   .msg.ok { display:block; background:#edfaf2; color:#1d8f4e; }
   .msg.err { display:block; background:#fdf0f0; color:#c24343; }
-  .result { display:none; margin-top:20px; padding-top:18px; border-top:1px solid #eef1f8; }
+  .msg.warn { display:block; background:#fff7e6; color:#9c6500; }
+  .result { display:none; margin-top:18px; padding-top:16px; border-top:1px solid #eef1f8; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
-  .chip { background:#f2f6ff; color:#34558f; border-radius:99px; padding:6px 14px; font-size:.85rem; font-weight:600; }
+  .chip { background:#f2f6ff; color:#34558f; border-radius:99px; padding:5px 13px; font-size:.83rem; font-weight:600; }
   .chip.g { background:#edfaf2; color:#1d8f4e; }
-  .prev { margin-top:14px; background:#f8fafd; border:1px solid #eef1f8; border-radius:12px; padding:12px; max-height:200px; overflow:auto; font-size:.78rem; color:#5a657f; white-space:pre-wrap; font-family:ui-monospace,Consolas,monospace; }
-  .dlrow { display:flex; gap:10px; margin-top:14px; }
-  .dlrow button { flex:1; padding:11px; font-size:.92rem; font-weight:600; border-radius:11px; border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
+  .chip.w { background:#fff7e6; color:#9c6500; }
+  .prev { margin-top:12px; background:#f8fafd; border:1px solid #eef1f8; border-radius:12px; padding:12px;
+          max-height:220px; overflow:auto; font-size:.78rem; color:#4b566e; white-space:pre-wrap; font-family:ui-monospace,Consolas,monospace; }
+  .dlrow { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .dlrow button { flex:1; min-width:110px; padding:10px; font-size:.9rem; font-weight:600; border-radius:11px;
+                  border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
   .dlrow button:hover { background:#f2f6ff; }
-  .foot { text-align:center; color:#98a2b8; font-size:.78rem; margin-top:22px; }
+  .gate { display:none; margin-top:12px; padding:12px; border-radius:12px; background:#fdf0f0; border:1.5px solid #f0c2c2; color:#a42828; font-size:.85rem; }
+  .gate label { display:flex; align-items:flex-start; gap:8px; color:#a42828; margin-top:8px; cursor:pointer; font-weight:600; }
+  .gate input[type=checkbox] { width:auto; margin-top:3px; }
+  .pane { display:none; }
+  .pane.active { display:block; }
+  .note { font-size:.76rem; color:#8691a8; margin-top:14px; }
+  .foot { text-align:center; color:#98a2b8; font-size:.78rem; margin-top:20px; }
   .detailtitle { font-size:.8rem; color:#69748c; margin-bottom:6px; }
   @media (prefers-color-scheme: dark) {
     body { background:linear-gradient(160deg,#121828 0%,#161a26 60%,#111d1a 100%); color:#e6eaf3; color-scheme:dark; }
     .head img { box-shadow:0 10px 30px rgba(0,0,0,.5); }
     .head p, label, .detailtitle, .stage { color:#93a0b8; }
     .card { background:#1c2233; box-shadow:0 14px 44px rgba(0,0,0,.45); }
-    input, select { background:#151b2a; border-color:#2c3448; color:#e6eaf3; }
-    input:focus, select:focus { background:#1a2133; }
+    .tabs { background:#131826; }
+    .tabs button { color:#93a0b8; }
+    .tabs button.active { background:#232c44; color:#9db8ef; }
+    input[type=text], input[type=password], select, textarea { background:#151b2a; border-color:#2c3448; color:#e6eaf3; }
+    input:focus, select:focus, textarea:focus { background:#1a2133; }
     .bar { background:#262e42; }
     .stage .done { color:#58c98a; }
     .detailbox { border-top-color:#2c3448; }
     .msg.ok { background:#12291d; color:#58c98a; }
     .msg.err { background:#2e1a1c; color:#e07a7a; }
+    .msg.warn { background:#332812; color:#f0c46c; }
     .result { border-top-color:#262e42; }
     .chip { background:#223052; color:#9db8ef; }
     .chip.g { background:#12291d; color:#58c98a; }
-    .prev { background:#151b2a; border-color:#262e42; color:#8fa0bd; }
-    .dlrow button { background:#1c2233; border-color:#2c3448; color:#9db8ef; }
-    .dlrow button:hover { background:#223052; }
-    .foot { color:#6b7690; }
+    .chip.w { background:#332812; color:#f0c46c; }
+    .prev { background:#151b2a; border-color:#262e42; color:#9aaac6; }
+    .dlrow button, .btnrow button { background:#1c2233; border-color:#2c3448; color:#9db8ef; }
+    .dlrow button:hover:not(:disabled), .btnrow button:hover:not(:disabled) { background:#223052; }
+    .gate { background:#2e1a1c; border-color:#5e2d31; color:#f2a0a0; }
+    .gate label { color:#f2a0a0; }
+    .foot, .note { color:#6b7690; }
   }
 </style>
 </head>
@@ -75,170 +108,1319 @@
 <div class="app">
   <div class="head">
     <img src="icon-192.png" alt="">
-    <h1>訂閱匯出</h1>
-    <p>每日英语听力／西语听力 · 頻道與收藏夾清單備份</p>
+    <h1>訂閱分類樹 · 匯出與整理</h1>
+    <p>英語聽力／西語聽力 · 頻道與收藏夾備份及宣告式對帳（v2）</p>
   </div>
   <div class="card">
-    <label for="lang">產品</label>
+    <div class="tabs" role="tablist">
+      <button id="tabExportBtn" class="active" type="button">匯出備份（唯讀）</button>
+      <button id="tabImportBtn" type="button">匯入整理（對帳）</button>
+    </div>
+
+    <label for="lang">語言版本</label>
     <select id="lang">
-      <option value="en">每日英语听力</option>
-      <option value="es">每日西语听力</option>
+      <option value="en">每日英语听力（英語）</option>
+      <option value="es">每日西语听力（西語）</option>
     </select>
     <label for="account">帳號</label>
     <input type="text" id="account" autocomplete="username" maxlength="64" placeholder="Email 或手機號">
     <label for="password">密碼</label>
     <input type="password" id="password" autocomplete="current-password" maxlength="128" placeholder="••••••••">
-    <button class="main" id="go">匯出</button>
+
+    <!-- Export Pane -->
+    <div id="paneExport" class="pane active">
+      <button class="main" id="go" type="button">匯出分類樹</button>
+      <div class="result" id="result">
+        <div class="chips" id="chips"></div>
+        <div class="prev" id="prev"></div>
+        <div class="dlrow">
+          <button id="dlmd" type="button">⬇ Markdown</button>
+          <button id="dljson" type="button">⬇ JSON (v2)</button>
+          <button id="toImport" type="button">→ 載入整理</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Import / Reconcile Pane -->
+    <div id="paneImport" class="pane">
+      <label for="importFile">選擇目標分類樹 JSON（Protocol v2）</label>
+      <input type="file" id="importFile" accept=".json,application/json">
+      <label for="importJson">或直接貼上／編輯 JSON 內容</label>
+      <textarea id="importJson" placeholder='{"schema":"ting-tree/v2","lang":"en","collections":[...]}'></textarea>
+      <div class="gate" id="unsubGate">
+        <div id="unsubGateText"></div>
+        <label><input type="checkbox" id="allowUnsub"> 我已確認以上頻道確實要退訂，允許繼續執行</label>
+      </div>
+      <div class="btnrow">
+        <button id="previewDiff" type="button">🔍 預覽差異（Dry-Run）</button>
+        <button id="dlBackup" type="button" disabled>⬇ 下載事前備份</button>
+      </div>
+      <button class="main warn" id="applyDiff" type="button" disabled>🚀 正式套用（自動先備份）</button>
+      <div class="result" id="importResult">
+        <div class="prev" id="diffSummary"></div>
+      </div>
+    </div>
+
     <div class="bar" id="bar"><i></i></div>
     <div class="stage" id="stage"></div>
     <div class="msg" id="msg"></div>
     <div class="detailbox" id="detailbox" style="display:none">
-      <div class="detailtitle">逐請求紀錄（最近 14 筆）：</div>
+      <div class="detailtitle">逐請求紀錄（最近 14 筆，僅存於本分頁工作階段）：</div>
       <div class="prev" id="detail" style="max-height:180px"></div>
     </div>
-    <div class="result" id="result">
-      <div class="chips" id="chips"></div>
-      <div class="prev" id="prev"></div>
-      <div class="dlrow">
-        <button id="dlmd">⬇ Markdown</button>
-        <button id="dljson">⬇ JSON</button>
-      </div>
-    </div>
-    <p style="font-size:.76rem;color:#98a2b8;margin-top:16px">帳號密碼僅用於本次匯出，不會被儲存。</p>
+    <p class="note">帳號密碼僅存於目前瀏覽器分頁記憶體，絕不儲存或上傳至任何第三方代理；匯入前強制下載線上快照備份。</p>
   </div>
-  <p class="foot">僅供個人備份自己的訂閱資料</p>
+  <p class="foot">僅供個人備份與整理自己的訂閱資料 · 與任何第三方營運商無關</p>
 </div>
 <script>
 'use strict';
 const _E = (() => {
-  const _kc = [37,53,71,97,106,105,119,51,87,99,102,50,51,106];
-  function _s1(d) {
-    const ml = d.length;
-    const buf = new Uint8Array((((ml + 8) >> 6) + 1) << 6);
-    buf.set(d); buf[ml] = 0x80;
-    const dv = new DataView(buf.buffer);
-    dv.setUint32(buf.length - 8, Math.floor(ml / 0x20000000));
-    dv.setUint32(buf.length - 4, (ml << 3) >>> 0);
-    let a=0x67452301,b=0xEFCDAB89,c=0x98BADCFE,d2=0x10325476,e=0xC3D2E1F0;
-    const w = new Uint32Array(80);
-    for (let i = 0; i < buf.length; i += 64) {
-      for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4);
-      for (let j = 16; j < 80; j++) { const x = w[j-3]^w[j-8]^w[j-14]^w[j-16]; w[j] = (x<<1)|(x>>>31); }
-      let A=a,B=b,C=c,D=d2,E2=e;
-      for (let j = 0; j < 80; j++) {
-        let f,k;
-        if (j < 20) { f=(B&C)|(~B&D); k=0x5A827999; }
-        else if (j < 40) { f=B^C^D; k=0x6ED9EBA1; }
-        else if (j < 60) { f=(B&C)|(B&D)|(C&D); k=0x8F1BBCDC; }
-        else { f=B^C^D; k=0xCA62C1D6; }
-        const t = (((A<<5)|(A>>>27)) + f + E2 + k + w[j]) >>> 0;
-        E2=D; D=C; C=(B<<30)|(B>>>2); B=A; A=t;
-      }
-      a=(a+A)>>>0; b=(b+B)>>>0; c=(c+C)>>>0; d2=(d2+D)>>>0; e=(e+E2)>>>0;
-    }
-    const o = new Uint8Array(20), ov = new DataView(o.buffer);
-    ov.setUint32(0,a); ov.setUint32(4,b); ov.setUint32(8,c); ov.setUint32(12,d2); ov.setUint32(16,e);
-    return o;
-  }
-  function _m(k, d) {
-    if (k.length > 64) k = _s1(k);
-    const ip = new Uint8Array(64).fill(0x36), op = new Uint8Array(64).fill(0x5c);
-    for (let i = 0; i < k.length; i++) { ip[i] ^= k[i]; op[i] ^= k[i]; }
-    const inn = new Uint8Array(64 + d.length);
-    inn.set(ip); inn.set(d, 64);
-    const ih = _s1(inn);
-    const out = new Uint8Array(84);
-    out.set(op); out.set(ih, 64);
-    return _s1(out);
-  }
-  const _b = (u8) => btoa(String.fromCharCode(...u8));
-  const _bs = (s) => btoa(unescape(encodeURIComponent(s)));
-  const _P = String.fromCharCode(81, 89, 78) + ' ';
-  const _pw = String.fromCharCode(81, 89, 78);
-  const _T = String.fromCharCode(65, 66, 73);
-  const _D = 19795879;
-  function head(path, tok, uid, v) {
-    const o = {
-      campaign: '', fl: 1600000000, lc: 1,
-      t: _T + _bs(String(Math.floor(Date.now() / 1000) + _D)),
-      token: tok || '', userid: uid || '',
-    };
-    o['url' + 'sign'] = _b(_m(new Uint8Array(_kc), new TextEncoder().encode(path)));
-    o['v_' + 'ting'] = !!v;
-    return _P + _bs(JSON.stringify(o));
-  }
-  const selfOk = () => {
-    const h = _s1(new TextEncoder().encode('abc'));
-    return [...h].map((x) => x.toString(16).padStart(2, '0')).join('') === 'a9993e364706816aba3e25717850c26c9cd0d89d';
-  };
-  return { head, pwd: (p) => _pw + _bs(p), selfOk };
-})();
+/* Shared pure-JS request encoder (Node + Browser compatible, zero dependencies). */
 
-/* ══ transport ══ */
-const PORTAL = 'https://api.frdic.com';
-const _UAE = '/eusoft_ting_en_desktop/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
-const _UAS = '/eusoft_ting_es_desktop/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
-const PUB = [
-  { name: 'S1', wrap: (u) => 'https://ting-export-relay-1.b921603.workers.dev/relay?' + u },
-  { name: 'S2', wrap: (u) => 'https://test.cors.workers.dev/?' + u },
-  { name: 'S3', wrap: (u) => 'https://cors.eu.org/' + u },
-];
+const _kc = [37, 53, 71, 97, 106, 105, 119, 51, 87, 99, 102, 50, 51, 106];
+
+function _u8(str) {
+  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(String(str));
+  return new Uint8Array(Buffer.from(String(str), 'utf8'));
+}
+
+function _b64Bytes(u8) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(u8).toString('base64');
+  let s = '';
+  for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+  return btoa(s);
+}
+
+function _b64Str(s) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(String(s), 'utf8').toString('base64');
+  return btoa(unescape(encodeURIComponent(String(s))));
+}
+
+function _d1(d) {
+  const ml = d.length;
+  const buf = new Uint8Array((((ml + 8) >> 6) + 1) << 6);
+  buf.set(d);
+  buf[ml] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(buf.length - 8, Math.floor(ml / 0x20000000));
+  dv.setUint32(buf.length - 4, (ml << 3) >>> 0);
+  let a = 0x67452301;
+  let b = 0xEFCDAB89;
+  let c = 0x98BADCFE;
+  let d2 = 0x10325476;
+  let e = 0xC3D2E1F0;
+  const w = new Uint32Array(80);
+  for (let i = 0; i < buf.length; i += 64) {
+    for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4);
+    for (let j = 16; j < 80; j++) {
+      const x = w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16];
+      w[j] = (x << 1) | (x >>> 31);
+    }
+    let A = a, B = b, C = c, D = d2, E2 = e;
+    for (let j = 0; j < 80; j++) {
+      let f, k;
+      if (j < 20) { f = (B & C) | (~B & D); k = 0x5A827999; }
+      else if (j < 40) { f = B ^ C ^ D; k = 0x6ED9EBA1; }
+      else if (j < 60) { f = (B & C) | (B & D) | (C & D); k = 0x8F1BBCDC; }
+      else { f = B ^ C ^ D; k = 0xCA62C1D6; }
+      const t = (((A << 5) | (A >>> 27)) + f + E2 + k + w[j]) >>> 0;
+      E2 = D; D = C; C = (B << 30) | (B >>> 2); B = A; A = t;
+    }
+    a = (a + A) >>> 0;
+    b = (b + B) >>> 0;
+    c = (c + C) >>> 0;
+    d2 = (d2 + D) >>> 0;
+    e = (e + E2) >>> 0;
+  }
+  const o = new Uint8Array(20);
+  const ov = new DataView(o.buffer);
+  ov.setUint32(0, a);
+  ov.setUint32(4, b);
+  ov.setUint32(8, c);
+  ov.setUint32(12, d2);
+  ov.setUint32(16, e);
+  return o;
+}
+
+function _m(k, d) {
+  if (k.length > 64) k = _d1(k);
+  const ip = new Uint8Array(64).fill(0x36);
+  const op = new Uint8Array(64).fill(0x5c);
+  for (let i = 0; i < k.length; i++) { ip[i] ^= k[i]; op[i] ^= k[i]; }
+  const inn = new Uint8Array(64 + d.length);
+  inn.set(ip);
+  inn.set(d, 64);
+  const ih = _d1(inn);
+  const out = new Uint8Array(84);
+  out.set(op);
+  out.set(ih, 64);
+  return _d1(out);
+}
+
+const _P = String.fromCharCode(81, 89, 78) + ' ';
+const _pw = String.fromCharCode(81, 89, 78);
+const _T = String.fromCharCode(65, 66, 73);
+const _D = 19795879;
+
+function g(relPath, userid, isVip, token, firstLaunch, launchCount, camp) {
+  const flNum = Number(firstLaunch || 0);
+  const flSec = flNum > 1e11 ? Math.floor(flNum / 1000) : (flNum || 1600000000);
+  const o = {
+    campaign: camp || '',
+    fl: flSec,
+    lc: Number(launchCount || 1),
+    t: _T + _b64Str(String(Math.floor(Date.now() / 1000) + _D)),
+    token: token || '',
+    userid: userid || '',
+  };
+  o['url' + 'sign'] = _b64Bytes(_m(new Uint8Array(_kc), _u8(relPath)));
+  o['v_' + 'ting'] = !!isVip;
+  return _P + _b64Str(JSON.stringify(o));
+}
+
+function head(relPath, tok, uid, isVip, opts) {
+  const o = opts || {};
+  return g(relPath, uid || '', !!isVip, tok || '', o.first ?? 1600000000000, o.launch ?? 1, o.camp || '');
+}
+
+function pwd(p) {
+  return _pw + _b64Str(String(p));
+}
+
+function selfOk() {
+  const h = _d1(_u8('abc'));
+  return Array.from(h).map((x) => x.toString(16).padStart(2, '0')).join('') ===
+    'a9993e364706816aba3e25717850c26c9cd0d89d';
+}
+
+return { g, head, pwd, selfOk };
+})();
+((module, require) => {
+/* Declarative Subscription & Collection Tree Protocol v2 (shared by CLI + Web). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TingProtocol = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const SCHEMA_V2 = 'ting-tree/v2';
+  const PII_KEY_RE = /^(user_?id|author_?info|avatar_?url|nick_?name|nickname|email|phone|mobile|token|passhash|password)$/i;
+
+  function stripPii(value) {
+    if (Array.isArray(value)) return value.map(stripPii);
+    if (!value || typeof value !== 'object') return value;
+    const out = {};
+    for (const k of Object.keys(value)) {
+      if (PII_KEY_RE.test(k)) continue;
+      out[k] = stripPii(value[k]);
+    }
+    return out;
+  }
+
+  function normalizeTitle(raw) {
+    return String(raw == null ? '' : raw)
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function normalizeExcerpt(raw) {
+    return String(raw == null ? '' : raw)
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .split('\n')
+      .map((line) => line.trimEnd())
+      .join('\n')
+      .trim();
+  }
+
+  function normalizeTags(tags) {
+    if (!Array.isArray(tags)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const t of tags) {
+      const s = normalizeTitle(t);
+      if (s && !seen.has(s)) {
+        seen.add(s);
+        out.push(s);
+        if (out.length >= 8) break;
+      }
+    }
+    return out;
+  }
+
+  function parseItemType(raw) {
+    const n = Number(raw);
+    if (n === 1 || n === 7) return n;
+    return null;
+  }
+
+  function sanitizeChannel(ch) {
+    if (!ch || typeof ch !== 'object') return null;
+    const clean = stripPii(ch);
+    const uuid = String(clean.uuid || clean.id || '').trim();
+    if (!uuid) return null;
+    const itemType = parseItemType(clean.item_type);
+    const title = normalizeTitle(clean.title || clean.name || clean.specialtitle || '');
+    const excerpt = normalizeExcerpt(clean.excerpt || clean.desc || clean.description || '');
+    const tags = normalizeTags(clean.tags);
+    const out = { uuid, item_type: itemType, title };
+    if (excerpt) out.excerpt = excerpt;
+    if (tags.length) out.tags = tags;
+    return out;
+  }
+
+  function buildDocument({
+    lang,
+    label,
+    account,
+    exportedAt,
+    collections,
+    flatSubscribes,
+    collectionsFailed = 0,
+    childCountDrifts = [],
+    detailMismatches = [],
+  }) {
+    const normCols = (collections || []).map((c) => {
+      const isDefault = Boolean(c.is_default || Number(c.collection_type) === 0);
+      const colObj = {
+        id: String(c.id || c.uuid || '').trim(),
+        name: normalizeTitle(c.name || c.title || ''),
+        is_default: isDefault,
+        collection_type: isDefault ? 0 : (Number.isFinite(Number(c.collection_type)) ? Number(c.collection_type) : 1),
+        description: normalizeExcerpt(c.description != null ? c.description : (c.desc != null ? c.desc : (c.excerpt || ''))),
+        channels: (c.channels || []).map(sanitizeChannel).filter(Boolean),
+      };
+      return colObj;
+    });
+
+    const uniqueIds = new Set();
+    let totalMemberships = 0;
+    for (const c of normCols) {
+      for (const ch of c.channels) {
+        uniqueIds.add(ch.uuid);
+        totalMemberships++;
+      }
+    }
+
+    const orphans = [];
+    let flatCount = null;
+    if (Array.isArray(flatSubscribes)) {
+      flatCount = flatSubscribes.length;
+      for (const raw of flatSubscribes) {
+        const ch = sanitizeChannel(raw);
+        if (ch && !uniqueIds.has(ch.uuid)) {
+          orphans.push({ uuid: ch.uuid, item_type: ch.item_type, title: ch.title });
+        }
+      }
+    }
+
+    const complete = collectionsFailed === 0 && detailMismatches.length === 0 && orphans.length === 0;
+
+    return stripPii({
+      schema: SCHEMA_V2,
+      lang: lang === 'es' ? 'es' : 'en',
+      label: label || (lang === 'es' ? '每日西语听力' : '每日英语听力'),
+      exported_at: exportedAt || new Date().toISOString(),
+      account: account || '',
+      integrity: {
+        complete,
+        collections_total: normCols.length,
+        collections_failed: collectionsFailed,
+        unique_channels: uniqueIds.size,
+        total_memberships: totalMemberships,
+        flat_subscribes_count: flatCount,
+        orphans,
+        child_count_drifts: childCountDrifts,
+        detail_mismatches: detailMismatches,
+      },
+      collections: normCols,
+    });
+  }
+
+  function normalizeDesiredDocument(rawDoc) {
+    const errors = [];
+    const warnings = [];
+    if (!rawDoc || typeof rawDoc !== 'object' || Array.isArray(rawDoc)) {
+      return { ok: false, errors: ['文件必須是 JSON 物件（Protocol v2）'], warnings, doc: null };
+    }
+    if (rawDoc.schema && rawDoc.schema !== SCHEMA_V2) {
+      errors.push(`不支援的 schema 版本：${rawDoc.schema}（需要 ${SCHEMA_V2}）`);
+    }
+    if (!Array.isArray(rawDoc.collections)) {
+      errors.push('缺少 collections 陣列');
+      return { ok: false, errors, warnings, doc: null };
+    }
+
+    const seenNames = new Set();
+    const seenIds = new Set();
+    const seenRenameFrom = new Set();
+    let defaultCount = 0;
+    const collections = [];
+
+    for (let i = 0; i < rawDoc.collections.length; i++) {
+      const c = rawDoc.collections[i];
+      if (!c || typeof c !== 'object') {
+        errors.push(`collections[${i}] 必須是物件`);
+        continue;
+      }
+      const isDefault = Boolean(c.is_default || Number(c.collection_type) === 0);
+      if (isDefault) defaultCount++;
+
+      const name = normalizeTitle(c.name != null ? c.name : c.title);
+      if (!name) {
+        errors.push(`collections[${i}] 收藏夾名稱不可為空`);
+      } else if (seenNames.has(name)) {
+        errors.push(`收藏夾名稱重複：「${name}」`);
+      } else {
+        seenNames.add(name);
+      }
+
+      const id = String(c.id || c.uuid || '').trim();
+      if (id) {
+        if (seenIds.has(id)) errors.push(`收藏夾 id 重複：「${id}」`);
+        else seenIds.add(id);
+      }
+
+      let renameFrom = '';
+      if (c.rename_from != null && c.rename_from !== '') {
+        if (isDefault) {
+          errors.push(`預設收藏夾不可設定 rename_from`);
+        } else {
+          renameFrom = normalizeTitle(c.rename_from);
+          if (!renameFrom) errors.push(`collections[${i}] rename_from 不可為空字串`);
+          else if (seenRenameFrom.has(renameFrom)) errors.push(`rename_from 重複：「${renameFrom}」`);
+          else seenRenameFrom.add(renameFrom);
+        }
+      }
+
+      const description = normalizeExcerpt(
+        c.description != null ? c.description : (c.desc != null ? c.desc : (c.excerpt || ''))
+      );
+
+      if (!Array.isArray(c.channels)) {
+        errors.push(`collections[${i}]（「${name || i}」）缺少 channels 陣列`);
+        continue;
+      }
+
+      const colChannels = [];
+      const seenInCol = new Set();
+      for (let j = 0; j < c.channels.length; j++) {
+        const ch = c.channels[j];
+        if (!ch || typeof ch !== 'object') {
+          errors.push(`collections[${i}].channels[${j}] 必須是物件`);
+          continue;
+        }
+        const uuid = String(ch.uuid || ch.id || '').trim();
+        if (!uuid) {
+          errors.push(`collections[${i}].channels[${j}] 缺少 uuid`);
+          continue;
+        }
+        const itemType = parseItemType(ch.item_type);
+        if (itemType === null) {
+          errors.push(`collections[${i}].channels[${j}]（${uuid}）缺少合法 item_type（必須為 1 或 7，禁止省略以防寫入幽靈列）`);
+          continue;
+        }
+        if (seenInCol.has(uuid)) {
+          errors.push(`收藏夾「${name}」內有重複頻道 uuid：${uuid}`);
+          continue;
+        }
+        seenInCol.add(uuid);
+        const title = normalizeTitle(ch.title || ch.name || '');
+        const entry = { uuid, item_type: itemType, title };
+        const excerpt = normalizeExcerpt(ch.excerpt || ch.desc || '');
+        if (excerpt) entry.excerpt = excerpt;
+        const tags = normalizeTags(ch.tags);
+        if (tags.length) entry.tags = tags;
+        colChannels.push(entry);
+      }
+
+      collections.push({
+        id,
+        name,
+        is_default: isDefault,
+        collection_type: isDefault ? 0 : 1,
+        description,
+        rename_from: renameFrom || undefined,
+        channels: colChannels,
+      });
+    }
+
+    if (defaultCount > 1) {
+      errors.push(`最多只能有一個預設收藏夾（is_default=true），目前發現 ${defaultCount} 個`);
+    }
+
+    // Check cross-collection item_type consistency within desiredDoc itself
+    const typeMap = new Map();
+    for (const c of collections) {
+      for (const ch of c.channels) {
+        if (typeMap.has(ch.uuid) && typeMap.get(ch.uuid) !== ch.item_type) {
+          errors.push(`頻道 ${ch.uuid} 在不同收藏夾中的 item_type 不一致（${typeMap.get(ch.uuid)} vs ${ch.item_type}）`);
+        } else {
+          typeMap.set(ch.uuid, ch.item_type);
+        }
+      }
+    }
+
+    return {
+      ok: errors.length === 0,
+      errors,
+      warnings,
+      doc: errors.length === 0 ? {
+        schema: SCHEMA_V2,
+        lang: rawDoc.lang === 'es' ? 'es' : (rawDoc.lang === 'en' ? 'en' : undefined),
+        collections,
+      } : null,
+    };
+  }
+
+  function toMarkdown(doc) {
+    const label = doc.label || (doc.lang === 'es' ? '每日西语听力' : '每日英语听力');
+    const integ = doc.integrity || {};
+    const cols = doc.collections || [];
+    const totalMemberships = cols.reduce((a, c) => a + (c.channels ? c.channels.length : 0), 0);
+    const uniqueCount = integ.unique_channels != null
+      ? integ.unique_channels
+      : new Set(cols.flatMap((c) => (c.channels || []).map((x) => x.uuid))).size;
+
+    const lines = [
+      `# ${label} — 訂閱頻道與收藏夾分類樹`,
+      '',
+    ];
+    if (doc.account) lines.push(`- 帳號：${doc.account}`);
+    lines.push(`- 匯出時間：${doc.exported_at || new Date().toISOString()}`);
+    lines.push(`- 格式版本：${doc.schema || SCHEMA_V2}`);
+    lines.push(`- 統計：${cols.length} 個收藏夾 / ${uniqueCount} 個不重複頻道（共 ${totalMemberships} 筆歸屬）`);
+    if (integ.complete === false) {
+      lines.push(`- 完整性警告：failed=${integ.collections_failed || 0}, orphans=${(integ.orphans || []).length}, mismatches=${(integ.detail_mismatches || []).length}`);
+    }
+    if (integ.child_count_drifts && integ.child_count_drifts.length) {
+      lines.push(`- 伺服器計數偏差提示（非致命）：${integ.child_count_drifts.length} 個收藏夾列表計數與實際明細有差`);
+    }
+    lines.push('');
+
+    for (const col of cols) {
+      const title = normalizeTitle(col.name || col.title || '');
+      const chs = col.channels || [];
+      lines.push(`## 【${title}】（${chs.length} 頻道）`, '');
+      const desc = normalizeExcerpt(col.description != null ? col.description : (col.desc || ''));
+      if (desc) {
+        for (const dl of desc.split('\n')) {
+          lines.push(dl ? `> ${dl}` : '>');
+        }
+        lines.push('');
+      }
+      for (const ch of chs) {
+        const chTitle = normalizeTitle(ch.title || ch.name || ch.uuid);
+        const tg = ch.tags && ch.tags.length ? `　〔${ch.tags.join('、')}〕` : '';
+        lines.push(`- **${chTitle}**${tg}`);
+        const ex = normalizeExcerpt(ch.excerpt || ch.desc || '');
+        if (ex) {
+          for (const el of ex.split('\n')) {
+            lines.push(el ? `  > ${el}` : '  >');
+          }
+        }
+      }
+      lines.push('');
+    }
+
+    if (integ.orphans && integ.orphans.length) {
+      lines.push(`## 【未歸類孤兒頻道】（${integ.orphans.length} 頻道）`, '');
+      for (const o of integ.orphans) {
+        lines.push(`- **${normalizeTitle(o.title || o.uuid)}** (\`${o.uuid}\`, type=${o.item_type})`);
+      }
+      lines.push('');
+    }
+
+    return lines.join('\n');
+  }
+
+  return {
+    SCHEMA_V2,
+    stripPii,
+    normalizeTitle,
+    normalizeExcerpt,
+    normalizeTags,
+    parseItemType,
+    sanitizeChannel,
+    buildDocument,
+    normalizeDesiredDocument,
+    toMarkdown,
+  };
+});
+
+})(undefined, undefined);
+((module, require) => {
+/* Declarative 6-phase safe Reconcile planner & executor (shared by CLI + Web). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('./protocol.cjs'));
+  } else {
+    root.TingReconcile = factory(root.TingProtocol);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P) {
+  const DEFAULT_BATCH_SIZE = 25;
+
+  function chunkArray(arr, size) {
+    const n = Math.max(1, Number(size || DEFAULT_BATCH_SIZE));
+    const out = [];
+    for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+    return out;
+  }
+
+  function arraysEqual(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  function planReconcile(liveDoc, rawDesiredDoc, options) {
+    const opts = Object.assign({ allowUnsubscribe: false, forceIncomplete: false }, options || {});
+    const errors = [];
+    const warnings = [];
+
+    if (!liveDoc || !Array.isArray(liveDoc.collections)) {
+      return { ok: false, blocked: false, hasChanges: false, errors: ['目前線上匯出資料無效'], warnings };
+    }
+    if (liveDoc.integrity && liveDoc.integrity.complete === false && !opts.forceIncomplete) {
+      errors.push('目前線上快照不完整（存在讀取失敗、明細偏差或孤兒頻道），已中止對帳以避免誤刪資料');
+    }
+
+    const norm = P.normalizeDesiredDocument(rawDesiredDoc);
+    if (!norm.ok) {
+      return { ok: false, blocked: false, hasChanges: false, errors: errors.concat(norm.errors), warnings: warnings.concat(norm.warnings) };
+    }
+    const desired = norm.doc;
+    if (liveDoc.lang && desired.lang && liveDoc.lang !== desired.lang) {
+      errors.push(`產品語言不符：線上帳號為 ${liveDoc.lang}，目標檔為 ${desired.lang}`);
+    }
+
+    const liveCols = liveDoc.collections.map((c, idx) => ({
+      index: idx,
+      id: String(c.id || '').trim(),
+      name: P.normalizeTitle(c.name || ''),
+      is_default: Boolean(c.is_default || Number(c.collection_type) === 0),
+      description: P.normalizeExcerpt(c.description || ''),
+      channels: (c.channels || []).map((ch) => ({
+        uuid: String(ch.uuid || '').trim(),
+        item_type: P.parseItemType(ch.item_type),
+        title: P.normalizeTitle(ch.title || ''),
+      })).filter((ch) => ch.uuid),
+    }));
+
+    const liveDefault = liveCols.find((c) => c.is_default) || null;
+    const liveCustoms = liveCols.filter((c) => !c.is_default);
+
+    // Index all live channels (including any orphans)
+    const liveChannelMeta = new Map();
+    const liveChannelCols = new Map();
+    for (const c of liveCols) {
+      for (const ch of c.channels) {
+        if (!liveChannelMeta.has(ch.uuid)) {
+          liveChannelMeta.set(ch.uuid, { uuid: ch.uuid, item_type: ch.item_type, title: ch.title });
+        }
+        if (!liveChannelCols.has(ch.uuid)) liveChannelCols.set(ch.uuid, []);
+        liveChannelCols.get(ch.uuid).push(c.name || c.id);
+      }
+    }
+    if (liveDoc.integrity && Array.isArray(liveDoc.integrity.orphans)) {
+      for (const o of liveDoc.integrity.orphans) {
+        if (o && o.uuid && !liveChannelMeta.has(o.uuid)) {
+          liveChannelMeta.set(o.uuid, { uuid: o.uuid, item_type: P.parseItemType(o.item_type), title: P.normalizeTitle(o.title || '') });
+          liveChannelCols.set(o.uuid, ['(orphan)']);
+        }
+      }
+    }
+
+    // Verify item_type consistency between live and desired
+    const desiredAllChannels = new Map();
+    for (const c of desired.collections) {
+      for (const ch of c.channels) {
+        desiredAllChannels.set(ch.uuid, ch);
+        const liveMeta = liveChannelMeta.get(ch.uuid);
+        if (liveMeta && liveMeta.item_type !== null && liveMeta.item_type !== ch.item_type) {
+          errors.push(`頻道「${ch.title || ch.uuid}」的 item_type（${ch.item_type}）與線上實際值（${liveMeta.item_type}）不符，已禁止寫入以防幽靈列`);
+        }
+      }
+    }
+
+    const desiredDefault = desired.collections.find((c) => c.is_default) || null;
+    const desiredCustoms = desired.collections.filter((c) => !c.is_default);
+    if (desiredDefault && !liveDefault) {
+      errors.push('目標檔包含預設收藏夾，但線上帳號不存在預設收藏夾');
+    }
+
+    // Match custom collections in strict priority: id -> rename_from -> name
+    const claimedLiveIds = new Set();
+    const matchedTargetToLive = new Map(); // targetIdx (in desiredCustoms) -> liveCol
+
+    const liveCustomById = new Map(liveCustoms.map((c) => [c.id, c]));
+    const liveCustomByName = new Map();
+    for (const c of liveCustoms) {
+      if (!liveCustomByName.has(c.name)) liveCustomByName.set(c.name, []);
+      liveCustomByName.get(c.name).push(c);
+    }
+
+    // Priority A: match by id
+    for (let i = 0; i < desiredCustoms.length; i++) {
+      const t = desiredCustoms[i];
+      if (t.id && liveCustomById.has(t.id) && !claimedLiveIds.has(t.id)) {
+        const lc = liveCustomById.get(t.id);
+        claimedLiveIds.add(lc.id);
+        matchedTargetToLive.set(i, lc);
+      }
+    }
+    // Priority B: match by rename_from
+    for (let i = 0; i < desiredCustoms.length; i++) {
+      if (matchedTargetToLive.has(i)) continue;
+      const t = desiredCustoms[i];
+      if (t.rename_from) {
+        const candidates = (liveCustomByName.get(t.rename_from) || []).filter((lc) => !claimedLiveIds.has(lc.id));
+        if (candidates.length === 1) {
+          claimedLiveIds.add(candidates[0].id);
+          matchedTargetToLive.set(i, candidates[0]);
+        } else if (candidates.length > 1) {
+          errors.push(`rename_from「${t.rename_from}」在線上符合多個同名收藏夾，請改用 id 指定`);
+        } else {
+          warnings.push(`rename_from「${t.rename_from}」在線上找不到對應舊夾，將改為按名稱比對或新建「${t.name}」`);
+        }
+      }
+    }
+    // Priority C: match by exact trimmed name
+    for (let i = 0; i < desiredCustoms.length; i++) {
+      if (matchedTargetToLive.has(i)) continue;
+      const t = desiredCustoms[i];
+      const candidates = (liveCustomByName.get(t.name) || []).filter((lc) => !claimedLiveIds.has(lc.id));
+      if (candidates.length >= 1) {
+        claimedLiveIds.add(candidates[0].id);
+        matchedTargetToLive.set(i, candidates[0]);
+      }
+    }
+
+    if (errors.length > 0) {
+      return { ok: false, blocked: false, hasChanges: false, errors, warnings };
+    }
+
+    const creates = [];
+    const updates = [];
+    const adds = [];
+    const removes = [];
+    const deletes = [];
+    const channelReorders = [];
+    const targetEntries = []; // unified target list (default + customs) for Phase 4 & 6
+
+    // Default collection handling
+    if (liveDefault) {
+      const targetDefChannels = desiredDefault ? desiredDefault.channels : [];
+      const liveSet = new Set(liveDefault.channels.map((x) => x.uuid));
+      const targetSet = new Set(targetDefChannels.map((x) => x.uuid));
+      const toAdd = targetDefChannels.filter((ch) => !liveSet.has(ch.uuid));
+      const toRem = liveDefault.channels.filter((ch) => !targetSet.has(ch.uuid));
+      if (toAdd.length) {
+        adds.push({
+          key: 'default',
+          targetIndex: -1,
+          collection_id: liveDefault.id,
+          collection_name: liveDefault.name,
+          is_default: true,
+          channels: toAdd,
+        });
+      }
+      if (toRem.length) {
+        removes.push({
+          collection_id: liveDefault.id,
+          collection_name: liveDefault.name,
+          is_default: true,
+          channels: toRem,
+        });
+      }
+      const targetUuids = targetDefChannels.map((x) => x.uuid);
+      const liveUuids = liveDefault.channels.map((x) => x.uuid);
+      if (targetUuids.length >= 2 && (toAdd.length > 0 || toRem.length > 0 || !arraysEqual(liveUuids, targetUuids))) {
+        channelReorders.push({
+          key: 'default',
+          targetIndex: -1,
+          collection_id: liveDefault.id,
+          collection_name: liveDefault.name,
+          is_default: true,
+          uuids: targetUuids,
+        });
+      }
+      targetEntries.push({
+        key: 'default',
+        targetIndex: -1,
+        is_default: true,
+        collection_id: liveDefault.id,
+        name: liveDefault.name,
+        channels: targetDefChannels,
+      });
+    }
+
+    // Custom collections: creates, updates, adds, removes, channel reorders
+    for (let i = 0; i < desiredCustoms.length; i++) {
+      const t = desiredCustoms[i];
+      const lc = matchedTargetToLive.get(i) || null;
+      const key = 'custom:' + i;
+      if (!lc) {
+        creates.push({
+          key,
+          targetIndex: i,
+          name: t.name,
+          description: t.description,
+        });
+        if (t.channels.length) {
+          adds.push({
+            key,
+            targetIndex: i,
+            collection_id: null,
+            collection_name: t.name,
+            is_default: false,
+            channels: t.channels,
+          });
+        }
+        if (t.channels.length >= 2) {
+          channelReorders.push({
+            key,
+            targetIndex: i,
+            collection_id: null,
+            collection_name: t.name,
+            is_default: false,
+            uuids: t.channels.map((x) => x.uuid),
+          });
+        }
+      } else {
+        if (lc.name !== t.name || lc.description !== t.description) {
+          updates.push({
+            key,
+            targetIndex: i,
+            id: lc.id,
+            old_name: lc.name,
+            new_name: t.name,
+            old_description: lc.description,
+            new_description: t.description,
+          });
+        }
+        const liveSet = new Set(lc.channels.map((x) => x.uuid));
+        const targetSet = new Set(t.channels.map((x) => x.uuid));
+        const toAdd = t.channels.filter((ch) => !liveSet.has(ch.uuid));
+        const toRem = lc.channels.filter((ch) => !targetSet.has(ch.uuid));
+        if (toAdd.length) {
+          adds.push({
+            key,
+            targetIndex: i,
+            collection_id: lc.id,
+            collection_name: t.name,
+            is_default: false,
+            channels: toAdd,
+          });
+        }
+        if (toRem.length) {
+          removes.push({
+            collection_id: lc.id,
+            collection_name: lc.name,
+            is_default: false,
+            channels: toRem,
+          });
+        }
+        const targetUuids = t.channels.map((x) => x.uuid);
+        const liveUuids = lc.channels.map((x) => x.uuid);
+        if (targetUuids.length >= 2 && (toAdd.length > 0 || toRem.length > 0 || !arraysEqual(liveUuids, targetUuids))) {
+          channelReorders.push({
+            key,
+            targetIndex: i,
+            collection_id: lc.id,
+            collection_name: t.name,
+            is_default: false,
+            uuids: targetUuids,
+          });
+        }
+      }
+      targetEntries.push({
+        key,
+        targetIndex: i,
+        is_default: false,
+        collection_id: lc ? lc.id : null,
+        name: t.name,
+        channels: t.channels,
+      });
+    }
+
+    // Unmatched live custom collections -> remove remaining channels then delete empty folder
+    for (const lc of liveCustoms) {
+      if (claimedLiveIds.has(lc.id)) continue;
+      if (lc.channels.length) {
+        removes.push({
+          collection_id: lc.id,
+          collection_name: lc.name,
+          is_default: false,
+          for_delete: true,
+          channels: lc.channels,
+        });
+      }
+      deletes.push({ id: lc.id, name: lc.name });
+    }
+
+    // Collection order check (custom collections only; default stays pinned first)
+    const liveSurvivingOrder = liveCustoms.filter((c) => claimedLiveIds.has(c.id)).map((c) => c.id);
+    const desiredOrderRefs = desiredCustoms.map((t, i) => {
+      const lc = matchedTargetToLive.get(i);
+      return { key: 'custom:' + i, targetIndex: i, id: lc ? lc.id : null, name: t.name };
+    });
+    const desiredExistingOrder = desiredOrderRefs.filter((r) => r.id).map((r) => r.id);
+    const collectionReorderNeeded = desiredOrderRefs.length >= 2 && (
+      creates.length > 0 ||
+      !arraysEqual(liveSurvivingOrder, desiredExistingOrder)
+    );
+
+    // Safety gates: detect unsubscribes & new subscribes
+    const unsubscribes = [];
+    for (const [uuid, meta] of liveChannelMeta.entries()) {
+      if (!desiredAllChannels.has(uuid)) {
+        unsubscribes.push({
+          uuid,
+          item_type: meta.item_type,
+          title: meta.title,
+          from_collections: liveChannelCols.get(uuid) || [],
+        });
+      }
+    }
+    const newSubscribes = [];
+    for (const [uuid, ch] of desiredAllChannels.entries()) {
+      if (!liveChannelMeta.has(uuid)) {
+        newSubscribes.push({ uuid, item_type: ch.item_type, title: ch.title });
+      }
+    }
+
+    const blocked = unsubscribes.length > 0 && !opts.allowUnsubscribe;
+    const blockedReason = blocked
+      ? `安全閘門攔截：有 ${unsubscribes.length} 個既有訂閱頻道不在任何目標收藏夾中，若繼續執行將會永久退訂。請先補回目標檔，或明確開啟 allowUnsubscribe。`
+      : '';
+
+    const hasChanges = Boolean(
+      creates.length ||
+      updates.length ||
+      adds.length ||
+      removes.length ||
+      deletes.length ||
+      collectionReorderNeeded ||
+      channelReorders.length
+    );
+
+    return {
+      ok: true,
+      blocked,
+      blocked_reason: blockedReason,
+      hasChanges,
+      errors,
+      warnings,
+      creates,
+      updates,
+      adds,
+      removes,
+      deletes,
+      collection_reorder: {
+        needed: collectionReorderNeeded,
+        order: desiredOrderRefs,
+      },
+      channel_reorders: channelReorders,
+      unsubscribes,
+      new_subscribes: newSubscribes,
+      surviving_uuids: Array.from(desiredAllChannels.keys()),
+      target_entries: targetEntries,
+    };
+  }
+
+  function formatPlanSummary(plan) {
+    const lines = [];
+    if (!plan.ok) {
+      lines.push('✗ 驗證失敗：');
+      for (const e of plan.errors || []) lines.push('  - ' + e);
+      return lines.join('\n');
+    }
+    if (plan.warnings && plan.warnings.length) {
+      lines.push('⚠ 提示：');
+      for (const w of plan.warnings) lines.push('  - ' + w);
+    }
+    if (plan.blocked) {
+      lines.push('🛑 ' + plan.blocked_reason);
+      for (const u of plan.unsubscribes.slice(0, 20)) {
+        lines.push(`  - [退訂風險] ${u.title || u.uuid} (${u.uuid}) ← ${u.from_collections.join(', ')}`);
+      }
+      if (plan.unsubscribes.length > 20) lines.push(`  …另 ${plan.unsubscribes.length - 20} 個`);
+      return lines.join('\n');
+    }
+    if (!plan.hasChanges) {
+      lines.push('✓ 線上狀態與目標分類樹完全一致，無需任何變更。');
+      return lines.join('\n');
+    }
+
+    const addTotal = plan.adds.reduce((a, x) => a + x.channels.length, 0);
+    const remTotal = plan.removes.reduce((a, x) => a + x.channels.length, 0);
+    lines.push('📋 變更預覽（Dry-Run Diff）：');
+    lines.push(`  - 新建收藏夾：${plan.creates.length}`);
+    for (const c of plan.creates) lines.push(`      + 【${c.name}】`);
+    lines.push(`  - 改名／改描述：${plan.updates.length}`);
+    for (const u of plan.updates) lines.push(`      ~ 【${u.old_name}】→【${u.new_name}】`);
+    lines.push(`  - 新增頻道歸屬：${addTotal} 筆（跨 ${plan.adds.length} 夾）`);
+    lines.push(`  - 移除舊歸屬：${remTotal} 筆（跨 ${plan.removes.length} 夾）`);
+    lines.push(`  - 刪除空舊收藏夾：${plan.deletes.length}`);
+    for (const d of plan.deletes) lines.push(`      - 【${d.name}】`);
+    lines.push(`  - 收藏夾排序調整：${plan.collection_reorder.needed ? '是（全陣列）' : '否'}`);
+    lines.push(`  - 夾內頻道排序調整：${plan.channel_reorders.length} 夾`);
+    if (plan.new_subscribes.length) lines.push(`  - 新訂閱頻道（自動加入）：${plan.new_subscribes.length}`);
+    if (plan.unsubscribes.length) lines.push(`  - ⚠ 明確允許退訂頻道：${plan.unsubscribes.length}`);
+    return lines.join('\n');
+  }
+
+  async function applyReconcile(adapter, liveDoc, rawDesiredDoc, options, onProgress) {
+    const opts = Object.assign({ allowUnsubscribe: false, batchSize: DEFAULT_BATCH_SIZE }, options || {});
+    const log = typeof onProgress === 'function' ? onProgress : () => {};
+
+    const plan = planReconcile(liveDoc, rawDesiredDoc, opts);
+    if (!plan.ok) {
+      const err = new Error('驗證失敗：' + plan.errors.join('；'));
+      err.code = 'VALIDATION_ERROR';
+      err.plan = plan;
+      throw err;
+    }
+    if (plan.blocked) {
+      const err = new Error(plan.blocked_reason);
+      err.code = 'UNSUBSCRIBE_BLOCKED';
+      err.plan = plan;
+      throw err;
+    }
+    if (!plan.hasChanges) {
+      log('線上狀態已完全符合目標，略過寫入', true);
+      return { applied: false, noop: true, plan, after: liveDoc, remaining_diff: plan, zero_diff: true };
+    }
+
+    const createdIds = new Map(); // targetIndex -> newCid
+    const resolveCid = (entry) => entry.collection_id || createdIds.get(entry.targetIndex);
+
+    // Phase 1: Create new custom folders
+    if (plan.creates.length) {
+      log(`[Phase 1/6] 建立 ${plan.creates.length} 個新收藏夾…`);
+      for (const c of plan.creates) {
+        const res = await adapter.createCollection(c.name, c.description);
+        if (!res || !res.id) throw new Error(`建立收藏夾「${c.name}」未回傳有效 uuid`);
+        createdIds.set(c.targetIndex, res.id);
+      }
+      log(`[Phase 1/6] 新建 ${plan.creates.length} 個收藏夾完成`, true);
+    }
+
+    // Phase 2: In-place rename / description updates
+    if (plan.updates.length) {
+      log(`[Phase 2/6] 更新 ${plan.updates.length} 個收藏夾名稱／描述…`);
+      for (const u of plan.updates) {
+        await adapter.updateCollection(u.id, u.new_name, u.new_description);
+      }
+      log(`[Phase 2/6] 更新 ${plan.updates.length} 個收藏夾完成`, true);
+    }
+
+    // Phase 3: Additive membership writes (opt_type = 2)
+    if (plan.adds.length) {
+      const totalAdds = plan.adds.reduce((a, x) => a + x.channels.length, 0);
+      log(`[Phase 3/6] 寫入 ${totalAdds} 筆頻道歸屬（每批 ${opts.batchSize}）…`);
+      for (const a of plan.adds) {
+        const cid = resolveCid(a);
+        if (!cid) throw new Error(`找不到收藏夾「${a.collection_name}」的 uuid`);
+        for (const batch of chunkArray(a.channels, opts.batchSize)) {
+          await adapter.modifyCollectionChannels(cid, 2, batch);
+        }
+      }
+      log(`[Phase 3/6] 寫入 ${totalAdds} 筆頻道歸屬完成`, true);
+    }
+
+    // Phase 4: Surviving membership verification gate BEFORE any removals/deletes
+    if (plan.removes.length || plan.deletes.length) {
+      log('[Phase 4/6] 驗證所有保留頻道皆已安全寫入目標收藏夾…');
+      const unsubSet = new Set(plan.unsubscribes.map((x) => x.uuid));
+      const uuidsToRemoveSomewhere = new Set();
+      for (const r of plan.removes) {
+        for (const ch of r.channels) {
+          if (!unsubSet.has(ch.uuid)) uuidsToRemoveSomewhere.add(ch.uuid);
+        }
+      }
+      if (uuidsToRemoveSomewhere.size > 0) {
+        const confirmedPresent = new Set();
+        for (const te of plan.target_entries) {
+          const cid = resolveCid(te);
+          if (!cid) continue;
+          // Only need to inspect target collections that are supposed to contain at least one surviving channel being removed elsewhere
+          const relevant = te.channels.some((ch) => uuidsToRemoveSomewhere.has(ch.uuid));
+          if (!relevant) continue;
+          const det = await adapter.getCollectionDetail(cid);
+          for (const ch of (det && det.channels) || []) {
+            if (ch && ch.uuid) confirmedPresent.add(ch.uuid);
+          }
+        }
+        const missing = [];
+        for (const uuid of uuidsToRemoveSomewhere) {
+          if (!confirmedPresent.has(uuid)) missing.push(uuid);
+        }
+        if (missing.length > 0) {
+          const err = new Error(`安全閘門中止（Phase 4）：有 ${missing.length} 個保留頻道尚未在目標收藏夾確認存在，已中止後續移除以防意外退訂：${missing.slice(0, 5).join(', ')}`);
+          err.code = 'VERIFY_GATE_FAILED';
+          err.missing = missing;
+          throw err;
+        }
+      }
+      log('[Phase 4/6] 保留頻道安全閘門通過（零誤退訂風險）', true);
+    }
+
+    // Phase 5: Safe removals (opt_type = 3) + verified empty-folder deletions
+    if (plan.removes.length || plan.deletes.length) {
+      const totalRems = plan.removes.reduce((a, x) => a + x.channels.length, 0);
+      log(`[Phase 5/6] 移除 ${totalRems} 筆舊歸屬並清理 ${plan.deletes.length} 個空舊夾…`);
+      for (const r of plan.removes) {
+        for (const batch of chunkArray(r.channels, opts.batchSize)) {
+          await adapter.modifyCollectionChannels(r.collection_id, 3, batch);
+        }
+      }
+      for (const d of plan.deletes) {
+        const det = await adapter.getCollectionDetail(d.id);
+        const childCount = Number(det && det.child_count != null ? det.child_count : (det && det.channels ? det.channels.length : 0));
+        const actualLen = (det && Array.isArray(det.channels)) ? det.channels.length : 0;
+        if (childCount !== 0 || actualLen !== 0) {
+          const err = new Error(`安全閘門中止（Phase 5）：舊收藏夾「${d.name}」非空（child_count=${childCount}, channels=${actualLen}），拒絕刪除`);
+          err.code = 'NON_EMPTY_DELETE_BLOCKED';
+          throw err;
+        }
+        await adapter.deleteCollection(d.id);
+      }
+      log('[Phase 5/6] 舊歸屬與空舊夾清理完成', true);
+    }
+
+    // Phase 6: Full-array reorders + post-apply zero-diff audit
+    log('[Phase 6/6] 套用完整排序並進行最終零差異驗證…');
+    if (plan.collection_reorder.needed) {
+      const fullCustomOrder = plan.collection_reorder.order.map((o) => o.id || createdIds.get(o.targetIndex));
+      if (fullCustomOrder.some((x) => !x)) throw new Error('收藏夾排序清單含無效 uuid');
+      await adapter.reorderCollections(fullCustomOrder);
+    }
+
+    // Check every target collection with >=2 channels for exact order
+    for (const te of plan.target_entries) {
+      if (te.channels.length < 2) continue;
+      const cid = resolveCid(te);
+      if (!cid) continue;
+      const desiredUuids = te.channels.map((x) => x.uuid);
+      const needsCheck = plan.channel_reorders.some((r) => r.key === te.key);
+      if (!needsCheck) continue;
+      const det = await adapter.getCollectionDetail(cid);
+      const currentUuids = ((det && det.channels) || []).map((x) => x.uuid);
+      if (!arraysEqual(currentUuids, desiredUuids)) {
+        await adapter.reorderChannels(cid, desiredUuids);
+      }
+    }
+
+    // Post-apply zero-diff verification
+    const afterDoc = await adapter.exportTree();
+    const verifyPlan = planReconcile(afterDoc, rawDesiredDoc, { allowUnsubscribe: true });
+    const zeroDiff = Boolean(verifyPlan.ok && !verifyPlan.hasChanges);
+    log(zeroDiff ? '[Phase 6/6] 最終驗證通過：差異為 0' : '[Phase 6/6] 最終驗證發現殘餘差異', zeroDiff);
+
+    return {
+      applied: true,
+      noop: false,
+      plan,
+      after: afterDoc,
+      remaining_diff: verifyPlan,
+      zero_diff: zeroDiff,
+    };
+  }
+
+  return {
+    DEFAULT_BATCH_SIZE,
+    chunkArray,
+    planReconcile,
+    formatPlanSummary,
+    applyReconcile,
+  };
+});
+
+})(undefined, undefined);
+
+/* ══ transport (strict sequential failover, zero 3rd-party proxies) ══ */
+const _B = (s) => atob(s);
+const PORTAL_PRIMARY = _B('aHR0cHM6Ly9hcGkuZnJkaWMuY29t');
+const PORTAL_ALT = _B('aHR0cHM6Ly9hcGkuZXNkaWN0LmNu');
+const HDR_TZ = _B('RXVkaWNUaW1lem9uZQ==');
+const HDR_UA = _B('RXVkaWNVc2VyQWdlbnQ=');
+const UA_EN = '/' + _B('ZXVzb2Z0X3RpbmdfZW5fZGVza3RvcA==') + '/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
+const UA_ES = '/' + _B('ZXVzb2Z0X3RpbmdfZXNfZGVza3RvcA==') + '/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
+const STATION_RELAY = 'https://ting-export-relay-1.b921603.workers.dev/relay?';
+const LOCAL_BASE = 'http://127.0.0.1:8788';
+
 const REC = [];
 const _sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-function rec(e) { e.t = Date.now(); REC.push(e); if (REC.length > 400) REC.shift(); try { localStorage.setItem('ting_rec', JSON.stringify(REC.slice(-200))); } catch (_) {} }
-const _noise = (t) => !t || t.trim().startsWith('<') || /cloudflare|rate limit|api key/i.test(t.slice(0, 300));
-async function _one(ch, headers, method, path, body, to) {
+function rec(e) {
+  e.t = Date.now();
+  REC.push(e);
+  if (REC.length > 400) REC.shift();
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('ting_rec', JSON.stringify(REC.slice(-200)));
+  } catch (_) {}
+}
+
+function jp(t) {
+  if (!t || !String(t).trim()) return null;
+  try { return JSON.parse(t); } catch (_) { return null; }
+}
+
+function _isNoise(status, text, acceptEmpty) {
+  const s = String(text == null ? '' : text).trim();
+  if (!s) {
+    if (acceptEmpty && status === 200) return false;
+    return true;
+  }
+  // Valid JSON payload is never noise even if channel text mentions common words
+  if ((s[0] === '{' || s[0] === '[') && jp(s) !== null) return false;
+  if (s.startsWith('<')) return true;
+  if (status >= 500 || status === 429 || status === 403) {
+    if (/rate limit|forbidden|relay error|bad gateway|error code:/i.test(s.slice(0, 300))) return true;
+  }
+  return false;
+}
+
+let _cachedChannels = null;
+async function _probeHealth(url, timeoutMs) {
+  try {
+    const r = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) });
+    if (!r || r.status !== 200) return false;
+    const j = jp(await r.text());
+    return Boolean(j && j.ok === true);
+  } catch (_) {
+    return false;
+  }
+}
+
+async function resolveChannels() {
+  if (_cachedChannels) return _cachedChannels;
+  const list = [];
+  const loc = typeof location !== 'undefined' ? location : null;
+  const isHttp = loc && (loc.protocol === 'http:' || loc.protocol === 'https:');
+  const isGhPages = loc && /github\.io$/i.test(loc.hostname || '');
+
+  // 1. Same-origin /relay (self-hosted server.cjs or Cloudflare Worker root)
+  if (isHttp && !isGhPages && await _probeHealth(loc.origin + '/health', 600)) {
+    list.push({ name: 'SAME', wrap: (u) => loc.origin + '/relay?' + u });
+  }
+  // 2. Local loopback relay (127.0.0.1:8788)
+  if (isHttp && await _probeHealth(LOCAL_BASE + '/health', 600)) {
+    list.push({ name: 'LOCAL', wrap: (u) => LOCAL_BASE + '/relay?' + u });
+  }
+  // 3. Dedicated station worker relay
+  list.push({ name: 'S1', wrap: (u) => STATION_RELAY + u });
+  _cachedChannels = list;
+  return list;
+}
+
+async function _one(ch, portal, headers, method, path, body, timeoutMs, acceptEmpty) {
   const t0 = Date.now();
   try {
-    const r = await fetch(ch.wrap(PORTAL + path), {
-      method, headers,
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(to),
+    const r = await fetch(ch.wrap(portal + path), {
+      method,
+      headers,
+      body: body !== undefined && body !== null ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const t = await r.text();
     const ms = Date.now() - t0;
-    if (_noise(t)) { rec({ p: path.slice(1, 40), via: ch.name, code: r.status, ms, e: 'noise' }); throw new Error(ch.name); }
+    if (_isNoise(r.status, t, acceptEmpty)) {
+      rec({ p: path.slice(1, 40), via: ch.name, code: r.status, ms, e: 'noise' });
+      throw new Error(ch.name + ':noise');
+    }
     rec({ p: path.slice(1, 40), via: ch.name, code: r.status, ms });
     return { code: r.status, text: t };
   } catch (e) {
-    if (!String(e.message).includes(ch.name)) rec({ p: path.slice(1, 40), via: ch.name, ms: Date.now() - t0, e: e.name === 'TimeoutError' ? 'timeout' : 'net' });
-    throw new Error(ch.name);
+    if (!String(e && e.message).startsWith(ch.name + ':')) {
+      rec({ p: path.slice(1, 40), via: ch.name, ms: Date.now() - t0, e: e && e.name === 'TimeoutError' ? 'timeout' : 'net' });
+    }
+    throw e;
   }
 }
-async function xmit(lang, cred, v, method, path, body) {
-  const headers = {
-    'Authorization': _E.head(path, cred.token, cred.userid, v),
-    'EudicTimezone': '8',
-    'EudicUserAgent': lang === 'es' ? _UAS : _UAE,
-  };
-  if (body) headers['Content-Type'] = 'application/json';
-  const codes = [];
-  for (let round = 0; round < 3; round++) {
-    const order = PUB.slice(round % PUB.length).concat(PUB.slice(0, round % PUB.length));
-    const jobs = order.map((x) => _one(x, headers, method, path, body, round === 0 ? 15000 : 22000)
-      .catch(() => { throw new Error(x.name); }));
-    try { return await Promise.any(jobs); } catch (_) {}
-    if (round < 2) await _sleep(700 + round * 900);
-  }
-  const err = new Error('BUSY');
-  err.codes = codes;
-  throw err;
-}
-const jp = (t) => { try { return JSON.parse(t); } catch (_) { return null; } };
 
-/* ══ ui ══ */
+async function xmit(lang, cred, isVip, method, path, body, opts) {
+  const o = opts || {};
+  const acceptEmpty = Boolean(o.acceptEmpty);
+  const headers = {
+    Authorization: _E.head(path, cred.token || '', cred.userid || '', !!isVip),
+    [HDR_TZ]: '8',
+    [HDR_UA]: lang === 'es' ? UA_ES : UA_EN,
+  };
+  if (body !== undefined && body !== null) headers['Content-Type'] = 'application/json';
+
+  const channels = await resolveChannels();
+  const portals = lang === 'es' ? [PORTAL_ALT, PORTAL_PRIMARY] : [PORTAL_PRIMARY, PORTAL_ALT];
+
+  // Strict sequential failover across channels and retries (never blast credentials in parallel)
+  for (let round = 0; round < 2; round++) {
+    const portal = portals[round % portals.length];
+    const timeoutMs = round === 0 ? 18000 : 26000;
+    for (const ch of channels) {
+      try {
+        const res = await _one(ch, portal, headers, method, path, body, timeoutMs, acceptEmpty);
+        if (res.code < 500 && res.code !== 429) return res;
+      } catch (_) {
+        // sequential fallback to next channel
+      }
+    }
+    if (round < 1) await _sleep(700);
+  }
+  throw new Error('BUSY');
+}
+
+function digKey(obj, key) {
+  if (!obj || typeof obj !== 'object') return null;
+  if (Object.prototype.hasOwnProperty.call(obj, key)) return obj[key];
+  for (const k of Object.keys(obj)) {
+    const hit = digKey(obj[k], key);
+    if (hit !== null) return hit;
+  }
+  return null;
+}
+
+/* ══ UI helpers (XSS-safe DOM nodes, zero innerHTML on untrusted data) ══ */
 const $ = (id) => document.getElementById(id);
-let MD = null, JS = null;
-function say(t, c) { const e = $('msg'); e.className = 'msg ' + c; e.textContent = t; }
-function prog(p) { $('bar').style.display = 'block'; $('bar').firstElementChild.style.width = p + '%'; }
+let LAST_DOC = null;
+let LAST_MD = null;
+let LAST_JS = null;
+let LIVE_BACKUP_DOC = null;
+let LAST_PLAN = null;
+let LAST_DESIRED = null;
+let ACTIVE_SESS = null; // { lang, account, cred, isVip }
+
+function say(t, c) {
+  const e = $('msg');
+  e.className = 'msg ' + c;
+  e.textContent = t;
+}
+function clearMsg() {
+  const e = $('msg');
+  e.className = 'msg';
+  e.textContent = '';
+}
+function prog(p) {
+  $('bar').style.display = 'block';
+  $('bar').firstElementChild.style.width = p + '%';
+}
+
 const STAGES = [];
 function stage(t, done) {
-  STAGES.push([t, done]);
+  STAGES.push([String(t || ''), Boolean(done)]);
   const box = $('stage');
   box.style.display = 'block';
-  box.innerHTML = STAGES.slice(-4).map(([x, d], i, a) =>
-    '<div class="' + (d || i === a.length - 1 && !d ? (d ? 'done' : '') : 'old') + '" style="' + (i === a.length - 1 ? '' : 'opacity:.55') + '">' + (d ? '✓ ' : '⋯ ') + x + '</div>').join('');
+  box.textContent = '';
+  const slice = STAGES.slice(-4);
+  for (let i = 0; i < slice.length; i++) {
+    const [text, isDone] = slice[i];
+    const div = document.createElement('div');
+    if (isDone) div.className = 'done';
+    if (i !== slice.length - 1) div.style.opacity = '.55';
+    div.textContent = (isDone ? '✓ ' : '⋯ ') + text;
+    box.appendChild(div);
+  }
 }
+
 function showDetail() {
   const lines = REC.slice(-14).map((r) => {
     const t = new Date(r.t || Date.now()).toLocaleTimeString('zh-TW', { hour12: false });
@@ -247,114 +1429,450 @@ function showDetail() {
   $('detail').textContent = lines;
   $('detailbox').style.display = 'block';
 }
-function save(name, text, type) {
+
+function saveFile(name, text, type) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-async function run() {
-  const account = $('account').value.trim(), password = $('password').value, lang = $('lang').value;
+
+function maskAccount(account) {
+  if (!account) return '';
+  if (account.length <= 3) return account[0] + '**';
+  return account.slice(0, 2) + '***' + account.slice(-2);
+}
+
+function setTab(which) {
+  const isExp = which === 'export';
+  $('tabExportBtn').className = isExp ? 'active' : '';
+  $('tabImportBtn').className = isExp ? '' : 'active';
+  $('paneExport').className = 'pane' + (isExp ? ' active' : '');
+  $('paneImport').className = 'pane' + (isExp ? '' : ' active');
+  clearMsg();
+}
+
+async function ensureSession(lang, account, password) {
+  if (ACTIVE_SESS && ACTIVE_SESS.lang === lang && ACTIVE_SESS.account === account && ACTIVE_SESS.password === password) {
+    return ACTIVE_SESS;
+  }
+  stage('登入中');
+  const lg = await xmit(lang, {}, true, 'POST', '/api/v2/auth/authorize', {
+    username: account,
+    passhash: _E.pwd(password),
+  });
+  const lj = jp(lg.text) || {};
+  const token = lj.token || (lj.data && lj.data.token) || (lj.data && lj.data.user && lj.data.user.token) || '';
+  const userid = lj.userid || (lj.data && lj.data.userid) || (lj.data && lj.data.user && lj.data.user.userid) || '';
+  if (lg.code === 401 || lg.code === 400 || !token) {
+    throw new Error('AUTH_FAILED');
+  }
+  const cred = { userid, token };
+  stage('登入成功', true);
+  prog(16);
+
+  // Dynamic isVip detection (never hardcode true)
+  let isVip = false;
+  let nickname = '';
+  let ck = null;
+  stage('讀取帳號狀態');
+  try {
+    const pf = await xmit(lang, cred, false, 'GET', '/api/v2/auth/UserInfo');
+    const pj = pf.code === 200 ? jp(pf.text) : null;
+    const pv = digKey(pj, 'istingvip');
+    if (typeof pv === 'boolean') isVip = pv;
+    nickname = (pj && pj.profile && pj.profile.nickname) || '';
+  } catch (_) {}
+  try {
+    const cr = await xmit(lang, cred, isVip, 'GET', '/api/v3/user/checkin?timezone=8');
+    if (cr.code === 200) ck = jp(cr.text);
+  } catch (_) {}
+  stage('帳號狀態就緒', true);
+  ACTIVE_SESS = { lang, account, password, cred, isVip, nickname, ck };
+  return ACTIVE_SESS;
+}
+
+async function fetchDetailWeb(sess, cid) {
+  let lastErr = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/subscribecollection/' + encodeURIComponent(cid));
+      if (r.code === 200) {
+        const j = jp(r.text);
+        if (j && typeof j === 'object') {
+          const rawCh = j.channels || j.items || j.list || (Array.isArray(j) ? j : []);
+          const channels = Array.isArray(rawCh) ? rawCh.map(TingProtocol.sanitizeChannel).filter(Boolean) : [];
+          const childCount = Number.isFinite(Number(j.child_count)) ? Number(j.child_count) : channels.length;
+          return {
+            id: String(j.uuid || j.id || cid),
+            name: TingProtocol.normalizeTitle(j.title || j.name || ''),
+            description: TingProtocol.normalizeExcerpt(j.excerpt || j.description || ''),
+            child_count: childCount,
+            channels,
+          };
+        }
+      }
+      lastErr = new Error('HTTP ' + r.code);
+    } catch (e) {
+      lastErr = e;
+    }
+    if (i < 2) await _sleep(500 + i * 500);
+  }
+  throw lastErr || new Error('detail fetch failed');
+}
+
+async function exportLiveDoc(sess, progressBase, progressSpan) {
+  stage('讀取收藏夾清單');
+  const cresp = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/subscribecollections');
+  const cj = jp(cresp.text);
+  if (cresp.code !== 200 || !cj || !Array.isArray(cj.collections)) {
+    throw new Error('COLS_FAILED:' + cresp.code);
+  }
+  const cols = cj.collections;
+  stage('清單就緒（' + cols.length + ' 個收藏夾）', true);
+
+  const collections = [];
+  const childCountDrifts = [];
+  const detailMismatches = [];
+  let collectionsFailed = 0;
+
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    const cid = String(c.uuid || c.id || c.collection_id || '').trim();
+    const isDefault = Number(c.collection_type) === 0;
+    const name = TingProtocol.normalizeTitle(c.title || c.name || '');
+    const description = TingProtocol.normalizeExcerpt(c.excerpt || c.description || '');
+    const listChildCount = Number.isFinite(Number(c.child_count)) ? Number(c.child_count) : null;
+
+    let channels = [];
+    if (isDefault && Array.isArray(c.channels)) {
+      channels = c.channels.map(TingProtocol.sanitizeChannel).filter(Boolean);
+      const detCount = listChildCount != null ? listChildCount : channels.length;
+      if (detCount !== channels.length) {
+        detailMismatches.push({ id: cid, name, detail_child_count: detCount, fetched_count: channels.length });
+      }
+    } else if (cid) {
+      try {
+        const det = await fetchDetailWeb(sess, cid);
+        channels = det.channels;
+        if (listChildCount != null && listChildCount !== det.child_count) {
+          childCountDrifts.push({ id: cid, name, list_child_count: listChildCount, detail_child_count: det.child_count, fetched_count: channels.length });
+        }
+        if (det.child_count !== channels.length) {
+          detailMismatches.push({ id: cid, name, detail_child_count: det.child_count, fetched_count: channels.length });
+        }
+      } catch (_) {
+        collectionsFailed++;
+      }
+      await _sleep(220);
+    }
+
+    collections.push({
+      id: cid,
+      name,
+      is_default: isDefault,
+      collection_type: isDefault ? 0 : (Number.isFinite(Number(c.collection_type)) ? Number(c.collection_type) : 1),
+      description,
+      channels,
+    });
+    stage('讀取收藏夾 ' + (i + 1) + '/' + cols.length + '：' + name);
+    prog(progressBase + Math.round(progressSpan * (i + 1) / Math.max(cols.length, 1)));
+  }
+
+  let flatSubscribes = null;
+  try {
+    const sr = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/subscribes');
+    if (sr.code === 200) {
+      const sj = jp(sr.text);
+      if (Array.isArray(sj)) flatSubscribes = sj;
+      else if (sj && Array.isArray(sj.channels)) flatSubscribes = sj.channels;
+    }
+  } catch (_) {}
+
+  return TingProtocol.buildDocument({
+    lang: sess.lang,
+    label: sess.lang === 'es' ? '每日西语听力' : '每日英语听力',
+    account: maskAccount(sess.account),
+    collections,
+    flatSubscribes,
+    collectionsFailed,
+    childCountDrifts,
+    detailMismatches,
+  });
+}
+
+function createWebAdapter(sess) {
+  function assertOk(res, label, allowEmpty) {
+    if (!res || res.code !== 200) throw new Error(label + ' 失敗（HTTP ' + (res ? res.code : 'ERR') + '）');
+    const txt = String(res.text || '').trim();
+    if (!txt) {
+      if (allowEmpty) return null;
+      throw new Error(label + ' 回應為空');
+    }
+    const j = jp(txt);
+    if (j && typeof j.code === 'number' && j.code !== 200) {
+      throw new Error(label + ' 被拒（code=' + j.code + ' ' + (j.msg || '') + '）');
+    }
+    return j;
+  }
+  return {
+    exportTree: () => exportLiveDoc(sess, 80, 18),
+    getCollectionDetail: async (cid) => { await _sleep(150); return fetchDetailWeb(sess, cid); },
+    createCollection: async (name, description) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'PUT', '/api/v5/ting/subscribecollection', { name, description: description || '' });
+      const j = assertOk(r, '建立收藏夾', false);
+      const id = (j && j.data && (j.data.uuid || j.data.id)) || (j && (j.uuid || j.id)) || '';
+      if (!id) throw new Error('建立收藏夾未回傳 uuid');
+      return { id };
+    },
+    updateCollection: async (cid, name, description) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'PUT', '/api/v5/ting/subscribecollection/' + encodeURIComponent(cid), { name, description: description || '' });
+      assertOk(r, '更新收藏夾', true);
+    },
+    deleteCollection: async (cid) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'DELETE', '/api/v5/ting/subscribecollection/' + encodeURIComponent(cid));
+      assertOk(r, '刪除空收藏夾', true);
+    },
+    modifyCollectionChannels: async (cid, optType, channels) => {
+      await _sleep(220);
+      const body = { opt_type: optType, channels: channels.map((ch) => ({ uuid: ch.uuid, item_type: ch.item_type })) };
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'POST', '/api/v5/ting/subscribeChannel/' + encodeURIComponent(cid), body);
+      assertOk(r, '調整頻道歸屬', true);
+    },
+    reorderCollections: async (uuids) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'POST', '/api/v5/ting/subscribecollectionorder', { uuids });
+      assertOk(r, '收藏夾排序', true);
+    },
+    reorderChannels: async (cid, uuids) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'POST', '/api/v4/ting/subscribesorder', { collection_id: cid, uuids }, { acceptEmpty: true });
+      assertOk(r, '夾內頻道排序', true);
+    },
+  };
+}
+
+function renderChips(chips) {
+  const box = $('chips');
+  box.textContent = '';
+  for (const [text, cls] of chips) {
+    const sp = document.createElement('span');
+    sp.className = 'chip' + (cls ? ' ' + cls : '');
+    sp.textContent = text;
+    box.appendChild(sp);
+  }
+}
+
+async function runExport() {
+  const account = $('account').value.trim();
+  const password = $('password').value;
+  const lang = $('lang').value;
   if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
-  $('go').disabled = true; $('result').style.display = 'none';
+  $('go').disabled = true;
+  $('result').style.display = 'none';
   $('detailbox').style.display = 'none';
+  clearMsg();
   prog(4);
   STAGES.length = 0;
+
   try {
-    const label = lang === 'es' ? '每日西语听力' : '每日英语听力';
-    const mask = account.length > 4 ? account.slice(0, 2) + '***' + account.slice(-2) : account;
-    stage('登入中');
-    const lg = await xmit(lang, {}, true, 'POST', '/api/v2/auth/authorize',
-      { username: account, passhash: _E.pwd(password) });
-    const lj = jp(lg.text) || {};
-    const token = lj.token || (lj.data && lj.data.token) || (lj.data && lj.data.user && lj.data.user.token) || '';
-    const userid = lj.userid || (lj.data && lj.data.userid) || (lj.data && lj.data.user && lj.data.user.userid) || '';
-    if (lg.code === 401 || lg.code === 400 || !token) {
-      stage('登入失敗');
-      say('登入沒有成功。請確認帳號與密碼後再試一次。', 'err');
-      return;
-    }
-    const cred = { userid, token };
-    stage('登入成功', true);
-    prog(18);
-    stage('讀取帳號資訊');
-    let nickname = '';
-    let ck = null;
-    try { const r = await xmit(lang, cred, true, 'GET', '/api/v2/auth/UserInfo');
-      const j = jp(r.text); nickname = (j && j.profile && j.profile.nickname) || ''; } catch (_) {}
-    try { const r = await xmit(lang, cred, true, 'GET', '/api/v3/user/checkin?timezone=8'); ck = jp(r.text); } catch (_) {}
-    stage('帳號資訊就緒', true);
-    prog(26);
-    stage('讀取收藏夾清單');
-    const cresp = await xmit(lang, cred, true, 'GET', '/api/v5/ting/subscribecollections');
-    const cols = (jp(cresp.text) || {}).collections || [];
-    if (cresp.code !== 200 || !cols.length) {
-      stage('清單讀取失敗');
-      say('清單讀取未成功（HTTP ' + cresp.code + '）。請稍後再試；若持續失敗，請展開下方詳細資訊回報。', 'err');
-      showDetail();
-      return;
-    }
-    stage('清單就緒（' + cols.length + ' 個收藏夾）', true);
-    const tree = [];
-    let skipped = 0;
-    for (let i = 0; i < cols.length; i++) {
-      const c = cols[i];
-      const cid = c.id || c.uuid || c.collection_id || '';
-      const entry = { collection: c.name || c.title || '', desc: (c.excerpt || '').trim(), channels: [] };
-      if (cid) {
-        try {
-          const cj = jp((await xmit(lang, cred, true, 'GET', '/api/v5/ting/subscribecollection/' + cid)).text);
-          const ch = cj ? (cj.channels || cj.items || cj.list || (Array.isArray(cj) ? cj : null)) : null;
-          if (Array.isArray(ch)) entry.channels = ch.map((x) => ({
-            name: x.name || x.title || x.specialtitle || '',
-            desc: (x.excerpt || '').trim(),
-            tags: Array.isArray(x.tags) ? x.tags.slice(0, 6) : [],
-          })).filter((c) => c.name);
-        } catch (_) { skipped++; entry.channels = []; entry.skip = true; }
-      }
-      tree.push(entry);
-      stage('讀取收藏夾 ' + (i + 1) + '/' + cols.length + '：' + entry.collection);
-      prog(26 + Math.round(70 * (i + 1) / Math.max(cols.length, 1)));
-      await _sleep(300);
-    }
-    if (skipped) stage('有 ' + skipped + ' 個收藏夾讀取失敗（已略過，其餘正常）');
+    const sess = await ensureSession(lang, account, password);
+    prog(24);
+    const doc = await exportLiveDoc(sess, 26, 68);
     stage('整理輸出');
-    const total = tree.reduce((a, t) => a + t.channels.length, 0);
-    const L = ['# ' + label + ' — 追蹤頻道與分類樹匯出', '', '- 帳號：' + mask,
-      '- 匯出時間：' + new Date().toISOString(), '- 統計：' + tree.length + ' 個收藏夾 / ' + total + ' 個頻道' + (skipped ? '（' + skipped + ' 夾略過）' : ''), ''];
-    for (const t of tree) { L.push('## 【' + t.collection + '】（' + t.channels.length + ' 頻道）', '');
-      if (t.desc) L.push('> ' + t.desc, '');
-      for (const c of t.channels) {
-        L.push('- **' + c.name + '**' + (c.tags && c.tags.length ? '　〔' + c.tags.join('、') + '〕' : ''));
-        if (c.desc) L.push('  > ' + c.desc);
-      }
-      L.push(''); }
-    MD = L.join('\n');
-    JS = JSON.stringify({ label, account: mask, exportedAt: new Date().toISOString(),
-      stats: { collections: tree.length, channels: total, skipped }, nickname, checkin: ck, tree }, null, 2);
-    const chips = [];
-    if (nickname) chips.push(['👤 ' + nickname, '']);
-    chips.push([tree.length + ' 個收藏夾', ''], [total + ' 個頻道', '']);
-    if (ck && ck.continuous !== undefined) chips.push(['連續簽到 ' + ck.continuous + ' 天', 'g']);
-    if (ck && ck.goldcount !== undefined) chips.push(['金幣 ' + ck.goldcount, 'g']);
-    $('chips').innerHTML = chips.map(([t, c]) => '<span class="chip ' + c + '"></span>').join('');
-    [...$('chips').children].forEach((el, i) => { el.textContent = chips[i][0]; });
-    const pv = MD.split('\n');
-    $('prev').textContent = pv.slice(0, 26).join('\n') + (pv.length > 26 ? '\n…' : '');
+
+    LAST_DOC = doc;
+    LAST_MD = TingProtocol.toMarkdown(doc);
+    LAST_JS = JSON.stringify(doc, null, 2) + '\n';
+
+    const integ = doc.integrity;
+    const chips = [
+      [integ.collections_total + ' 個收藏夾', ''],
+      [integ.unique_channels + ' 個頻道', ''],
+      [integ.complete ? '完整性 ✓' : '完整性異常 ⚠', integ.complete ? 'g' : 'w'],
+    ];
+    if (sess.ck && sess.ck.continuous !== undefined) chips.push(['連續簽到 ' + sess.ck.continuous + ' 天', 'g']);
+    renderChips(chips);
+
+    const pv = LAST_MD.split('\n');
+    $('prev').textContent = pv.slice(0, 28).join('\n') + (pv.length > 28 ? '\n…' : '');
     $('result').style.display = 'block';
     prog(100);
     stage('完成', true);
-    say('✓ 匯出完成', 'ok');
+    say(integ.complete ? '✓ 匯出完成（Protocol v2）' : '⚠ 匯出完成，但偵測到部分收藏夾異常或孤兒頻道', integ.complete ? 'ok' : 'warn');
   } catch (e) {
     stage('發生錯誤');
-    if (String(e.message).includes('BUSY')) say('連線多次未成功。請稍候再試；若持續失敗，請展開下方「逐請求紀錄」回報。', 'err');
+    if (String(e && e.message) === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
+    else if (String(e && e.message).startsWith('COLS_FAILED:')) say('收藏夾清單讀取失敗（HTTP ' + e.message.split(':')[1] + '）。', 'err');
+    else if (String(e && e.message).includes('BUSY')) say('連線多次未成功。請稍候再試，或啟動本地通道。', 'err');
     else say('匯出沒有成功，請稍後再試。', 'err');
     showDetail();
   }
   $('go').disabled = false;
 }
-$('go').addEventListener('click', run);
-$('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
-$('dlmd').addEventListener('click', () => save('ting-' + $('lang').value + '-' + new Date().toISOString().slice(0, 10) + '.md', MD, 'text/markdown;charset=utf-8'));
-$('dljson').addEventListener('click', () => save('ting-' + $('lang').value + '-' + new Date().toISOString().slice(0, 10) + '.json', JS, 'application/json'));
+
+async function runPreviewDiff() {
+  const account = $('account').value.trim();
+  const password = $('password').value;
+  const lang = $('lang').value;
+  const rawText = $('importJson').value.trim();
+  if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
+  if (!rawText) { say('請先上傳或貼上目標分類樹 JSON（Protocol v2）', 'err'); return; }
+
+  let desired;
+  try { desired = JSON.parse(rawText); } catch (e) {
+    say('目標 JSON 格式錯誤：' + e.message, 'err');
+    return;
+  }
+  const check = TingProtocol.normalizeDesiredDocument(desired);
+  if (!check.ok) {
+    say('目標檔驗證失敗：\n' + check.errors.join('\n'), 'err');
+    return;
+  }
+
+  $('previewDiff').disabled = true;
+  $('applyDiff').disabled = true;
+  $('importResult').style.display = 'none';
+  $('unsubGate').style.display = 'none';
+  $('detailbox').style.display = 'none';
+  clearMsg();
+  prog(6);
+  STAGES.length = 0;
+
+  try {
+    const sess = await ensureSession(lang, account, password);
+    prog(24);
+    const liveDoc = await exportLiveDoc(sess, 26, 62);
+    LIVE_BACKUP_DOC = liveDoc;
+    $('dlBackup').disabled = false;
+
+    const allowUnsub = Boolean($('allowUnsub').checked);
+    const plan = TingReconcile.planReconcile(liveDoc, desired, { allowUnsubscribe: allowUnsub });
+    LAST_PLAN = plan;
+    LAST_DESIRED = desired;
+
+    $('diffSummary').textContent = TingReconcile.formatPlanSummary(plan);
+    $('importResult').style.display = 'block';
+    prog(100);
+    stage('Dry-Run 差異計算完成', true);
+
+    if (!plan.ok) {
+      say('對帳驗證未通過，請檢視下方細節。', 'err');
+    } else if (plan.unsubscribes && plan.unsubscribes.length > 0 && !allowUnsub) {
+      $('unsubGateText').textContent = '⚠ 偵測到 ' + plan.unsubscribes.length + ' 個既有頻道不在目標分類樹中，套用後將會永久退訂。請補回目標檔，或勾選確認後重新預覽：';
+      $('unsubGate').style.display = 'block';
+      say('已由安全閘門攔截退訂風險（未執行寫入）。', 'warn');
+    } else if (!plan.hasChanges) {
+      say('✓ 線上狀態與目標完全一致，無需寫入。', 'ok');
+    } else {
+      $('applyDiff').disabled = false;
+      say('✓ Dry-Run 預覽完成！請確認差異無誤後再按「正式套用」。', 'ok');
+    }
+  } catch (e) {
+    stage('預覽失敗');
+    if (String(e && e.message) === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
+    else say('預覽差異失敗：' + (e && e.message ? e.message : '未知錯誤'), 'err');
+    showDetail();
+  }
+  $('previewDiff').disabled = false;
+}
+
+async function runApplyDiff() {
+  if (!ACTIVE_SESS || !LIVE_BACKUP_DOC || !LAST_DESIRED || !LAST_PLAN || !LAST_PLAN.ok || !LAST_PLAN.hasChanges) {
+    say('請先執行「預覽差異（Dry-Run）」並確認有待套用變更。', 'err');
+    return;
+  }
+  const allowUnsub = Boolean($('allowUnsub').checked);
+  if (LAST_PLAN.unsubscribes && LAST_PLAN.unsubscribes.length > 0 && !allowUnsub) {
+    say('退訂安全閘門未解鎖，已取消套用。', 'err');
+    return;
+  }
+
+  $('applyDiff').disabled = true;
+  $('previewDiff').disabled = true;
+  clearMsg();
+  prog(8);
+  STAGES.length = 0;
+
+  try {
+    // Mandatory automatic pre-flight backup download BEFORE any write!
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    saveFile('ting-backup-' + ACTIVE_SESS.lang + '-' + ts + '.v2.json', JSON.stringify(LIVE_BACKUP_DOC, null, 2) + '\n', 'application/json');
+    stage('已自動下載事前線上快照備份', true);
+    prog(18);
+
+    const adapter = createWebAdapter(ACTIVE_SESS);
+    const res = await TingReconcile.applyReconcile(
+      adapter,
+      LIVE_BACKUP_DOC,
+      LAST_DESIRED,
+      { allowUnsubscribe: allowUnsub, batchSize: 25 },
+      (m, done) => stage(m, done)
+    );
+    prog(100);
+    if (res.zero_diff) {
+      LIVE_BACKUP_DOC = res.after;
+      $('diffSummary').textContent = '✓✓ 套用完成並通過最終零差異驗證！\n收藏夾：' + res.after.integrity.collections_total + ' / 頻道：' + res.after.integrity.unique_channels;
+      say('✓✓ 正式套用完成，最終驗證差異為 0！', 'ok');
+    } else {
+      $('diffSummary').textContent = TingReconcile.formatPlanSummary(res.remaining_diff);
+      say('⚠ 套用完成但最終驗證仍有殘餘差異，請檢視細節。', 'warn');
+    }
+  } catch (e) {
+    stage('套用中止');
+    say('✗ 套用中止：' + (e && e.message ? e.message : '未知錯誤'), 'err');
+    showDetail();
+  }
+  $('previewDiff').disabled = false;
+}
+
+$('tabExportBtn').addEventListener('click', () => setTab('export'));
+$('tabImportBtn').addEventListener('click', () => setTab('import'));
+$('go').addEventListener('click', runExport);
+$('password').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && $('paneExport').className.includes('active')) runExport();
+});
+$('dlmd').addEventListener('click', () => {
+  if (LAST_MD) saveFile('ting-tree-' + $('lang').value + '-' + new Date().toISOString().slice(0, 10) + '.md', LAST_MD, 'text/markdown;charset=utf-8');
+});
+$('dljson').addEventListener('click', () => {
+  if (LAST_JS) saveFile('ting-tree-' + $('lang').value + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', LAST_JS, 'application/json');
+});
+$('toImport').addEventListener('click', () => {
+  if (LAST_JS) {
+    $('importJson').value = LAST_JS;
+    setTab('import');
+    say('已載入剛匯出的 Protocol v2 JSON，編輯後按「預覽差異」即可整理。', 'ok');
+  }
+});
+$('importFile').addEventListener('change', (e) => {
+  const f = e.target && e.target.files && e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    $('importJson').value = String(reader.result || '');
+    $('applyDiff').disabled = true;
+    clearMsg();
+  };
+  reader.readAsText(f, 'utf-8');
+});
+$('allowUnsub').addEventListener('change', () => {
+  $('applyDiff').disabled = true;
+});
+$('previewDiff').addEventListener('click', runPreviewDiff);
+$('dlBackup').addEventListener('click', () => {
+  if (LIVE_BACKUP_DOC) {
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    saveFile('ting-backup-' + LIVE_BACKUP_DOC.lang + '-' + ts + '.v2.json', JSON.stringify(LIVE_BACKUP_DOC, null, 2) + '\n', 'application/json');
+  }
+});
+$('applyDiff').addEventListener('click', runApplyDiff);
 </script>
+</body>
+</html>

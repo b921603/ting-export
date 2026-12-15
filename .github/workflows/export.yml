@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       lang:
-        description: "en=英语听力 / es=西语听力"
+        description: "en=英語聽力 / es=西語聽力"
         required: true
         default: "en"
         type: choice
@@ -17,14 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: 匯出（憑證來自 secrets，不落 log）
+      - name: 匯出分類樹（憑證來自 Secrets，不寫入日誌）
         env:
-          TING_ACCOUNT: ${{ secrets.EUDIC_ACCOUNT }}
-          TING_PASSWORD: ${{ secrets.EUDIC_PASSWORD }}
-        run: node ting-export.cjs -l "${{ inputs.lang }}"
+          TING_ACCOUNT: ${{ secrets.TING_ACCOUNT }}
+          TING_PASSWORD: ${{ secrets.TING_PASSWORD }}
+        run: node ting-export.cjs export -l "${{ inputs.lang }}" --no-cache
       - uses: actions/upload-artifact@v4
         with:
-          name: ting-订阅与分类树-${{ inputs.lang }}
-          path: ting-订阅与分类树-*.md
+          name: ting-tree-${{ inputs.lang }}
+          path: |
+            ting-tree-*.md
+            ting-tree-*.v2.json
           if-no-files-found: error
           retention-days: 7

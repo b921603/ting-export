@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英語聽力／西語聽力 · 訂閱分類樹匯出與整理</title>
+<meta name="description" content="個人訂閱頻道與收藏夾分類樹匯出備份與宣告式整理工具（Protocol v2）。">
+<link rel="alternate icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta property="og:image" content="icon-512.png">
+<!-- site v7 -->
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { min-height:100vh; background:linear-gradient(160deg,#eef2fb 0%,#f7f4ef 60%,#eef6f2 100%);
+         color:#1c2537; font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;
+         display:flex; align-items:flex-start; justify-content:center; padding:44px 16px 60px; line-height:1.6; }
+  .app { width:100%; max-width:540px; }
+  .head { text-align:center; margin-bottom:22px; }
+  .head img { width:72px; height:72px; border-radius:18px; box-shadow:0 10px 30px rgba(79,140,255,.22); }
+  .head h1 { font-size:1.32rem; margin-top:14px; letter-spacing:.3px; }
+  .head p { color:#69748c; font-size:.9rem; margin-top:4px; }
+  .card { background:#fff; border-radius:20px; box-shadow:0 14px 44px rgba(28,37,55,.10); padding:24px; }
+  .tabs { display:flex; gap:8px; margin-bottom:18px; background:#f2f5fb; padding:5px; border-radius:13px; }
+  .tabs button { flex:1; padding:9px 10px; font-size:.9rem; font-weight:700; border:0; border-radius:10px;
+                 background:transparent; color:#5a657f; cursor:pointer; transition:all .15s; }
+  .tabs button.active { background:#fff; color:#2b57d0; box-shadow:0 3px 10px rgba(28,37,55,.08); }
+  label { display:block; font-size:.84rem; color:#69748c; margin:12px 0 5px; }
+  label:first-child { margin-top:0; }
+  input[type=text], input[type=password], select, textarea {
+    width:100%; padding:11px 13px; border-radius:11px; border:1.5px solid #dfe5f0; background:#fbfcfe;
+    color:#1c2537; font-size:.96rem; transition:border .15s; font-family:inherit;
+  }
+  textarea { font-family:ui-monospace,Consolas,monospace; font-size:.8rem; min-height:130px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:#4f8cff; background:#fff; }
+  input[type=file] { width:100%; font-size:.86rem; color:#4c5872; margin-top:4px; }
+  button.main { width:100%; margin-top:16px; padding:13px; font-size:1rem; font-weight:700; color:#fff;
+                background:linear-gradient(135deg,#4f8cff,#7c5cff); border:0; border-radius:12px; cursor:pointer;
+                transition:filter .15s, transform .05s; }
+  button.main.warn { background:linear-gradient(135deg,#e06d2b,#d64545); }
+  button.main:hover:not(:disabled) { filter:brightness(1.07); }
+  button.main:active:not(:disabled) { transform:scale(.99); }
+  button.main:disabled { opacity:.5; cursor:not-allowed; }
+  .btnrow { display:flex; gap:10px; margin-top:12px; }
+  .btnrow button { flex:1; padding:10px; font-size:.9rem; font-weight:600; border-radius:11px;
+                   border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
+  .btnrow button:hover:not(:disabled) { background:#f2f6ff; }
+  .btnrow button:disabled { opacity:.5; cursor:not-allowed; }
+  .bar { display:none; height:6px; background:#eef1f8; border-radius:99px; overflow:hidden; margin-top:16px; }
+  .bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,#4f8cff,#39c26d); transition:width .35s; border-radius:99px; }
+  .stage { display:none; margin-top:12px; font-size:.83rem; color:#4c5872; }
+  .stage div { padding:2px 0; }
+  .stage .done { color:#1d8f4e; }
+  .detailbox { margin-top:12px; border-top:1px dashed #e3e8f2; padding-top:10px; }
+  .msg { display:none; margin-top:14px; padding:11px 14px; border-radius:11px; font-size:.89rem; white-space:pre-wrap; word-break:break-word; }
+  .msg.ok { display:block; background:#edfaf2; color:#1d8f4e; }
+  .msg.err { display:block; background:#fdf0f0; color:#c24343; }
+  .msg.warn { display:block; background:#fff7e6; color:#9c6500; }
+  .result { display:none; margin-top:18px; padding-top:16px; border-top:1px solid #eef1f8; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { background:#f2f6ff; color:#34558f; border-radius:99px; padding:5px 13px; font-size:.83rem; font-weight:600; }
+  .chip.g { background:#edfaf2; color:#1d8f4e; }
+  .chip.w { background:#fff7e6; color:#9c6500; }
+  .prev { margin-top:12px; background:#f8fafd; border:1px solid #eef1f8; border-radius:12px; padding:12px;
+          max-height:220px; overflow:auto; font-size:.78rem; color:#4b566e; white-space:pre-wrap; font-family:ui-monospace,Consolas,monospace; }
+  .dlrow { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .dlrow button { flex:1; min-width:110px; padding:10px; font-size:.9rem; font-weight:600; border-radius:11px;
+                  border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
+  .dlrow button:hover { background:#f2f6ff; }
+  .gate { display:none; margin-top:12px; padding:12px; border-radius:12px; background:#fdf0f0; border:1.5px solid #f0c2c2; color:#a42828; font-size:.85rem; }
+  .gate label { display:flex; align-items:flex-start; gap:8px; color:#a42828; margin-top:8px; cursor:pointer; font-weight:600; }
+  .gate input[type=checkbox] { width:auto; margin-top:3px; }
+  .pane { display:none; }
+  .pane.active { display:block; }
+  .note { font-size:.76rem; color:#8691a8; margin-top:14px; }
+  .foot { text-align:center; color:#98a2b8; font-size:.78rem; margin-top:20px; }
+  .detailtitle { font-size:.8rem; color:#69748c; margin-bottom:6px; }
+  @media (prefers-color-scheme: dark) {
+    body { background:linear-gradient(160deg,#121828 0%,#161a26 60%,#111d1a 100%); color:#e6eaf3; color-scheme:dark; }
+    .head img { box-shadow:0 10px 30px rgba(0,0,0,.5); }
+    .head p, label, .detailtitle, .stage { color:#93a0b8; }
+    .card { background:#1c2233; box-shadow:0 14px 44px rgba(0,0,0,.45); }
+    .tabs { background:#131826; }
+    .tabs button { color:#93a0b8; }
+    .tabs button.active { background:#232c44; color:#9db8ef; }
+    input[type=text], input[type=password], select, textarea { background:#151b2a; border-color:#2c3448; color:#e6eaf3; }
+    input:focus, select:focus, textarea:focus { background:#1a2133; }
+    .bar { background:#262e42; }
+    .stage .done { color:#58c98a; }
+    .detailbox { border-top-color:#2c3448; }
+    .msg.ok { background:#12291d; color:#58c98a; }
+    .msg.err { background:#2e1a1c; color:#e07a7a; }
+    .msg.warn { background:#332812; color:#f0c46c; }
+    .result { border-top-color:#262e42; }
+    .chip { background:#223052; color:#9db8ef; }
+    .chip.g { background:#12291d; color:#58c98a; }
+    .chip.w { background:#332812; color:#f0c46c; }
+    .prev { background:#151b2a; border-color:#262e42; color:#9aaac6; }
+    .dlrow button, .btnrow button { background:#1c2233; border-color:#2c3448; color:#9db8ef; }
+    .dlrow button:hover:not(:disabled), .btnrow button:hover:not(:disabled) { background:#223052; }
+    .gate { background:#2e1a1c; border-color:#5e2d31; color:#f2a0a0; }
+    .gate label { color:#f2a0a0; }
+    .foot, .note { color:#6b7690; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <img src="icon-192.png" alt="">
+    <h1>訂閱分類樹 · 匯出與整理</h1>
+    <p>英語聽力／西語聽力 · 頻道與收藏夾備份及宣告式對帳（v2）</p>
+  </div>
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button id="tabExportBtn" class="active" type="button">匯出備份（唯讀）</button>
+      <button id="tabImportBtn" type="button">匯入整理（對帳）</button>
+    </div>
+
+    <label for="lang">語言版本</label>
+    <select id="lang">
+      <option value="en">每日英语听力（英語）</option>
+      <option value="es">每日西语听力（西語）</option>
+    </select>
+    <label for="account">帳號</label>
+    <input type="text" id="account" autocomplete="username" maxlength="64" placeholder="Email 或手機號">
+    <label for="password">密碼</label>
+    <input type="password" id="password" autocomplete="current-password" maxlength="128" placeholder="••••••••">
+
+    <!-- Export Pane -->
+    <div id="paneExport" class="pane active">
+      <button class="main" id="go" type="button">匯出分類樹</button>
+      <div class="result" id="result">
+        <div class="chips" id="chips"></div>
+        <div class="prev" id="prev"></div>
+        <div class="dlrow">
+          <button id="dlmd" type="button">⬇ Markdown</button>
+          <button id="dljson" type="button">⬇ JSON (v2)</button>
+          <button id="toImport" type="button">→ 載入整理</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Import / Reconcile Pane -->
+    <div id="paneImport" class="pane">
+      <label for="importFile">選擇目標分類樹 JSON（Protocol v2）</label>
+      <input type="file" id="importFile" accept=".json,application/json">
+      <label for="importJson">或直接貼上／編輯 JSON 內容</label>
+      <textarea id="importJson" placeholder='{"schema":"ting-tree/v2","lang":"en","collections":[...]}'></textarea>
+      <div class="gate" id="unsubGate">
+        <div id="unsubGateText"></div>
+        <label><input type="checkbox" id="allowUnsub"> 我已確認以上頻道確實要退訂，允許繼續執行</label>
+      </div>
+      <div class="btnrow">
+        <button id="previewDiff" type="button">🔍 預覽差異（Dry-Run）</button>
+        <button id="dlBackup" type="button" disabled>⬇ 下載事前備份</button>
+      </div>
+      <button class="main warn" id="applyDiff" type="button" disabled>🚀 正式套用（自動先備份）</button>
+      <div class="result" id="importResult">
+        <div class="prev" id="diffSummary"></div>
+      </div>
+    </div>
+
+    <div class="bar" id="bar"><i></i></div>
+    <div class="stage" id="stage"></div>
+    <div class="msg" id="msg"></div>
+    <div class="detailbox" id="detailbox" style="display:none">
+      <div class="detailtitle">逐請求紀錄（最近 14 筆，僅存於本分頁工作階段）：</div>
+      <div class="prev" id="detail" style="max-height:180px"></div>
+    </div>
+    <p class="note">帳號密碼僅存於目前瀏覽器分頁記憶體，絕不儲存或上傳至任何第三方代理；匯入前強制下載線上快照備份。</p>
+  </div>
+  <p class="foot">僅供個人備份與整理自己的訂閱資料 · 與任何第三方營運商無關</p>
+</div>
+<script>
+'use strict';
+/* __INJECT_SIGNER__ */
+/* __INJECT_PROTOCOL__ */
+/* __INJECT_RECONCILE__ */
+
+/* ══ transport (strict sequential failover, zero 3rd-party proxies) ══ */
+const _B = (s) => atob(s);
+const PORTAL_PRIMARY = _B('aHR0cHM6Ly9hcGkuZnJkaWMuY29t');
+const PORTAL_ALT = _B('aHR0cHM6Ly9hcGkuZXNkaWN0LmNu');
+const HDR_TZ = _B('RXVkaWNUaW1lem9uZQ==');
+const HDR_UA = _B('RXVkaWNVc2VyQWdlbnQ=');
+const UA_EN = '/' + _B('ZXVzb2Z0X3RpbmdfZW5fZGVza3RvcA==') + '/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
+const UA_ES = '/' + _B('ZXVzb2Z0X3RpbmdfZXNfZGVza3RvcA==') + '/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
+const STATION_RELAY = 'https://ting-export-relay-1.b921603.workers.dev/relay?';
+const LOCAL_BASE = 'http://127.0.0.1:8788';
+
+const REC = [];
+const _sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function rec(e) {
+  e.t = Date.now();
+  REC.push(e);
+  if (REC.length > 400) REC.shift();
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('ting_rec', JSON.stringify(REC.slice(-200)));
+  } catch (_) {}
+}
+
+function jp(t) {
+  if (!t || !String(t).trim()) return null;
+  try { return JSON.parse(t); } catch (_) { return null; }
+}
+
+function _isNoise(status, text, acceptEmpty) {
+  const s = String(text == null ? '' : text).trim();
+  if (!s) {
+    if (acceptEmpty && status === 200) return false;
+    return true;
+  }
+  // Valid JSON payload is never noise even if channel text mentions common words
+  if ((s[0] === '{' || s[0] === '[') && jp(s) !== null) return false;
+  if (s.startsWith('<')) return true;
+  if (status >= 500 || status === 429 || status === 403) {
+    if (/rate limit|forbidden|relay error|bad gateway|error code:/i.test(s.slice(0, 300))) return true;
+  }
+  return false;
+}
+
+let _cachedChannels = null;
+async function _probeHealth(url, timeoutMs) {
+  try {
+    const r = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) });
+    if (!r || r.status !== 200) return false;
+    const j = jp(await r.text());
+    return Boolean(j && j.ok === true);
+  } catch (_) {
+    return false;
+  }
+}
+
+async function resolveChannels() {
+  if (_cachedChannels) return _cachedChannels;
+  const list = [];
+  const loc = typeof location !== 'undefined' ? location : null;
+  const isHttp = loc && (loc.protocol === 'http:' || loc.protocol === 'https:');
+  const isGhPages = loc && /github\.io$/i.test(loc.hostname || '');
+
+  // 1. Same-origin /relay (self-hosted server.cjs or Cloudflare Worker root)
+  if (isHttp && !isGhPages && await _probeHealth(loc.origin + '/health', 600)) {
+    list.push({ name: 'SAME', wrap: (u) => loc.origin + '/relay?' + u });
+  }
+  // 2. Local loopback relay (127.0.0.1:8788)
+  if (isHttp && await _probeHealth(LOCAL_BASE + '/health', 600)) {
+    list.push({ name: 'LOCAL', wrap: (u) => LOCAL_BASE + '/relay?' + u });
+  }
+  // 3. Dedicated station worker relay
+  list.push({ name: 'S1', wrap: (u) => STATION_RELAY + u });
+  _cachedChannels = list;
+  return list;
+}
+
+async function _one(ch, portal, headers, method, path, body, timeoutMs, acceptEmpty) {
+  const t0 = Date.now();
+  try {
+    const r = await fetch(ch.wrap(portal + path), {
+      method,
+      headers,
+      body: body !== undefined && body !== null ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const t = await r.text();
+    const ms = Date.now() - t0;
+    if (_isNoise(r.status, t, acceptEmpty)) {
+      rec({ p: path.slice(1, 40), via: ch.name, code: r.status, ms, e: 'noise' });
+      throw new Error(ch.name + ':noise');
+    }
+    rec({ p: path.slice(1, 40), via: ch.name, code: r.status, ms });
+    return { code: r.status, text: t };
+  } catch (e) {
+    if (!String(e && e.message).startsWith(ch.name + ':')) {
+      rec({ p: path.slice(1, 40), via: ch.name, ms: Date.now() - t0, e: e && e.name === 'TimeoutError' ? 'timeout' : 'net' });
+    }
+    throw e;
+  }
+}
+
+async function xmit(lang, cred, isVip, method, path, body, opts) {
+  const o = opts || {};
+  const acceptEmpty = Boolean(o.acceptEmpty);
+  const headers = {
+    Authorization: _E.head(path, cred.token || '', cred.userid || '', !!isVip),
+    [HDR_TZ]: '8',
+    [HDR_UA]: lang === 'es' ? UA_ES : UA_EN,
+  };
+  if (body !== undefined && body !== null) headers['Content-Type'] = 'application/json';
+
+  const channels = await resolveChannels();
+  const portals = lang === 'es' ? [PORTAL_ALT, PORTAL_PRIMARY] : [PORTAL_PRIMARY, PORTAL_ALT];
+
+  // Strict sequential failover across channels and retries (never blast credentials in parallel)
+  for (let round = 0; round < 2; round++) {
+    const portal = portals[round % portals.length];
+    const timeoutMs = round === 0 ? 18000 : 26000;
+    for (const ch of channels) {
+      try {
+        const res = await _one(ch, portal, headers, method, path, body, timeoutMs, acceptEmpty);
+        if (res.code < 500 && res.code !== 429) return res;
+      } catch (_) {
+        // sequential fallback to next channel
+      }
+    }
+    if (round < 1) await _sleep(700);
+  }
+  throw new Error('BUSY');
+}
+
+function digKey(obj, key) {
+  if (!obj || typeof obj !== 'object') return null;
+  if (Object.prototype.hasOwnProperty.call(obj, key)) return obj[key];
+  for (const k of Object.keys(obj)) {
+    const hit = digKey(obj[k], key);
+    if (hit !== null) return hit;
+  }
+  return null;
+}
+
+/* ══ UI helpers (XSS-safe DOM nodes, zero innerHTML on untrusted data) ══ */
+const $ = (id) => document.getElementById(id);
+let LAST_DOC = null;
+let LAST_MD = null;
+let LAST_JS = null;
+let LIVE_BACKUP_DOC = null;
+let LAST_PLAN = null;
+let LAST_DESIRED = null;
+let ACTIVE_SESS = null; // { lang, account, cred, isVip }
+
+function say(t, c) {
+  const e = $('msg');
+  e.className = 'msg ' + c;
+  e.textContent = t;
+}
+function clearMsg() {
+  const e = $('msg');
+  e.className = 'msg';
+  e.textContent = '';
+}
+function prog(p) {
+  $('bar').style.display = 'block';
+  $('bar').firstElementChild.style.width = p + '%';
+}
+
+const STAGES = [];
+function stage(t, done) {
+  STAGES.push([String(t || ''), Boolean(done)]);
+  const box = $('stage');
+  box.style.display = 'block';
+  box.textContent = '';
+  const slice = STAGES.slice(-4);
+  for (let i = 0; i < slice.length; i++) {
+    const [text, isDone] = slice[i];
+    const div = document.createElement('div');
+    if (isDone) div.className = 'done';
+    if (i !== slice.length - 1) div.style.opacity = '.55';
+    div.textContent = (isDone ? '✓ ' : '⋯ ') + text;
+    box.appendChild(div);
+  }
+}
+
+function showDetail() {
+  const lines = REC.slice(-14).map((r) => {
+    const t = new Date(r.t || Date.now()).toLocaleTimeString('zh-TW', { hour12: false });
+    return t + '  ' + (r.p || '?') + '  通道=' + (r.via || '-') + '  ' + (r.e ? ('✗ ' + r.e) : ('HTTP ' + r.code)) + (r.ms ? '  ' + r.ms + 'ms' : '');
+  }).join('\n') || '（無紀錄）';
+  $('detail').textContent = lines;
+  $('detailbox').style.display = 'block';
+}
+
+function saveFile(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+function maskAccount(account) {
+  if (!account) return '';
+  if (account.length <= 3) return account[0] + '**';
+  return account.slice(0, 2) + '***' + account.slice(-2);
+}
+
+function setTab(which) {
+  const isExp = which === 'export';
+  $('tabExportBtn').className = isExp ? 'active' : '';
+  $('tabImportBtn').className = isExp ? '' : 'active';
+  $('paneExport').className = 'pane' + (isExp ? ' active' : '');
+  $('paneImport').className = 'pane' + (isExp ? '' : ' active');
+  clearMsg();
+}
+
+async function ensureSession(lang, account, password) {
+  if (ACTIVE_SESS && ACTIVE_SESS.lang === lang && ACTIVE_SESS.account === account && ACTIVE_SESS.password === password) {
+    return ACTIVE_SESS;
+  }
+  stage('登入中');
+  const lg = await xmit(lang, {}, true, 'POST', '/api/v2/auth/authorize', {
+    username: account,
+    passhash: _E.pwd(password),
+  });
+  const lj = jp(lg.text) || {};
+  const token = lj.token || (lj.data && lj.data.token) || (lj.data && lj.data.user && lj.data.user.token) || '';
+  const userid = lj.userid || (lj.data && lj.data.userid) || (lj.data && lj.data.user && lj.data.user.userid) || '';
+  if (lg.code === 401 || lg.code === 400 || !token) {
+    throw new Error('AUTH_FAILED');
+  }
+  const cred = { userid, token };
+  stage('登入成功', true);
+  prog(16);
+
+  // Dynamic isVip detection (never hardcode true)
+  let isVip = false;
+  let nickname = '';
+  let ck = null;
+  stage('讀取帳號狀態');
+  try {
+    const pf = await xmit(lang, cred, false, 'GET', '/api/v2/auth/UserInfo');
+    const pj = pf.code === 200 ? jp(pf.text) : null;
+    const pv = digKey(pj, 'istingvip');
+    if (typeof pv === 'boolean') isVip = pv;
+    nickname = (pj && pj.profile && pj.profile.nickname) || '';
+  } catch (_) {}
+  try {
+    const cr = await xmit(lang, cred, isVip, 'GET', '/api/v3/user/checkin?timezone=8');
+    if (cr.code === 200) ck = jp(cr.text);
+  } catch (_) {}
+  stage('帳號狀態就緒', true);
+  ACTIVE_SESS = { lang, account, password, cred, isVip, nickname, ck };
+  return ACTIVE_SESS;
+}
+
+async function fetchDetailWeb(sess, cid) {
+  let lastErr = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/subscribecollection/' + encodeURIComponent(cid));
+      if (r.code === 200) {
+        const j = jp(r.text);
+        if (j && typeof j === 'object') {
+          const rawCh = j.channels || j.items || j.list || (Array.isArray(j) ? j : []);
+          const channels = Array.isArray(rawCh) ? rawCh.map(TingProtocol.sanitizeChannel).filter(Boolean) : [];
+          const childCount = Number.isFinite(Number(j.child_count)) ? Number(j.child_count) : channels.length;
+          return {
+            id: String(j.uuid || j.id || cid),
+            name: TingProtocol.normalizeTitle(j.title || j.name || ''),
+            description: TingProtocol.normalizeExcerpt(j.excerpt || j.description || ''),
+            child_count: childCount,
+            channels,
+          };
+        }
+      }
+      lastErr = new Error('HTTP ' + r.code);
+    } catch (e) {
+      lastErr = e;
+    }
+    if (i < 2) await _sleep(500 + i * 500);
+  }
+  throw lastErr || new Error('detail fetch failed');
+}
+
+async function exportLiveDoc(sess, progressBase, progressSpan) {
+  stage('讀取收藏夾清單');
+  const cresp = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/subscribecollections');
+  const cj = jp(cresp.text);
+  if (cresp.code !== 200 || !cj || !Array.isArray(cj.collections)) {
+    throw new Error('COLS_FAILED:' + cresp.code);
+  }
+  const cols = cj.collections;
+  stage('清單就緒（' + cols.length + ' 個收藏夾）', true);
+
+  const collections = [];
+  const childCountDrifts = [];
+  const detailMismatches = [];
+  let collectionsFailed = 0;
+
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    const cid = String(c.uuid || c.id || c.collection_id || '').trim();
+    const isDefault = Number(c.collection_type) === 0;
+    const name = TingProtocol.normalizeTitle(c.title || c.name || '');
+    const description = TingProtocol.normalizeExcerpt(c.excerpt || c.description || '');
+    const listChildCount = Number.isFinite(Number(c.child_count)) ? Number(c.child_count) : null;
+
+    let channels = [];
+    if (isDefault && Array.isArray(c.channels)) {
+      channels = c.channels.map(TingProtocol.sanitizeChannel).filter(Boolean);
+      const detCount = listChildCount != null ? listChildCount : channels.length;
+      if (detCount !== channels.length) {
+        detailMismatches.push({ id: cid, name, detail_child_count: detCount, fetched_count: channels.length });
+      }
+    } else if (cid) {
+      try {
+        const det = await fetchDetailWeb(sess, cid);
+        channels = det.channels;
+        if (listChildCount != null && listChildCount !== det.child_count) {
+          childCountDrifts.push({ id: cid, name, list_child_count: listChildCount, detail_child_count: det.child_count, fetched_count: channels.length });
+        }
+        if (det.child_count !== channels.length) {
+          detailMismatches.push({ id: cid, name, detail_child_count: det.child_count, fetched_count: channels.length });
+        }
+      } catch (_) {
+        collectionsFailed++;
+      }
+      await _sleep(220);
+    }
+
+    collections.push({
+      id: cid,
+      name,
+      is_default: isDefault,
+      collection_type: isDefault ? 0 : (Number.isFinite(Number(c.collection_type)) ? Number(c.collection_type) : 1),
+      description,
+      channels,
+    });
+    stage('讀取收藏夾 ' + (i + 1) + '/' + cols.length + '：' + name);
+    prog(progressBase + Math.round(progressSpan * (i + 1) / Math.max(cols.length, 1)));
+  }
+
+  let flatSubscribes = null;
+  try {
+    const sr = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/subscribes');
+    if (sr.code === 200) {
+      const sj = jp(sr.text);
+      if (Array.isArray(sj)) flatSubscribes = sj;
+      else if (sj && Array.isArray(sj.channels)) flatSubscribes = sj.channels;
+    }
+  } catch (_) {}
+
+  return TingProtocol.buildDocument({
+    lang: sess.lang,
+    label: sess.lang === 'es' ? '每日西语听力' : '每日英语听力',
+    account: maskAccount(sess.account),
+    collections,
+    flatSubscribes,
+    collectionsFailed,
+    childCountDrifts,
+    detailMismatches,
+  });
+}
+
+function createWebAdapter(sess) {
+  function assertOk(res, label, allowEmpty) {
+    if (!res || res.code !== 200) throw new Error(label + ' 失敗（HTTP ' + (res ? res.code : 'ERR') + '）');
+    const txt = String(res.text || '').trim();
+    if (!txt) {
+      if (allowEmpty) return null;
+      throw new Error(label + ' 回應為空');
+    }
+    const j = jp(txt);
+    if (j && typeof j.code === 'number' && j.code !== 200) {
+      throw new Error(label + ' 被拒（code=' + j.code + ' ' + (j.msg || '') + '）');
+    }
+    return j;
+  }
+  return {
+    exportTree: () => exportLiveDoc(sess, 80, 18),
+    getCollectionDetail: async (cid) => { await _sleep(150); return fetchDetailWeb(sess, cid); },
+    createCollection: async (name, description) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'PUT', '/api/v5/ting/subscribecollection', { name, description: description || '' });
+      const j = assertOk(r, '建立收藏夾', false);
+      const id = (j && j.data && (j.data.uuid || j.data.id)) || (j && (j.uuid || j.id)) || '';
+      if (!id) throw new Error('建立收藏夾未回傳 uuid');
+      return { id };
+    },
+    updateCollection: async (cid, name, description) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'PUT', '/api/v5/ting/subscribecollection/' + encodeURIComponent(cid), { name, description: description || '' });
+      assertOk(r, '更新收藏夾', true);
+    },
+    deleteCollection: async (cid) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'DELETE', '/api/v5/ting/subscribecollection/' + encodeURIComponent(cid));
+      assertOk(r, '刪除空收藏夾', true);
+    },
+    modifyCollectionChannels: async (cid, optType, channels) => {
+      await _sleep(220);
+      const body = { opt_type: optType, channels: channels.map((ch) => ({ uuid: ch.uuid, item_type: ch.item_type })) };
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'POST', '/api/v5/ting/subscribeChannel/' + encodeURIComponent(cid), body);
+      assertOk(r, '調整頻道歸屬', true);
+    },
+    reorderCollections: async (uuids) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'POST', '/api/v5/ting/subscribecollectionorder', { uuids });
+      assertOk(r, '收藏夾排序', true);
+    },
+    reorderChannels: async (cid, uuids) => {
+      await _sleep(200);
+      const r = await xmit(sess.lang, sess.cred, sess.isVip, 'POST', '/api/v4/ting/subscribesorder', { collection_id: cid, uuids }, { acceptEmpty: true });
+      assertOk(r, '夾內頻道排序', true);
+    },
+  };
+}
+
+function renderChips(chips) {
+  const box = $('chips');
+  box.textContent = '';
+  for (const [text, cls] of chips) {
+    const sp = document.createElement('span');
+    sp.className = 'chip' + (cls ? ' ' + cls : '');
+    sp.textContent = text;
+    box.appendChild(sp);
+  }
+}
+
+async function runExport() {
+  const account = $('account').value.trim();
+  const password = $('password').value;
+  const lang = $('lang').value;
+  if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
+  $('go').disabled = true;
+  $('result').style.display = 'none';
+  $('detailbox').style.display = 'none';
+  clearMsg();
+  prog(4);
+  STAGES.length = 0;
+
+  try {
+    const sess = await ensureSession(lang, account, password);
+    prog(24);
+    const doc = await exportLiveDoc(sess, 26, 68);
+    stage('整理輸出');
+
+    LAST_DOC = doc;
+    LAST_MD = TingProtocol.toMarkdown(doc);
+    LAST_JS = JSON.stringify(doc, null, 2) + '\n';
+
+    const integ = doc.integrity;
+    const chips = [
+      [integ.collections_total + ' 個收藏夾', ''],
+      [integ.unique_channels + ' 個頻道', ''],
+      [integ.complete ? '完整性 ✓' : '完整性異常 ⚠', integ.complete ? 'g' : 'w'],
+    ];
+    if (sess.ck && sess.ck.continuous !== undefined) chips.push(['連續簽到 ' + sess.ck.continuous + ' 天', 'g']);
+    renderChips(chips);
+
+    const pv = LAST_MD.split('\n');
+    $('prev').textContent = pv.slice(0, 28).join('\n') + (pv.length > 28 ? '\n…' : '');
+    $('result').style.display = 'block';
+    prog(100);
+    stage('完成', true);
+    say(integ.complete ? '✓ 匯出完成（Protocol v2）' : '⚠ 匯出完成，但偵測到部分收藏夾異常或孤兒頻道', integ.complete ? 'ok' : 'warn');
+  } catch (e) {
+    stage('發生錯誤');
+    if (String(e && e.message) === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
+    else if (String(e && e.message).startsWith('COLS_FAILED:')) say('收藏夾清單讀取失敗（HTTP ' + e.message.split(':')[1] + '）。', 'err');
+    else if (String(e && e.message).includes('BUSY')) say('連線多次未成功。請稍候再試，或啟動本地通道。', 'err');
+    else say('匯出沒有成功，請稍後再試。', 'err');
+    showDetail();
+  }
+  $('go').disabled = false;
+}
+
+async function runPreviewDiff() {
+  const account = $('account').value.trim();
+  const password = $('password').value;
+  const lang = $('lang').value;
+  const rawText = $('importJson').value.trim();
+  if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
+  if (!rawText) { say('請先上傳或貼上目標分類樹 JSON（Protocol v2）', 'err'); return; }
+
+  let desired;
+  try { desired = JSON.parse(rawText); } catch (e) {
+    say('目標 JSON 格式錯誤：' + e.message, 'err');
+    return;
+  }
+  const check = TingProtocol.normalizeDesiredDocument(desired);
+  if (!check.ok) {
+    say('目標檔驗證失敗：\n' + check.errors.join('\n'), 'err');
+    return;
+  }
+
+  $('previewDiff').disabled = true;
+  $('applyDiff').disabled = true;
+  $('importResult').style.display = 'none';
+  $('unsubGate').style.display = 'none';
+  $('detailbox').style.display = 'none';
+  clearMsg();
+  prog(6);
+  STAGES.length = 0;
+
+  try {
+    const sess = await ensureSession(lang, account, password);
+    prog(24);
+    const liveDoc = await exportLiveDoc(sess, 26, 62);
+    LIVE_BACKUP_DOC = liveDoc;
+    $('dlBackup').disabled = false;
+
+    const allowUnsub = Boolean($('allowUnsub').checked);
+    const plan = TingReconcile.planReconcile(liveDoc, desired, { allowUnsubscribe: allowUnsub });
+    LAST_PLAN = plan;
+    LAST_DESIRED = desired;
+
+    $('diffSummary').textContent = TingReconcile.formatPlanSummary(plan);
+    $('importResult').style.display = 'block';
+    prog(100);
+    stage('Dry-Run 差異計算完成', true);
+
+    if (!plan.ok) {
+      say('對帳驗證未通過，請檢視下方細節。', 'err');
+    } else if (plan.unsubscribes && plan.unsubscribes.length > 0 && !allowUnsub) {
+      $('unsubGateText').textContent = '⚠ 偵測到 ' + plan.unsubscribes.length + ' 個既有頻道不在目標分類樹中，套用後將會永久退訂。請補回目標檔，或勾選確認後重新預覽：';
+      $('unsubGate').style.display = 'block';
+      say('已由安全閘門攔截退訂風險（未執行寫入）。', 'warn');
+    } else if (!plan.hasChanges) {
+      say('✓ 線上狀態與目標完全一致，無需寫入。', 'ok');
+    } else {
+      $('applyDiff').disabled = false;
+      say('✓ Dry-Run 預覽完成！請確認差異無誤後再按「正式套用」。', 'ok');
+    }
+  } catch (e) {
+    stage('預覽失敗');
+    if (String(e && e.message) === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
+    else say('預覽差異失敗：' + (e && e.message ? e.message : '未知錯誤'), 'err');
+    showDetail();
+  }
+  $('previewDiff').disabled = false;
+}
+
+async function runApplyDiff() {
+  if (!ACTIVE_SESS || !LIVE_BACKUP_DOC || !LAST_DESIRED || !LAST_PLAN || !LAST_PLAN.ok || !LAST_PLAN.hasChanges) {
+    say('請先執行「預覽差異（Dry-Run）」並確認有待套用變更。', 'err');
+    return;
+  }
+  const allowUnsub = Boolean($('allowUnsub').checked);
+  if (LAST_PLAN.unsubscribes && LAST_PLAN.unsubscribes.length > 0 && !allowUnsub) {
+    say('退訂安全閘門未解鎖，已取消套用。', 'err');
+    return;
+  }
+
+  $('applyDiff').disabled = true;
+  $('previewDiff').disabled = true;
+  clearMsg();
+  prog(8);
+  STAGES.length = 0;
+
+  try {
+    // Mandatory automatic pre-flight backup download BEFORE any write!
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    saveFile('ting-backup-' + ACTIVE_SESS.lang + '-' + ts + '.v2.json', JSON.stringify(LIVE_BACKUP_DOC, null, 2) + '\n', 'application/json');
+    stage('已自動下載事前線上快照備份', true);
+    prog(18);
+
+    const adapter = createWebAdapter(ACTIVE_SESS);
+    const res = await TingReconcile.applyReconcile(
+      adapter,
+      LIVE_BACKUP_DOC,
+      LAST_DESIRED,
+      { allowUnsubscribe: allowUnsub, batchSize: 25 },
+      (m, done) => stage(m, done)
+    );
+    prog(100);
+    if (res.zero_diff) {
+      LIVE_BACKUP_DOC = res.after;
+      $('diffSummary').textContent = '✓✓ 套用完成並通過最終零差異驗證！\n收藏夾：' + res.after.integrity.collections_total + ' / 頻道：' + res.after.integrity.unique_channels;
+      say('✓✓ 正式套用完成，最終驗證差異為 0！', 'ok');
+    } else {
+      $('diffSummary').textContent = TingReconcile.formatPlanSummary(res.remaining_diff);
+      say('⚠ 套用完成但最終驗證仍有殘餘差異，請檢視細節。', 'warn');
+    }
+  } catch (e) {
+    stage('套用中止');
+    say('✗ 套用中止：' + (e && e.message ? e.message : '未知錯誤'), 'err');
+    showDetail();
+  }
+  $('previewDiff').disabled = false;
+}
+
+$('tabExportBtn').addEventListener('click', () => setTab('export'));
+$('tabImportBtn').addEventListener('click', () => setTab('import'));
+$('go').addEventListener('click', runExport);
+$('password').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && $('paneExport').className.includes('active')) runExport();
+});
+$('dlmd').addEventListener('click', () => {
+  if (LAST_MD) saveFile('ting-tree-' + $('lang').value + '-' + new Date().toISOString().slice(0, 10) + '.md', LAST_MD, 'text/markdown;charset=utf-8');
+});
+$('dljson').addEventListener('click', () => {
+  if (LAST_JS) saveFile('ting-tree-' + $('lang').value + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', LAST_JS, 'application/json');
+});
+$('toImport').addEventListener('click', () => {
+  if (LAST_JS) {
+    $('importJson').value = LAST_JS;
+    setTab('import');
+    say('已載入剛匯出的 Protocol v2 JSON，編輯後按「預覽差異」即可整理。', 'ok');
+  }
+});
+$('importFile').addEventListener('change', (e) => {
+  const f = e.target && e.target.files && e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    $('importJson').value = String(reader.result || '');
+    $('applyDiff').disabled = true;
+    clearMsg();
+  };
+  reader.readAsText(f, 'utf-8');
+});
+$('allowUnsub').addEventListener('change', () => {
+  $('applyDiff').disabled = true;
+});
+$('previewDiff').addEventListener('click', runPreviewDiff);
+$('dlBackup').addEventListener('click', () => {
+  if (LIVE_BACKUP_DOC) {
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    saveFile('ting-backup-' + LIVE_BACKUP_DOC.lang + '-' + ts + '.v2.json', JSON.stringify(LIVE_BACKUP_DOC, null, 2) + '\n', 'application/json');
+  }
+});
+$('applyDiff').addEventListener('click', runApplyDiff);
+</script>
+</body>
+</html>

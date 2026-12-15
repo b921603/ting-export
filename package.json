@@ -1,15 +1,22 @@
 {
   "name": "ting-export",
-  "version": "1.0.0",
-  "description": "每日英语听力／西语听力 訂閱頻道與分類樹一鍵匯出（CLI + 自架網頁版）",
+  "version": "2.0.0",
+  "description": "英語聽力／西語聽力 訂閱與收藏夾分類樹 匯出備份與整理工具（網頁版 + CLI）",
   "main": "ting-export.cjs",
-  "bin": { "ting-export": "./bin.cjs" },
+  "bin": {
+    "ting-export": "./bin.cjs"
+  },
   "scripts": {
     "start": "node server.cjs",
-    "export": "node ting-export.cjs",
-    "setup": "node lib/setup-runtime.cjs"
+    "export": "node ting-export.cjs export",
+    "reconcile": "node ting-export.cjs reconcile",
+    "relay": "node relay-cli.cjs",
+    "build": "node scripts/build-web.cjs && node scripts/build-worker.cjs",
+    "test": "node test/harness.cjs && node --test test/protocol.test.cjs test/relay-ssrf.test.cjs test/reconcile.test.cjs"
   },
-  "engines": { "node": ">=16" },
+  "engines": {
+    "node": ">=18"
+  },
   "license": "MIT",
   "private": false
 }

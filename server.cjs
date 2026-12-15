@@ -1,21 +1,31 @@
 'use strict';
-/* 自架網頁版匯出服務：瀏覽器輸入自己的帳密 → 伺服器即時向官方 API 匯出 → 回傳 Markdown。
- * 隱私設計：
- *   - 帳密只在記憶體存在於單次請求期間，不落盤、不寫 log
- *   - token 快取只寫在本機 ~/.ting-export/（伺服端不保存任何使用者憑證）
- *   - 內建每 IP 速率限制；請勿在未理解的情況下直接暴露到公網
- * 啟動：node server.cjs   （預設 0.0.0.0:8787，PORT 可覆蓋） */
+/* Self-hosted Web UI + same-origin /relay + /api/export server (zero external dependencies).
+ * Serves docs/index.html & static icons directly (single source of truth). */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
-const { ensureRuntime } = require('./lib/setup-runtime.cjs');
+const X = require('./lib/client.cjs');
+const {
+  ALLOWED_METHODS,
+  corsHeaders,
+  validateRelayTarget,
+  pickForwardHeaders,
+} = require('./lib/relay-guard.cjs');
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const MAX_BODY = 4096;
-const RATE = { windowMs: 3600 * 1000, max: 6 };
-const hits = new Map(); // ip -> [timestamps]
+const MAX_API_BODY = 8192;
+const MAX_RELAY_BODY = 2 * 1024 * 1024;
+const RATE = { windowMs: 3600 * 1000, max: 10 };
+const hits = new Map();
+
+const DOCS_DIR = path.join(__dirname, 'docs');
+const STATIC_ASSETS = {
+  '/favicon.ico': { file: 'favicon.ico', type: 'image/x-icon' },
+  '/icon-180.png': { file: 'icon-180.png', type: 'image/png' },
+  '/icon-192.png': { file: 'icon-192.png', type: 'image/png' },
+  '/icon-512.png': { file: 'icon-512.png', type: 'image/png' },
+};
 
 function rateLimited(ip) {
   const now = Date.now();
@@ -27,134 +37,160 @@ function rateLimited(ip) {
 }
 
 function send(res, code, type, body, extra) {
-  // 允許 GitHub Pages 等靜態前端跨呼叫本服務（凭证仍只经请求体传入）
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
   const h = Object.assign({
     'Content-Type': type,
-    'Content-Length': Buffer.byteLength(body),
+    'Content-Length': buf.length,
     'Access-Control-Allow-Origin': '*',
   }, extra || {});
   res.writeHead(code, h);
-  res.end(body);
+  res.end(buf);
 }
 
-async function addonReady() {
-  if (!process.env.TING_RUNTIME) process.env.TING_RUNTIME = await ensureRuntime((m) => console.log('  ' + m));
-}
-
-const server = http.createServer(async (req, res) => {
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Access-Control-Max-Age': '86400',
-    });
-    return res.end();
-  }
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
-    req.socket.remoteAddress || '?';
-  if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
-    try {
-      return send(res, 200, 'text/html; charset=utf-8',
-        fs.readFileSync(path.join(__dirname, 'web', 'index.html')));
-    } catch (_) { return send(res, 500, 'text/plain', 'index.html missing'); }
-  }
-  if (req.method === 'POST' && req.url.startsWith('/relay?')) {
-    const raw = req.url.slice('/relay?'.length);
-    const target = raw.startsWith('/') ? 'https://api.frdic.com' + raw : raw;
-    if (!/^https:\/\/api\.frdic\.com\//.test(decodeURIComponent(target))) {
-      return send(res, 403, 'text/plain', 'forbidden');
+function createServer() {
+  return http.createServer((req, res) => {
+    const cors = corsHeaders();
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, cors);
+      return res.end();
     }
-    let body = '';
-    req.on('data', (c) => { body += c; if (body.length > 65536) req.destroy(); });
-    req.on('end', async () => {
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+      req.socket.remoteAddress || '?';
+
+    if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
       try {
-        const src = req.headers;
-        const fwd = { 'Authorization': src['authorization'] || '', 'EudicTimezone': src['eudictimezone'] || '8', 'EudicUserAgent': src['eudicuseragent'] || '' };
-        if (src['content-type']) fwd['Content-Type'] = src['content-type'];
-        const r = await fetch(target, {
-          method: 'POST', headers: fwd,
-          body: body || undefined, signal: AbortSignal.timeout(60000),
+        return send(res, 200, 'text/html; charset=utf-8',
+          fs.readFileSync(path.join(DOCS_DIR, 'index.html')));
+      } catch (_) {
+        return send(res, 500, 'text/plain', 'index.html missing');
+      }
+    }
+
+    if (req.method === 'GET' && STATIC_ASSETS[req.url]) {
+      try {
+        const asset = STATIC_ASSETS[req.url];
+        return send(res, 200, asset.type, fs.readFileSync(path.join(DOCS_DIR, asset.file)), {
+          'Cache-Control': 'public, max-age=86400',
         });
-        const buf = Buffer.from(await r.arrayBuffer());
-        return send(res, r.status, r.headers.get('content-type') || 'application/json', buf,
-          { 'Access-Control-Allow-Origin': '*' });
-      } catch (_) { return send(res, 502, 'text/plain', 'relay error'); }
-    });
-    return;
-  }
-  if (req.method === 'GET' && req.url.startsWith('/relay?')) {
-    const raw = req.url.slice('/relay?'.length);
-    const target = raw.startsWith('/') ? 'https://api.frdic.com' + raw : raw;
-    if (!/^https:\/\/api\.frdic\.com\//.test(decodeURIComponent(target))) {
-      return send(res, 403, 'text/plain', 'forbidden');
-    }
-    try {
-      const src = req.headers;
-      const r = await fetch(target, {
-        method: 'GET',
-        headers: { 'Authorization': src['authorization'] || '', 'EudicTimezone': src['eudictimezone'] || '8', 'EudicUserAgent': src['eudicuseragent'] || '' },
-        signal: AbortSignal.timeout(60000),
-      });
-      const buf = Buffer.from(await r.arrayBuffer());
-      return send(res, r.status, r.headers.get('content-type') || 'application/json', buf,
-        { 'Access-Control-Allow-Origin': '*' });
-    } catch (_) { return send(res, 502, 'text/plain', 'relay error'); }
-  }
-  if (req.method === 'GET' && req.url === '/health') {
-    return send(res, 200, 'application/json', '{"ok":true}');
-  }
-  if (req.method === 'POST' && req.url === '/api/export') {
-    if (rateLimited(ip)) {
-      return send(res, 429, 'application/json', JSON.stringify({ ok: false, error: '請求過於頻繁（每小時上限 ' + RATE.max + ' 次），請稍後再試' }));
-    }
-    let body = '';
-    let over = false;
-    req.on('data', (c) => { body += c; if (body.length > MAX_BODY) { over = true; req.destroy(); } });
-    req.on('end', async () => {
-      if (over) return;
-      let j = null;
-      try { j = JSON.parse(body); } catch (_) {}
-      const account = String((j && j.account) || '').trim();
-      const password = String((j && j.password) || '');
-      const lang = (j && j.lang) === 'es' ? 'es' : 'en';
-      if (!account || !password || account.length > 64 || password.length > 128) {
-        return send(res, 400, 'application/json', JSON.stringify({ ok: false, error: '請填寫帳號與密碼（長度上限 64/128）' }));
+      } catch (_) {
+        return send(res, 404, 'text/plain', 'not found');
       }
-      try {
-        await addonReady();
-        const X = require('./lib/client.cjs');
-        // 伺服端「不」使用跨請求 token 快取：每次都是該使用者自己的新會話
-        const sess = await X.openSession(lang, account, password, null, () => {});
-        if (sess.error) {
-          return send(res, 401, 'application/json', JSON.stringify({ ok: false, error: sess.error }));
-        }
-        const { tree, error } = await X.exportTree(sess, () => {});
-        if (error) {
-          return send(res, 502, 'application/json', JSON.stringify({ ok: false, error }));
-        }
-        const md = X.toMarkdown(lang, tree, X.maskAccount(account));
-        const total = tree.reduce((a, t) => a + t.channels.length, 0);
-        console.log(`[${new Date().toISOString()}] ip=${ip.slice(0, 12)} lang=${lang} 匯出成功 ${tree.length} 夾 / ${total} 頻道`);
-        const fname = `ting-订阅与分类树-${lang}-${new Date().toISOString().slice(0, 10)}.md`;
-        return send(res, 200, 'application/json; charset=utf-8', JSON.stringify({
-          ok: true, counts: { collections: tree.length, channels: total }, markdown: md, filename: fname,
-        }));
-      } catch (e) {
-        console.error('export error:', String(e && e.message).slice(0, 200)); // 不含憑證
-        return send(res, 500, 'application/json', JSON.stringify({ ok: false, error: '伺服器內部錯誤：' + String(e && e.message).slice(0, 120) }));
-      }
-    });
-    return;
-  }
-  send(res, 404, 'text/plain', 'not found');
-});
+    }
 
-(async () => {
-  console.log('準備執行元件…');
-  await addonReady();
-  server.listen(PORT, HOST, () => {
-    console.log(`✓ Ting 訂閱匯出服務：http://${HOST}:${PORT}`);
-    console.log('提醒：帳密只存於單次請求記憶體；對外開放前請自行評估反代/HTTPS/限流。');
+    if (req.method === 'GET' && req.url === '/health') {
+      return send(res, 200, 'application/json', '{"ok":true,"mode":"selfhost"}', cors);
+    }
+
+    if (req.url && req.url.startsWith('/relay?')) {
+      if (!ALLOWED_METHODS.has(req.method)) {
+        return send(res, 405, 'text/plain', 'method not allowed', cors);
+      }
+      const target = validateRelayTarget(req.url.slice('/relay?'.length));
+      if (!target) {
+        return send(res, 403, 'text/plain', 'forbidden', cors);
+      }
+      const chunks = [];
+      let totalLen = 0;
+      let aborted = false;
+      req.on('data', (c) => {
+        totalLen += c.length;
+        if (totalLen > MAX_RELAY_BODY) {
+          aborted = true;
+          send(res, 413, 'text/plain', 'payload too large', cors);
+          req.destroy();
+          return;
+        }
+        chunks.push(c);
+      });
+      req.on('end', async () => {
+        if (aborted) return;
+        const body = Buffer.concat(chunks);
+        const sendBody = (req.method === 'POST' || req.method === 'PUT' || req.method === 'DELETE') && body.length > 0;
+        const fwd = pickForwardHeaders(req.headers, sendBody);
+        try {
+          const r = await fetch(target, {
+            method: req.method,
+            headers: fwd,
+            body: sendBody ? body : undefined,
+            signal: AbortSignal.timeout(60000),
+          });
+          const buf = Buffer.from(await r.arrayBuffer());
+          return send(res, r.status, r.headers.get('content-type') || 'application/json', buf, cors);
+        } catch (_) {
+          return send(res, 502, 'text/plain', 'relay error', cors);
+        }
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && req.url === '/api/export') {
+      if (rateLimited(ip)) {
+        return send(res, 429, 'application/json', JSON.stringify({
+          ok: false,
+          error: '請求過於頻繁（每小時上限 ' + RATE.max + ' 次），請稍後再試',
+        }));
+      }
+      let body = '';
+      let over = false;
+      req.on('data', (c) => { body += c; if (body.length > MAX_API_BODY) { over = true; req.destroy(); } });
+      req.on('end', async () => {
+        if (over) return;
+        let j = null;
+        try { j = JSON.parse(body); } catch (_) {}
+        const account = String((j && j.account) || '').trim();
+        const password = String((j && j.password) || '');
+        const lang = (j && j.lang) === 'es' ? 'es' : 'en';
+        if (!account || !password || account.length > 64 || password.length > 128) {
+          return send(res, 400, 'application/json', JSON.stringify({
+            ok: false,
+            error: '請填寫帳號與密碼（長度上限 64/128）',
+          }));
+        }
+        try {
+          const sess = await X.openSession(lang, account, password, null, () => {});
+          if (sess.error) {
+            return send(res, 401, 'application/json', JSON.stringify({ ok: false, error: sess.error }));
+          }
+          const masked = X.maskAccount(account);
+          const { doc, error } = await X.exportTree(sess, () => {}, { accountMasked: masked });
+          if (error || !doc) {
+            return send(res, 502, 'application/json', JSON.stringify({ ok: false, error: error || '匯出失敗' }));
+          }
+          const md = X.toMarkdown(doc);
+          const fname = `ting-tree-${lang}-${new Date().toISOString().slice(0, 10)}.md`;
+          console.log(`[${new Date().toISOString()}] ip=${ip.slice(0, 12)} lang=${lang} 匯出成功 ${doc.integrity.collections_total} 夾 / ${doc.integrity.unique_channels} 頻道`);
+          return send(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+            ok: true,
+            counts: {
+              collections: doc.integrity.collections_total,
+              channels: doc.integrity.unique_channels,
+              memberships: doc.integrity.total_memberships,
+            },
+            document: doc,
+            markdown: md,
+            filename: fname,
+          }));
+        } catch (e) {
+          console.error('export error:', String(e && e.message).slice(0, 200));
+          return send(res, 500, 'application/json', JSON.stringify({
+            ok: false,
+            error: '伺服器內部錯誤：' + String(e && e.message).slice(0, 120),
+          }));
+        }
+      });
+      return;
+    }
+
+    send(res, 404, 'text/plain', 'not found');
   });
-})().catch((e) => { console.error('啟動失敗：', e.message); process.exit(1); });
+}
+
+if (require.main === module) {
+  const server = createServer();
+  server.listen(PORT, HOST, () => {
+    console.log(`✓ Ting 訂閱匯出／整理服務：http://${HOST}:${PORT}`);
+    console.log('提醒：帳密僅存在於單次請求記憶體，不落盤、不寫 log。');
+  });
+}
+
+module.exports = { createServer };

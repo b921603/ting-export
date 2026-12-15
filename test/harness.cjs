@@ -1,112 +1,339 @@
 'use strict';
-/* 無頭端到端測試：載入 docs/index.html 的完整站點程式（UI＋引擎＋傳輸），
- * 以 stub 執行「按下匯出」全流程，逐步斷言。用法：node test/harness.cjs */
+/* Headless end-to-end test for docs/index.html (UI + pure-JS signer + Protocol v2 + Reconcile + transport).
+ * Usage: node test/harness.cjs */
 const fs = require('fs');
 const path = require('path');
+
+const B = (s) => Buffer.from(s, 'base64').toString('utf8');
+const HOST_EN = B('YXBpLmZyZGljLmNvbQ==');
+const HOST_ES = B('YXBpLmVzZGljdC5jbg==');
+const PASS_PREFIX = String.fromCharCode(81, 89, 78);
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-/* ── DOM stub ── */
 function el(id) {
-  return {
-    id, value: '', style: {}, disabled: false, className: '', textContent: '',
-    innerHTML: '', children: [], firstElementChild: { style: {} },
+  const node = {
+    id,
+    value: '',
+    checked: false,
+    style: {},
+    disabled: false,
+    className: '',
+    _text: '',
+    children: [],
+    firstElementChild: { style: {} },
     _handlers: {},
+    get textContent() { return this._text; },
+    set textContent(v) {
+      this._text = String(v);
+      if (this._text === '') this.children = [];
+    },
     addEventListener(ev, fn) { this._handlers[ev] = fn; },
-    setAttribute() {}, appendChild() {}, remove() {}, click() {},
+    setAttribute() {},
+    appendChild(child) {
+      this.children.push(child);
+      this._text += (this._text ? '\n' : '') + (child.textContent || '');
+      return child;
+    },
+    remove() {},
+    click() {},
   };
+  return node;
 }
+
 const els = {};
-const ids = ['lang', 'account', 'password', 'go', 'bar', 'msg', 'result', 'chips', 'prev', 'dlmd', 'dljson', 'stage', 'detailbox', 'detail'];
+const ids = [
+  'tabExportBtn', 'tabImportBtn', 'paneExport', 'paneImport',
+  'lang', 'account', 'password', 'go', 'bar', 'msg', 'result',
+  'chips', 'prev', 'dlmd', 'dljson', 'toImport',
+  'importFile', 'importJson', 'unsubGate', 'unsubGateText', 'allowUnsub',
+  'previewDiff', 'dlBackup', 'applyDiff', 'importResult', 'diffSummary',
+  'stage', 'detailbox', 'detail',
+];
 for (const id of ids) els[id] = el(id);
-els.lang.value = 'en'; els.account.value = 'tester@example.com'; els.password.value = 'hunter2';
+els.paneExport.className = 'pane active';
+els.lang.value = 'en';
+els.account.value = 'tester@example.com';
+els.password.value = 'hunter2';
+
+// Stateful mock server backing both Export and Reconcile E2E
+const state = {
+  collections: [
+    {
+      uuid: 'def-0', title: '默认收藏夹', collection_type: 0, excerpt: '', child_count: 1,
+      channels: [
+        { uuid: 'ch-0', item_type: 1, title: '預設頻道', excerpt: 'line1\nline2', tags: ['News'], user_id: 'SECRET_UID' },
+      ],
+    },
+    {
+      uuid: 'c1', title: '<img src=x onerror=alert(1)>夾一', collection_type: 1, excerpt: '夾一說明', child_count: 2,
+      channels: [
+        { uuid: 'ch-1', item_type: 1, title: '頻道甲', excerpt: '甲的簡介文字（含 cloudflare api key 關鍵字）', tags: ['Podcast'], author_info: { nick_name: 'LEAK' } },
+        { uuid: 'ch-2', item_type: 7, title: '頻道乙', excerpt: '乙簡介' },
+      ],
+    },
+    {
+      uuid: 'c2', title: '夾二', collection_type: 1, excerpt: '', child_count: 1,
+      channels: [
+        { uuid: 'ch-3', item_type: 7, title: '頻道丙', excerpt: '丙的簡介文字' },
+      ],
+    },
+  ],
+  nextId: 100,
+};
+
+function allSubs() {
+  const m = new Map();
+  for (const c of state.collections) {
+    for (const ch of c.channels) m.set(ch.uuid, ch);
+  }
+  return Array.from(m.values());
+}
 
 const fetchLog = [];
-const RESP = {
-  '/api/v2/auth/authorize': { code: 200, body: JSON.stringify({ token: 'TK1', userid: 'U1' }) },
-  '/api/v2/auth/UserInfo': { code: 200, body: JSON.stringify({ profile: { nickname: '測試俠' } }) },
-  '/api/v3/user/checkin': { code: 200, body: JSON.stringify({ continuous: 9, goldcount: 4242 }) },
-  '/api/v5/ting/subscribecollections': { code: 200, body: JSON.stringify({ collections: [{ id: 'c1', name: '夾一' }, { id: 'c2', name: '夾二' }] }) },
-  '/api/v5/ting/subscribecollection/c1': { code: 200, body: JSON.stringify({ channels: [{ title: '頻道甲', excerpt: '甲的簡介文字', tags: ['Podcast'] }, { specialtitle: '頻道乙' }] }) },
-  '/api/v5/ting/subscribecollection/c2': { code: 200, body: JSON.stringify({ channels: [{ title: '頻道丙', excerpt: '丙的簡介文字' }] }) },
-};
+const downloads = [];
+
 async function fetchStub(url, opts) {
-  fetchLog.push({ url, method: opts && opts.method, body: opts && opts.body });
-  for (const [k, r] of Object.entries(RESP)) {
-    if (url.includes(k)) return { status: r.code, text: async () => r.body };
+  const method = (opts && opts.method) || 'GET';
+  const body = opts && opts.body;
+  fetchLog.push({ url, method, body, headers: opts && opts.headers });
+
+  // Extract target path from relay URL
+  const qIdx = url.indexOf('/relay?');
+  const target = qIdx >= 0 ? url.slice(qIdx + '/relay?'.length) : url;
+  const u = new URL(target);
+  const p = u.pathname;
+
+  if (p === '/api/v2/auth/authorize' && method === 'POST') {
+    return { status: 200, text: async () => JSON.stringify({ token: 'TK1', userid: 'U1' }) };
   }
-  return { status: 500, text: async () => '{}' };
+  if (p === '/api/v2/auth/UserInfo' && method === 'GET') {
+    return { status: 200, text: async () => JSON.stringify({ profile: { nickname: '測試者' }, ting: { istingvip: false } }) };
+  }
+  if (p === '/api/v3/user/checkin' && method === 'GET') {
+    return { status: 200, text: async () => JSON.stringify({ continuous: 9, goldcount: 4242 }) };
+  }
+  if (p === '/api/v5/ting/subscribecollections' && method === 'GET') {
+    const cols = state.collections.map((c) => ({
+      uuid: c.uuid,
+      title: c.title,
+      collection_type: c.collection_type,
+      excerpt: c.excerpt,
+      child_count: c.channels.length,
+      user_id: 'SHOULD_STRIP',
+      channels: c.collection_type === 0 ? c.channels : [],
+    }));
+    return { status: 200, text: async () => JSON.stringify({ collections: cols }) };
+  }
+  if (p === '/api/v5/ting/subscribes' && method === 'GET') {
+    return { status: 200, text: async () => JSON.stringify(allSubs()) };
+  }
+  if (p === '/api/v5/ting/subscribecollection' && method === 'PUT') {
+    const j = JSON.parse(body);
+    const id = 'new-' + (++state.nextId);
+    state.collections.push({ uuid: id, title: j.name, collection_type: 1, excerpt: j.description || '', channels: [] });
+    return { status: 200, text: async () => JSON.stringify({ code: 200, msg: '创建成功', data: { uuid: id } }) };
+  }
+  if (p.startsWith('/api/v5/ting/subscribecollection/')) {
+    const cid = decodeURIComponent(p.slice('/api/v5/ting/subscribecollection/'.length));
+    const idx = state.collections.findIndex((c) => c.uuid === cid);
+    if (idx < 0) return { status: 404, text: async () => '{}' };
+    if (method === 'GET') {
+      const c = state.collections[idx];
+      return { status: 200, text: async () => JSON.stringify({ uuid: c.uuid, title: c.title, excerpt: c.excerpt, child_count: c.channels.length, channels: c.channels }) };
+    }
+    if (method === 'PUT') {
+      const j = JSON.parse(body);
+      state.collections[idx].title = j.name;
+      state.collections[idx].excerpt = j.description || '';
+      return { status: 200, text: async () => JSON.stringify({ code: 200, msg: '更新成功' }) };
+    }
+    if (method === 'DELETE') {
+      state.collections.splice(idx, 1);
+      return { status: 200, text: async () => JSON.stringify({ code: 200, msg: '删除成功' }) };
+    }
+  }
+  if (p.startsWith('/api/v5/ting/subscribeChannel/') && method === 'POST') {
+    const cid = decodeURIComponent(p.slice('/api/v5/ting/subscribeChannel/'.length));
+    const c = state.collections.find((x) => x.uuid === cid);
+    if (!c) return { status: 404, text: async () => '{}' };
+    const j = JSON.parse(body);
+    if (j.opt_type === 2 || j.opt_type === 0) {
+      for (const item of j.channels) {
+        if (!c.channels.some((x) => x.uuid === item.uuid)) {
+          const existing = allSubs().find((x) => x.uuid === item.uuid);
+          c.channels.push(existing ? Object.assign({}, existing) : { uuid: item.uuid, item_type: item.item_type, title: item.uuid });
+        }
+      }
+    } else if (j.opt_type === 3) {
+      const rm = new Set(j.channels.map((x) => x.uuid));
+      c.channels = c.channels.filter((x) => !rm.has(x.uuid));
+    }
+    return { status: 200, text: async () => JSON.stringify({ code: 200, msg: '操作成功' }) };
+  }
+  if (p === '/api/v5/ting/subscribecollectionorder' && method === 'POST') {
+    const j = JSON.parse(body);
+    const def = state.collections.filter((c) => c.collection_type === 0);
+    const byId = new Map(state.collections.filter((c) => c.collection_type !== 0).map((c) => [c.uuid, c]));
+    state.collections = def.concat(j.uuids.map((id) => byId.get(id)).filter(Boolean));
+    return { status: 200, text: async () => JSON.stringify({ code: 200, msg: '排序成功' }) };
+  }
+  if (p === '/api/v4/ting/subscribesorder' && method === 'POST') {
+    const j = JSON.parse(body);
+    const c = state.collections.find((x) => x.uuid === j.collection_id);
+    if (!c) return { status: 404, text: async () => '' };
+    const byId = new Map(c.channels.map((x) => [x.uuid, x]));
+    c.channels = j.uuids.map((id) => byId.get(id)).filter(Boolean);
+    // Intentionally return HTTP 200 empty body "" (real server behavior!)
+    return { status: 200, text: async () => '' };
+  }
+  return { status: 404, text: async () => '{}' };
 }
 
+const sessionStore = {};
 const sandbox = {
-  String, Object, Array, Error, Boolean, Number, RegExp, JSON, Promise, Symbol, Map, Set,
+  String, Object, Array, Error, Boolean, Number, RegExp, JSON, Promise, Symbol, Map, Set, URL,
+  Blob: class Blob { constructor(parts, opts) { this.text = parts.join(''); this.type = opts && opts.type; } },
   btoa: (s) => Buffer.from(s, 'latin1').toString('base64'),
+  atob: (s) => Buffer.from(s, 'base64').toString('latin1'),
   unescape: global.unescape,
-  encodeURIComponent, TextEncoder, Uint8Array, Uint32Array, DataView, Date, Math, JSON, Promise,
+  encodeURIComponent, decodeURIComponent, TextEncoder, Uint8Array, Uint32Array, DataView, Date, Math,
   AbortSignal: { timeout: () => undefined },
   setTimeout: (fn, ms) => setTimeout(fn, Math.min(ms || 0, 5)),
   fetch: fetchStub,
-  localStorage: { _s: {}, setItem(k, v) { this._s[k] = v; }, getItem(k) { return this._s[k] || null; } },
+  sessionStorage: { setItem(k, v) { sessionStore[k] = v; }, getItem(k) { return sessionStore[k] || null; } },
+  localStorage: { setItem() { throw new Error('localStorage must not be used for flight recorder'); } },
+  location: { protocol: 'https:', hostname: 'b921603.github.io', origin: 'https://b921603.github.io' },
   document: {
-    getElementById: (id) => els[id] || el(id),
-    createElement: () => el('_tmp'),
+    getElementById: (id) => els[id] || (els[id] = el(id)),
+    createElement: (tag) => {
+      const node = el('_' + tag);
+      if (tag === 'a') {
+        node.click = () => downloads.push({ name: node.download, href: node.href });
+      }
+      return node;
+    },
     body: { appendChild() {} },
   },
   console,
 };
+sandbox.URL.createObjectURL = (blob) => {
+  sandbox._lastBlob = blob;
+  return 'blob:' + (blob ? blob.text.length : 0);
+};
+sandbox.URL.revokeObjectURL = () => {};
+sandbox.globalThis = sandbox;
+
 let loadErr = null;
-const scriptDbg = script.replace("else say('匯出沒有成功，請稍後再試。', 'err');",
-  "else say('DEBUG:' + (e && e.message) + ' | ' + String(e && e.stack).slice(0, 300), 'err');");
 try {
-  new Function('G', `
-    with (G) { ${scriptDbg} }
-  `)(new Proxy(sandbox, { has: () => true, get: (t, k) => t[k] }));
+  new Function('G', `with (G) { ${script} }`)(new Proxy(sandbox, { has: () => true, get: (t, k) => t[k] }));
 } catch (e) { loadErr = e; }
 
 (async () => {
   const fail = (m) => { console.error('✗ ' + m); process.exit(1); };
   if (loadErr) return fail('站點程式載入即炸: ' + loadErr.message);
   if (!els.go._handlers.click) return fail('go 按鈕未綁定事件');
-  await new Promise((r) => setTimeout(r, 100));
+
+  // 1. Test Export flow
   els.go._handlers.click();
-  await new Promise((r) => setTimeout(r, 500));
-  /* ── 斷言 ── */
+  await new Promise((r) => setTimeout(r, 350));
+
   if (!fetchLog.length) return fail(`完全沒有發出請求｜畫面訊息: [${els.msg.className}] ${els.msg.textContent}`);
   for (const f of fetchLog) {
-    // 語意斷言：合法 https URL 且確實指向官方 API
-    let u;
-    try { u = new URL(f.url); } catch (_) { fail(`URL 解析失敗: ${f.url.slice(0, 120)}`); }
-    if (u.protocol !== 'https:' || !f.url.includes('api.frdic.com')) fail(`請求 URL 形狀錯誤: ${f.url.slice(0, 120)}`);
+    if (/test\.cors\.workers\.dev|cors\.eu\.org/i.test(f.url)) fail('偵測到已禁用的第三方代理: ' + f.url);
+    if (!f.url.includes('/health')) {
+      const u = new URL(f.url);
+      if (u.protocol !== 'https:' || (!f.url.includes(HOST_EN) && !f.url.includes(HOST_ES))) {
+        fail(`請求 URL 形狀錯誤: ${f.url.slice(0, 120)}`);
+      }
+    }
   }
-  const station = fetchLog.filter((f) => f.url.includes('ting-export-relay-1.b921603.workers.dev'));
-  if (!station.length) fail('站長通道未被使用');
-  for (const f of station) {
-    if (!/^https:\/\/ting-export-relay-1\.b921603\.workers\.dev\/relay\?https:\/\/api\.frdic\.com\//.test(f.url))
-      fail(`站長通道 URL 形狀錯誤: ${f.url.slice(0, 120)}`);
-  }
-  if (!fetchLog[0].url.includes('ting-export-relay-1.b921603.workers.dev')) fail('首請求未優先走站長通道: ' + fetchLog[0].url.slice(0, 100));
   const login = fetchLog.find((f) => f.url.includes('/api/v2/auth/authorize'));
   if (!login) return fail('沒有登入請求');
-  if (!login.body || !login.body.includes('passhash') && !login.body.includes('passwordhash')) return fail('登入 payload 沒用 passhash（生產線形狀）: ' + login.body);
+  const loginBody = JSON.parse(login.body || '{}');
+  if (!loginBody.passhash || !String(loginBody.passhash).startsWith(PASS_PREFIX)) {
+    return fail('登入 payload 缺少合法 passhash: ' + login.body);
+  }
   if (login.method !== 'POST') return fail('登入不是 POST');
-  const uniqHosts = [...new Set(fetchLog.map((f) => new URL(f.url).host))];
-  console.log('✓ 請求數:', fetchLog.length, '｜通道主機:', uniqHosts.join(', '));
-  console.log('✓ 登入 payload 含 passhash ✓ POST ✓');
-  if (!els.msg.className.includes('ok')) fail('結束訊息非成功: ' + els.msg.className + ' ' + els.msg.textContent);
-  console.log('✓ 完成訊息:', els.msg.textContent);
+
+  if (!els.msg.className.includes('ok')) fail('匯出結束訊息非成功: ' + els.msg.className + ' ' + els.msg.textContent);
   if (els.result.style.display !== 'block') fail('結果區未顯示');
-  const chipText = els.chips.innerHTML ? els.chips.children.map((c) => c.textContent).join(' / ') : els.chips.textContent;
-  console.log('✓ 統計 chips:', chipText);
-  if (!els.prev.textContent.includes('夾一') || !els.prev.textContent.includes('頻道甲')) fail('預覽沒有收藏夾內容');
-  if (!els.prev.textContent.includes('甲的簡介文字')) fail('頻道簡介沒有進輸出');
-  if (!els.prev.textContent.includes('〔Podcast〕')) fail('頻道標籤沒有進輸出');
-  console.log('✓ 預覽含收藏夾、頻道、簡介與標籤');
-  if (!els.stage.textContent && !els.stage.innerHTML) fail('文字進度（stage）沒有更新');
-  console.log('✓ 文字進度有更新（' + (els.stage.children.length || 1) + ' 條）');
-  if (!sandbox.localStorage._s.ting_rec) fail('飛行紀錄器沒有寫入 localStorage');
-  const recs = JSON.parse(sandbox.localStorage._s.ting_rec);
-  if (!recs.length) fail('紀錄器空');
-  console.log('✓ 飛行紀錄器寫入', recs.length, '筆（含時間戳/通道/狀態）');
-  console.log('✓✓✓ 全站端到端（UI→引擎→傳輸→解析→產出）測試全綠');
+  if (!els.prev.textContent.includes('頻道甲') || !els.prev.textContent.includes('甲的簡介文字')) {
+    fail('預覽缺少頻道或含關鍵字的簡介（可能遭 _isNoise 誤判）');
+  }
+  if (!els.prev.textContent.includes('〔Podcast〕')) fail('頻道標籤未出現在預覽');
+  if (!els.stage.children.length) fail('stage 未以安全 DOM 節點更新');
+  if (!sessionStore.ting_rec) fail('飛行紀錄器沒有寫入 sessionStorage');
+
+  // Verify JSON export is Protocol v2 and stripped of checkin/PII
+  els.toImport._handlers.click();
+  const exportedJson = JSON.parse(els.importJson.value);
+  if (exportedJson.schema !== 'ting-tree/v2') fail('匯出 JSON 非 ting-tree/v2');
+  if (exportedJson.checkin !== undefined) fail('匯出 JSON 仍含 checkin');
+  if (els.importJson.value.includes('SECRET_UID') || els.importJson.value.includes('SHOULD_STRIP') || els.importJson.value.includes('LEAK')) {
+    fail('匯出 JSON 殘留 PII 欄位');
+  }
+  console.log('✓ Export E2E 通過（Protocol v2 / 零第三方代理 / 零 PII / 安全 DOM / sessionStorage）');
+
+  // 2. Test Import/Reconcile anti-unsubscribe gate (drop ch-3)
+  const blockedTarget = JSON.parse(JSON.stringify(exportedJson));
+  blockedTarget.collections = blockedTarget.collections.filter((c) => c.id !== 'c2');
+  els.importJson.value = JSON.stringify(blockedTarget);
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 250));
+  if (els.unsubGate.style.display !== 'block') fail('退訂安全閘門未顯示');
+  if (!els.applyDiff.disabled) fail('退訂風險被攔截時 applyDiff 未停用');
+  console.log('✓ Import 退訂安全閘門攔截測試通過');
+
+  // 3. Test full Web Import/Reconcile apply (rename c1, create NewFolder, move ch-3, delete c2, reorder)
+  const goodTarget = {
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      {
+        id: 'def-0', name: '默认收藏夹', is_default: true, description: '',
+        channels: [{ uuid: 'ch-0', item_type: 1, title: '預設頻道' }],
+      },
+      {
+        name: '全新整理夾', description: '新建描述',
+        channels: [
+          { uuid: 'ch-3', item_type: 7, title: '頻道丙' },
+          { uuid: 'ch-2', item_type: 7, title: '頻道乙' },
+        ],
+      },
+      {
+        rename_from: '<img src=x onerror=alert(1)>夾一',
+        name: '改名後的夾一', description: '更新描述',
+        channels: [
+          { uuid: 'ch-1', item_type: 1, title: '頻道甲' },
+        ],
+      },
+    ],
+  };
+  els.importJson.value = JSON.stringify(goodTarget);
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 250));
+  if (els.applyDiff.disabled) fail('合法變更 Dry-Run 後 applyDiff 未啟用: ' + els.msg.textContent);
+
+  const dlBefore = downloads.length;
+  els.applyDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 500));
+
+  if (downloads.length <= dlBefore || !downloads[downloads.length - 1].name.includes('ting-backup-')) {
+    fail('套用前未自動觸發備份下載');
+  }
+  if (!els.msg.className.includes('ok') || !els.msg.textContent.includes('0')) {
+    fail('Web 套用未達成最終零差異驗證: ' + els.msg.className + ' ' + els.msg.textContent);
+  }
+  // Verify empty-body 200 "" subscribesorder succeeded and exact order matches
+  const newCol = state.collections.find((c) => c.title === '全新整理夾');
+  if (!newCol || newCol.channels.map((x) => x.uuid).join(',') !== 'ch-3,ch-2') {
+    fail('新建夾頻道排序不符預期: ' + JSON.stringify(newCol));
+  }
+  if (state.collections.some((c) => c.uuid === 'c2')) fail('舊夾 c2 未刪除');
+  if (!state.collections.some((c) => c.uuid === 'c1' && c.title === '改名後的夾一')) fail('c1 原地改名失敗');
+
+  console.log('✓ Import/Reconcile Web E2E 通過（自動備份 + 6 階段套用 + 200 空回應排序 + 最終零差異驗證）');
+  console.log('✓✓✓ 全站端到端測試全綠');
 })().catch((e) => { console.error('✗ 例外:', e); process.exit(1); });

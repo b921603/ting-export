@@ -1,15 +1,12 @@
 <p align="center"><img src="docs/icon-512.png" alt="ting-export logo" width="144"></p>
 
-# ting-export — 每日英语听力／西语听力 訂閱與分類樹匯出
+# ting-export — 英語聽力／西語聽力 訂閱與收藏夾分類樹 匯出備份與整理工具
 
-把你追蹤的**頻道**、**各收藏夾歸屬**一次匯出成 Markdown／JSON 清單備份。
+把你追蹤的**頻道**、**收藏夾分類樹**完整匯出成 Markdown／Protocol v2 JSON 備份，並支援以**宣告式對帳（Reconcile）**安全批次整理收藏夾結構與排序。
 
-- **網頁版（推薦）**：**https://b921603.github.io/ting-export/** —— 在瀏覽器直接匯出，帳密只存在你自己的分頁裡
-- **命令列版**：本 repo，本機直連官方伺服器，含 token 自動刷新
-- 全程**唯讀**：只登入與讀取，不寫入、不刪除、不簽到
-
-> 本 repo 不含任何帳號密碼，也不含任何官方二進位檔案；執行所需的本地元件由
-> 初始化腳本在首次執行時從官方公開安裝包自動取得（僅存於你自己機器的快取目錄）。
+- **網頁版**：**https://b921603.github.io/ting-export/** — 免安裝，直接在瀏覽器完成「匯出備份（唯讀）」與「匯入整理（對帳）」，帳密只存在目前分頁記憶體中
+- **命令列版（CLI）**：跨平台純 Node.js（Windows / macOS / Linux），零第三方依賴、免下載任何外部二進位檔，含憑證自動刷新
+- **安全優先設計**：匯出階段全程唯讀；匯入整理強制先下載線上快照備份、提供 Dry-Run 差異預覽、內建防誤退訂安全閘門，並於 6 階段安全套用後自動驗證差異歸零
 
 ---
 
@@ -17,89 +14,112 @@
 
 打開 <https://b921603.github.io/ting-export/>：
 
-1. 選產品（英语／西语）
-2. 輸入你自己的帳號密碼
-3. 按「登入並匯出」→ 顯示統計與預覽 → 下載 Markdown／JSON
+### 1. 匯出備份（唯讀）
+1. 選擇語言版本（英語／西語）並輸入帳號密碼
+2. 點選「匯出分類樹」→ 檢視收藏夾／頻道統計、完整性狀態與預覽
+3. 下載 **Markdown**（人類閱讀備份）或 **JSON (v2)**（可供版本控制與後續匯入整理）
 
-瀏覽器的安全模型需要一個「通道」代為轉發請求。網頁的通道順序：
+### 2. 匯入整理（對帳）
+1. 切換至「匯入整理（對帳）」分頁，上傳或貼上編輯好的 Protocol v2 JSON（也可直接從匯出頁按「→ 載入整理」）
+2. 按「🔍 預覽差異（Dry-Run）」檢視新建／改名／新增歸屬／移除舊歸屬／刪空舊夾／排序調整清單
+3. 若有既有頻道從目標檔遺漏，**防誤退訂安全閘門**會自動攔截並列出風險清單
+4. 確認無誤後按「🚀 正式套用」→ 自動先下載線上快照備份 → 執行 6 階段安全寫入 → 最終零差異驗證
 
-1. **本地通道**（推薦）：
-   - 下載[雙擊即用版](https://github.com/b921603/ting-export/releases/latest/download/ting-relay-windows-amd64.exe)（Windows）／[macOS 版](https://github.com/b921603/ting-export/releases/latest/download/ting-relay-darwin-arm64)（免安裝，雙擊執行）
-   - 或終端機執行 `npx github:b921603/ting-export relay`（需 Node.js）
-   - 網頁自動偵測 `127.0.0.1:8788`——零雲端、零設定、只在你的機器上
-2. **服務引擎版**：`worker/` 目錄一鍵部署到 Cloudflare 後，那個網址**本身就是完整服務**（網頁＋通道一體），分享給任何人直接用
-3. **公用通道**：留空時自動嘗試（公用轉發服務經常飽和，不通不是你的問題）
+### 網頁版連線通道順序（嚴格順序切換，無第三方公共代理）
+1. **同源通道**：若使用你自行部署的 Cloudflare Worker 或 `node server.cjs`，自動走同源 `/relay`
+2. **本地通道（推薦）**：於本機執行 `npx github:b921603/ting-export relay`（或 `node relay-cli.cjs`），網頁自動偵測 `127.0.0.1:8788`，零雲端中轉
+3. **專用 Worker 通道**：無本地通道時自動使用內建 Worker 中繼（也可將 `worker/` 部署到你自己的 Cloudflare 帳號，一個網址即包含完整網頁與通道）
 
-## 命令列版
+---
+
+## 命令列版（CLI）
+
+需要 Node.js >= 18，免 `npm install`、免下載外部安裝包：
 
 ```bash
 git clone https://github.com/b921603/ting-export.git
 cd ting-export
-node ting-export.cjs -u 你的帳號 -p 你的密碼            # 英语听力
-node ting-export.cjs -u 你的帳號 -p 你的密碼 -l es      # 西语听力
-node ting-export.cjs -u 帳號 -p 密碼 -o 我的清單.md    # 指定輸出檔
-node ting-export.cjs --setup                           # 只先準備執行元件
+
+# 1. 匯出備份（唯讀，預設同時輸出 .md 與 .v2.json）
+node ting-export.cjs export -u 你的帳號 -p 你的密碼
+node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l es
+node ting-export.cjs export -u 帳號 -p 密碼 -o 我的清單.md --json 我的清單.v2.json
+
+# 2. 宣告式整理：先 Dry-Run 預覽差異（預設不寫入，並自動備份線上快照）
+node ting-export.cjs reconcile -i target.v2.json -u 你的帳號 -p 你的密碼
+
+# 3. 確認差異無誤後正式套用（6 階段安全寫入 + 最終零差異驗證）
+node ting-export.cjs reconcile -i target.v2.json -u 你的帳號 -p 你的密碼 --apply
 ```
 
-完成後輸出類似：
+支援環境變數：`TING_ACCOUNT`、`TING_PASSWORD`（可省略 `-u` / `-p`）、`TING_RUNTIME`（進階選用）。  
+加上 `--no-cache` 可略過本機憑證快取。
 
+---
+
+## Protocol v2 分類樹格式（匯出／匯入通用）
+
+```json
+{
+  "schema": "ting-tree/v2",
+  "lang": "en",
+  "collections": [
+    {
+      "id": "<現有收藏夾 uuid，新建可省略>",
+      "name": "新收藏夾名稱",
+      "rename_from": "舊收藏夾名稱（選填，用於原地改名）",
+      "is_default": false,
+      "description": "收藏夾簡介",
+      "channels": [
+        { "uuid": "<頻道 uuid>", "item_type": 1, "title": "頻道名稱" }
+      ]
+    }
+  ]
+}
 ```
-✓ 完成：43 個收藏夾 / 291 個頻道 → ./ting-订阅与分类树-en-2026-11-28.md
-```
 
-環境變數：`TING_ACCOUNT` / `TING_PASSWORD` / `TING_RUNTIME`（自備元件路徑）。
+### 6 階段安全對帳原則
+1. **新建目標收藏夾**：先建立新收藏夾
+2. **原地改名／更新描述**：優先透過 `id` 或 `rename_from` 原地更新，不破壞原有收藏夾 ID
+3. **先加後刪（批量追加歸屬）**：每批 25 筆寫入目標歸屬，嚴格保留每個頻道的精確 `item_type`（`1` 或 `7`）
+4. **保留頻道確認閘門**：在執行任何移除前，逐一重讀目標收藏夾確認所有保留頻道皆至少安全存在於 1 個目標夾
+5. **移除舊歸屬與安全刪空夾**：刪除任何舊收藏夾前強制確認 `child_count === 0` 且實際頻道數為 `0`
+6. **全陣列排序與最終零差異驗證**：對收藏夾與夾內頻道傳入完整 UUID 陣列排序，完成後自動重讀並驗證剩餘差異為 `0`
 
-### 自架網頁服務（選用）
+---
 
+## 自架與進階選項
+
+### 自架網頁服務
 ```bash
 node server.cjs
-# → http://0.0.0.0:8787（PORT=9000 可換埠）
+# → http://0.0.0.0:8787（PORT 可自訂）
 ```
 
-或用 GitHub README 頂部的 Render／Koyeb 一鍵部署，或：
-
+### 重新建置網頁與 Worker（開發者）
+網頁核心邏輯與 CLI 共用 `lib/{signer,protocol,reconcile}.cjs` 單一來源：
 ```bash
-curl -fsSL https://raw.githubusercontent.com/b921603/ting-export/main/deploy/oracle-vm.sh | sudo bash
+npm run build   # 建置 docs/index.html 與 worker/relay.js
+npm test        # 執行全套自動化測試
 ```
 
-### GitHub Actions 版（選用，建議私有 repo）
+### GitHub Actions 定時／手動備份（建議用於私有 fork）
+在 fork 的 `Settings → Secrets → Actions` 設定 `TING_ACCOUNT` 與 `TING_PASSWORD`，手動執行 `ting-export` workflow 即可於 Artifact 下載 `.md` 與 `.v2.json`。
 
-到你的 fork 設定 `Settings → Secrets → Actions` 加入 `EUDIC_ACCOUNT` 與
-`EUDIC_PASSWORD`，手動觸發 `ting-export` workflow，匯出檔會上傳為 Artifact。
+---
 
-## token（cookie）自動刷新
+## 隱私與安全
 
-- token 快取在 `~/.ting-export/token-{en|es}.json`
-- 每次執行先驗快取 token；**失效自動重新登入換新 token**，全程無感
-- 刪除該檔即等於登出
-
-## 隱私
-
-- 命令列版：帳密只進你自己的機器，直連官方伺服器，無任何中轉
-- 網頁版：帳密只存在瀏覽器分頁記憶體；若使用你自己部署的傳輸服務，請求也只經過你自己的實例
-- 本專案不收集、不儲存、不上傳任何使用者資料
-
-## 常見問題
-
-**Q：首次執行要下載什麼？**
-命令列版首次執行會自動取得執行所需的本地元件（約 300MB，只一次），之後走快取。
-
-**Q：網頁版匯出失敗？**
-九成是公用傳輸通道壅塞。按頁面的「通道診斷」看狀態；或照「推薦」卡部署你自己的
-傳輸服務（約 2 分鐘），一勞永逸。完全不想碰部署就用命令列版。
-
-**Q：登入失敗 401？**
-確認帳密正確；第三方登入（無密碼）的帳號不適用。
-
-**Q：會動我帳號裡的資料嗎？**
-不會。本工具唯讀。
+- **命令列版**：直連目標服務，憑證快取於 `~/.ting-export/token-{en|es}.json`（權限 `0600`），刪除檔案即登出
+- **網頁版**：帳密僅存在瀏覽器分頁記憶體；逐請求診斷僅存於 `sessionStorage`（關閉分頁即清除），絕不經過任何第三方公開代理
+- **零個人隱私落盤**：匯出 JSON 自動遞迴過濾帳號識別碼、暱稱、頭像等個人識別欄位
 
 ## 免責聲明
 
-- 本專案與上海倩言（Eudic）無關；僅供**個人備份自己帳號的訂閱資料**使用
-- 請勿用於他人帳號或商業用途，並遵守官方服務條款
-- 官方介面可能隨版本變動；若失效歡迎開 issue 附上錯誤輸出（**切勿附帳密或 token**）
+- 本專案為獨立個人開源工具，與任何第三方聽力服務營運商無關；僅供**個人備份與整理自己帳號的訂閱資料**使用
+- 請勿用於他人帳號或任何商業用途，並請遵守相關服務條款
+- 若上游介面變動導致失效，歡迎開 issue 附上匿名錯誤資訊（**切勿附上帳號、密碼或憑證**）
 
 ## License
 
-MIT（見 LICENSE；官方發布的執行元件不在授權範圍內）
+MIT（見 [LICENSE](LICENSE)）
