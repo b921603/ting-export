@@ -59,6 +59,7 @@ function validateTarget(rawQuery) {
   const host = parsed.hostname.toLowerCase();
   if (!ALLOWED_HOSTS.has(host)) return null;
   if (!parsed.pathname.startsWith('/api/')) return null;
+  if (/(^|\\/)\\.\\.(\\/|$)|%2e/i.test(parsed.pathname)) return null;
   return 'https://' + host + parsed.pathname + parsed.search;
 }
 

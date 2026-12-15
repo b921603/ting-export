@@ -316,6 +316,16 @@ try {
   await new Promise((r) => setTimeout(r, 250));
   if (els.applyDiff.disabled) fail('合法變更 Dry-Run 後 applyDiff 未啟用: ' + els.msg.textContent);
 
+  // Editing importJson after preview MUST disable applyDiff to prevent applying stale plan
+  if (!els.importJson._handlers.input) fail('importJson 未綁定 input 事件');
+  els.importJson._handlers.input();
+  if (!els.applyDiff.disabled) fail('編輯 importJson 後未停用 applyDiff');
+
+  // Re-preview before apply
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 250));
+  if (els.applyDiff.disabled) fail('重新預覽後 applyDiff 未啟用');
+
   const dlBefore = downloads.length;
   els.applyDiff._handlers.click();
   await new Promise((r) => setTimeout(r, 500));

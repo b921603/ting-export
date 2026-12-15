@@ -56,8 +56,17 @@ function createServer() {
     }
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
       req.socket.remoteAddress || '?';
+    let pathname = '/';
+    let rawSearch = '';
+    try {
+      const parsedReq = new URL(req.url || '/', 'http://127.0.0.1');
+      pathname = parsedReq.pathname;
+      rawSearch = parsedReq.search ? parsedReq.search.slice(1) : '';
+    } catch (_) {
+      return send(res, 400, 'text/plain', 'bad request', cors);
+    }
 
-    if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
+    if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
       try {
         return send(res, 200, 'text/html; charset=utf-8',
           fs.readFileSync(path.join(DOCS_DIR, 'index.html')));
@@ -66,9 +75,9 @@ function createServer() {
       }
     }
 
-    if (req.method === 'GET' && STATIC_ASSETS[req.url]) {
+    if (req.method === 'GET' && STATIC_ASSETS[pathname]) {
       try {
-        const asset = STATIC_ASSETS[req.url];
+        const asset = STATIC_ASSETS[pathname];
         return send(res, 200, asset.type, fs.readFileSync(path.join(DOCS_DIR, asset.file)), {
           'Cache-Control': 'public, max-age=86400',
         });
@@ -77,15 +86,15 @@ function createServer() {
       }
     }
 
-    if (req.method === 'GET' && req.url === '/health') {
+    if (req.method === 'GET' && pathname === '/health') {
       return send(res, 200, 'application/json', '{"ok":true,"mode":"selfhost"}', cors);
     }
 
-    if (req.url && req.url.startsWith('/relay?')) {
+    if (pathname === '/relay' && rawSearch) {
       if (!ALLOWED_METHODS.has(req.method)) {
         return send(res, 405, 'text/plain', 'method not allowed', cors);
       }
-      const target = validateRelayTarget(req.url.slice('/relay?'.length));
+      const target = validateRelayTarget(rawSearch);
       if (!target) {
         return send(res, 403, 'text/plain', 'forbidden', cors);
       }

@@ -29,6 +29,8 @@ const SSRF_ATTACKS = [
   'javascript:alert(1)',
   'https%3A%2F%2F%ZZ',
   `https://${HOST_A}/not-api/secret`,
+  `https://${HOST_A}/api/../secret`,
+  `https://${HOST_A}/api/%2e%2e/secret`,
   '//evil.example/api/v5/ting/subscribes',
   `https://${HOST_A}/api/v5/ting/subscribes\r\nX-Inject: 1`,
   '',
@@ -113,16 +115,43 @@ test('server.cjs serves docs/index.html + favicon.ico + SSRF-safe /relay', async
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
   try {
-    const idx = await httpReq(port, 'GET', '/');
+    const idx = await httpReq(port, 'GET', '/?v=1');
     assert.equal(idx.status, 200);
     assert.ok(idx.body.includes('site v7'));
 
-    const fav = await httpReq(port, 'GET', '/favicon.ico');
+    const fav = await httpReq(port, 'GET', '/favicon.ico?v=1');
     assert.equal(fav.status, 200);
 
     const ssrf = await httpReq(port, 'POST', `/relay?https://${HOST_A}@evil.example/api/v5/ting/subscribes`);
     assert.equal(ssrf.status, 403);
   } finally {
     await new Promise((r) => srv.close(r));
+  }
+});
+
+test('bin.cjs relay and ting-export.cjs relay actually start the local relay server', async () => {
+  const { spawn } = require('child_process');
+  for (const script of ['bin.cjs', 'ting-export.cjs']) {
+    const child = spawn(process.execPath, [path.join(__dirname, '..', script), 'relay'], {
+      env: Object.assign({}, process.env, { PORT: '0', HOST: '127.0.0.1' }),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    try {
+      const boundPort = await new Promise((resolve, reject) => {
+        let out = '';
+        const timer = setTimeout(() => reject(new Error(`${script} relay failed to start: ${out}`)), 5000);
+        child.stdout.on('data', (d) => {
+          out += d.toString();
+          const m = out.match(/http:\/\/127\.0\.0\.1:(\d+)/);
+          if (m) { clearTimeout(timer); resolve(Number(m[1])); }
+        });
+        child.on('exit', (code) => { clearTimeout(timer); reject(new Error(`${script} relay exited early (${code}): ${out}`)); });
+      });
+      const health = await httpReq(boundPort, 'GET', '/health');
+      assert.equal(health.status, 200);
+      assert.equal(JSON.parse(health.body).ok, true);
+    } finally {
+      child.kill();
+    }
   }
 });

@@ -122,7 +122,7 @@ async function runExport(opts) {
   }
 
   console.log(`[1/3] 登入 ${X.UNITS[lang].label}…`);
-  const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${lang}.json`);
+  const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${lang}-${X.accountKey(user)}.json`);
   const sess = await X.openSession(lang, user, pass, cacheFile, (m) => console.log('  ' + m));
   if (sess.error) { console.error('✗ ' + sess.error); process.exit(1); }
   console.log(`  登入 OK（${sess.fromCache ? '使用快取憑證' : (noCache ? '未快取憑證' : '新憑證已快取')}）`);
@@ -164,7 +164,12 @@ async function runReconcile(opts) {
   const apply = Boolean(opts['--apply']);
   const allowUnsubscribe = Boolean(opts['--allow-unsubscribe']);
   const noCache = Boolean(opts['--no-cache']);
-  const batchSize = Number(getOpt(opts, 'batch-size') || R.DEFAULT_BATCH_SIZE);
+  const batchSizeRaw = getOpt(opts, 'batch-size');
+  const batchSize = batchSizeRaw !== undefined ? Number(batchSizeRaw) : R.DEFAULT_BATCH_SIZE;
+  if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 35) {
+    console.error('✗ --batch-size 必須為 1 到 35 之間的整數');
+    process.exit(2);
+  }
 
   if (!inputFile) {
     console.error('用法：node ting-export.cjs reconcile -i <目標.v2.json> [-u <帳號> -p <密碼>] [-l en|es] [--apply]');
@@ -199,7 +204,7 @@ async function runReconcile(opts) {
   }
 
   console.log(`[1/4] 登入 ${X.UNITS[lang].label}…`);
-  const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${lang}.json`);
+  const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${lang}-${X.accountKey(user)}.json`);
   const sess = await X.openSession(lang, user, pass, cacheFile, (m) => console.log('  ' + m));
   if (sess.error) { console.error('✗ ' + sess.error); process.exit(1); }
   console.log(`  登入 OK（${sess.fromCache ? '使用快取憑證' : (noCache ? '未快取憑證' : '新憑證已快取')}）`);
@@ -259,7 +264,7 @@ async function main(argv) {
   if (cmd === 'export') return runExport(opts);
   if (cmd === 'reconcile' || cmd === 'import') return runReconcile(opts);
   if (cmd === 'relay' || cmd === 'channel') {
-    require('./relay-cli.cjs');
+    require('./relay-cli.cjs').startServer();
     return;
   }
   console.error('未知子命令：' + cmd);

@@ -3,6 +3,9 @@ vendor/
 *.node
 .ting-export/
 ting-订阅与分类树-*.md
+ting-tree-*.md
+ting-tree-*.v2.json
+ting-backup-*.v2.json
 token-*.json
 node_modules/
 .env

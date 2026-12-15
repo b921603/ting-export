@@ -10,7 +10,7 @@ const {
   pickForwardHeaders,
 } = require('./lib/relay-guard.cjs');
 
-const PORT = Number(process.env.PORT || 8788);
+const PORT = process.env.PORT !== undefined && process.env.PORT !== '' ? Number(process.env.PORT) : 8788;
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY = 2 * 1024 * 1024;
 
@@ -79,13 +79,20 @@ function createServer() {
   });
 }
 
-if (require.main === module) {
+function startServer(port = PORT, host = HOST) {
   const server = createServer();
-  server.listen(PORT, HOST, () => {
-    console.log('✓ 本地通道已啟動：http://' + HOST + ':' + PORT);
+  server.listen(port, host, () => {
+    const addr = server.address();
+    const boundPort = addr && typeof addr === 'object' ? addr.port : port;
+    console.log('✓ 本地通道已啟動：http://' + host + ':' + boundPort);
     console.log('  保持這個視窗開著，回到網頁即可自動偵測本機通道。');
     console.log('  停止：Ctrl+C');
   });
+  return server;
 }
 
-module.exports = { createServer };
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { createServer, startServer };

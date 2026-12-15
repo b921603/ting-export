@@ -137,4 +137,40 @@ test('normalizeDesiredDocument rejects invalid names, duplicate names, and missi
     ],
   });
   assert.equal(bad4.ok, false);
+
+  const bad5 = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    collections: [{ name: 'A', channels: [{ uuid: 'ch1', item_type: true }] }],
+  });
+  assert.equal(bad5.ok, false);
+
+  const bad6 = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'fr',
+    collections: [],
+  });
+  assert.equal(bad6.ok, false);
+});
+
+test('client helpers: accountKey isolation, toIntOrNull, assertWriteOk rejects non-JSON HTML', () => {
+  const X = require('../lib/client.cjs');
+  assert.equal(X.toIntOrNull(null), null);
+  assert.equal(X.toIntOrNull(''), null);
+  assert.equal(X.toIntOrNull(true), null);
+  assert.equal(X.toIntOrNull(0), 0);
+  assert.equal(X.toIntOrNull('5'), 5);
+
+  assert.equal(X.accountKey('Alice@Example.com'), X.accountKey(' alice@example.com '));
+  assert.notEqual(X.accountKey('alice@example.com'), X.accountKey('bob@example.com'));
+
+  assert.equal(X.assertWriteOk({ code: 200, text: '' }, 'op', true), null);
+  assert.throws(() => X.assertWriteOk({ code: 200, text: '<html>blocked</html>' }, 'op', true), /非有效 JSON/);
+  assert.throws(() => X.assertWriteOk({ code: 200, text: '{"code":500,"msg":"err"}' }, 'op', true), /code=500/);
+});
+
+test('bin.cjs actually invokes CLI (--help prints usage instead of silent exit)', () => {
+  const { execFileSync } = require('child_process');
+  const path = require('path');
+  const out = execFileSync(process.execPath, [path.join(__dirname, '..', 'bin.cjs'), '--help'], { encoding: 'utf8' });
+  assert.ok(out.includes('ting-export') && out.includes('reconcile'));
 });

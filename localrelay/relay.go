@@ -9,9 +9,12 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"strings"
 	"time"
 )
+
+var httpClient = &http.Client{Timeout: 60 * time.Second}
 
 func b64(s string) string {
 	b, err := base64.StdEncoding.DecodeString(s)
@@ -45,7 +48,7 @@ func validateTarget(rawQuery string) (string, bool) {
 	}
 	low := strings.ToLower(cand)
 	if strings.HasPrefix(low, "https%3a%2f%2f") || strings.HasPrefix(low, "%2f") {
-		decoded, err := url.QueryUnescape(cand)
+		decoded, err := url.PathUnescape(cand)
 		if err != nil {
 			return "", false
 		}
@@ -64,17 +67,25 @@ func validateTarget(rawQuery string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	if u.Scheme != "https" || u.User != nil || u.Port() != "" {
+	if u.Scheme != "https" || u.Opaque != "" || u.User != nil || u.Port() != "" {
 		return "", false
 	}
 	host := strings.ToLower(u.Hostname())
 	if host != defaultHost && host != altHost {
 		return "", false
 	}
-	if !strings.HasPrefix(u.Path, "/api/") {
+	if strings.ToLower(u.Host) != host {
 		return "", false
 	}
-	canonical := "https://" + host + u.Path
+	lowEsc := strings.ToLower(u.EscapedPath())
+	if strings.Contains(lowEsc, "%2e") || strings.Contains(u.Path, "..") {
+		return "", false
+	}
+	cleanPath := path.Clean(u.Path)
+	if !strings.HasPrefix(cleanPath, "/api/") {
+		return "", false
+	}
+	canonical := "https://" + host + u.EscapedPath()
 	if u.RawQuery != "" {
 		canonical += "?" + u.RawQuery
 	}
@@ -166,8 +177,7 @@ func main() {
 			req.Header.Set(hdrUa, v)
 		}
 
-		client := &http.Client{Timeout: 60 * time.Second}
-		resp, err := client.Do(req)
+		resp, err := httpClient.Do(req)
 		if err != nil {
 			http.Error(w, "relay error", http.StatusBadGateway)
 			return
