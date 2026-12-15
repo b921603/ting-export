@@ -741,8 +741,32 @@ function initAiTemplate() {
 
 async function copyTextSafe(text) {
   if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    await navigator.clipboard.writeText(text);
-    return true;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      // Fall through to execCommand fallback on file://, LAN http://, or restricted clipboard contexts
+    }
+  }
+  if (typeof document !== 'undefined' && typeof document.execCommand === 'function' && document.body) {
+    let ta = null;
+    try {
+      ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      if (typeof ta.select === 'function') ta.select();
+      if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(0, text.length);
+      const ok = Boolean(document.execCommand('copy'));
+      return ok;
+    } catch (_) {
+      return false;
+    } finally {
+      if (ta && typeof ta.remove === 'function') ta.remove();
+    }
   }
   return false;
 }
@@ -839,7 +863,7 @@ async function runPreviewDiff() {
       ['目標 ' + targetCols + ' 夾', ''],
       ['跨夾頻道 ' + targetMulti, targetMulti > 0 ? 'g' : ''],
     ];
-    if (hydrated.stats.strippedProse || hydrated.stats.hydratedChannels > 0) {
+    if (hydrated.stats.strippedProse || hydrated.stats.repairedJson || hydrated.stats.hydratedChannels > 0 || hydrated.stats.defaultedInbox || hydrated.stats.deduplicatedInCol > 0) {
       importChips.push(['AI 容錯補全 ✓', 'g']);
     }
     if (plan.ok) {

@@ -208,3 +208,97 @@ test('hydrateDesiredDocument does NOT silently override a wrong explicit item_ty
   assert.equal(plan.ok, false);
   assert.ok(plan.errors.some((e) => e.includes('item_type')));
 });
+
+test('buildOrganizerPrompt substitutes {{LANG}} dynamically for es accounts (no hardcoded en)', () => {
+  const liveEs = P.buildDocument({
+    lang: 'es',
+    collections: [
+      { id: 'd0', name: '默认收藏夹', is_default: true, collection_type: 0, channels: [] },
+      { id: 'c1', name: 'Noticias', channels: [{ uuid: 'es-1', item_type: 7, title: 'Radio ES' }] },
+    ],
+    flatSubscribes: [{ uuid: 'es-1', item_type: 7, title: 'Radio ES' }],
+  });
+  const res = AI.buildOrganizerPrompt(liveEs);
+  assert.equal(res.prompt.includes('{{LANG}}'), false);
+  assert.ok(res.prompt.includes('"lang": "es"'));
+  assert.equal(res.prompt.includes('"lang": "en"'), false);
+});
+
+test('extractJsonText handles LLM JSONC comments, trailing commas, single-line fences, and inner triple-backticks', () => {
+  // 1. // comments, /* */ comments, trailing commas, while preserving URLs inside strings
+  const llmJsonc = [
+    '好的！整理結果如下：',
+    '```json',
+    '{',
+    '  "schema": "ting-tree/v2", // protocol v2',
+    '  "lang": "en",',
+    '  "collections": [',
+    '    {',
+    '      "name": "1-1 AI & Tech", /* primary */',
+    '      "description": "See https://example.com/a//b for notes",',
+    '      "channels": [',
+    '        "u-lex", // 跨夾',
+    '        "u-hub",',
+    '      ],',
+    '    },',
+    '  ],',
+    '}',
+    '```',
+  ].join('\n');
+  const ex1 = AI.extractJsonText(llmJsonc);
+  assert.equal(ex1.ok, true, ex1.error || '');
+  assert.equal(ex1.repairedJson, true);
+  assert.equal(ex1.data.collections[0].description, 'See https://example.com/a//b for notes');
+  assert.deepEqual(ex1.data.collections[0].channels, ['u-lex', 'u-hub']);
+
+  // 2. Single-line fence after an earlier small multiline fence must NOT be hijacked
+  const singleAfterSmall = '說明：\n```json\n{"note":"tiny"}\n```\n結果：\n```json {"schema":"ting-tree/v2","collections":[{"name":"All","channels":["u-lex"]}]} ```';
+  const ex2 = AI.extractJsonText(singleAfterSmall);
+  assert.equal(ex2.ok, true);
+  assert.equal(Array.isArray(ex2.data.collections), true);
+  assert.equal(ex2.data.collections[0].name, 'All');
+
+  // 3. Triple-backticks inside JSON string after earlier small fence must NOT be hijacked
+  const innerTicks = '範例：\n```json\n{"note":"tiny"}\n```\n完整：\n```json\n{"schema":"ting-tree/v2","collections":[{"name":"Code ``` Tips","channels":["u-lex"]}]}\n```';
+  const ex3 = AI.extractJsonText(innerTicks);
+  assert.equal(ex3.ok, true);
+  assert.equal(Array.isArray(ex3.data.collections), true);
+  assert.equal(ex3.data.collections[0].name, 'Code ``` Tips');
+});
+
+test('hydrateDesiredDocument normalizes lang casing, trims whitespace rename_from, maps Traditional Chinese inbox, and deduplicates same-folder repeats without hiding type conflicts', () => {
+  const noisy = JSON.stringify({
+    schema: 'ting-tree/v2',
+    lang: ' EN ',
+    collections: [
+      { name: '預設收藏夾', channels: [] },
+      { name: 'Old Tech', rename_from: '   ', channels: ['u-lex', 'u-lex', 'u-hub', 'u-inbox'] },
+      { name: 'Cross Domain', rename_from: 'Cross Domain', channels: ['u-lex'] },
+    ],
+  });
+  const hyd = AI.hydrateDesiredDocument(noisy, LIVE_DOC);
+  assert.equal(hyd.ok, true, hyd.errors.join('; '));
+  assert.equal(hyd.doc.lang, 'en');
+  assert.equal(hyd.doc.collections.length, 3);
+  assert.equal(hyd.doc.collections[0].is_default, true);
+  assert.equal(hyd.doc.collections[0].name, '默认收藏夹');
+  assert.equal(hyd.doc.collections[1].rename_from, undefined);
+  assert.equal(hyd.doc.collections[2].rename_from, undefined);
+  assert.equal(hyd.stats.deduplicatedInCol, 1);
+  assert.deepEqual(hyd.doc.collections[1].channels.map((c) => c.uuid), ['u-lex', 'u-hub', 'u-inbox']);
+  // Cross-collection multi-collection is preserved!
+  const plan = R.planReconcile(LIVE_DOC, hyd.doc);
+  assert.equal(plan.ok, true);
+  assert.equal(plan.multi_collection_count, 1);
+
+  // Conflicting explicit item_type for same UUID inside same folder must STILL fail validation!
+  const conflict = JSON.stringify({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      { name: 'All', channels: [{ uuid: 'u-inbox', item_type: 1 }, { uuid: 'u-inbox', item_type: 7 }, 'u-lex', 'u-hub'] },
+    ],
+  });
+  const hydConflict = AI.hydrateDesiredDocument(conflict, LIVE_DOC);
+  assert.equal(hydConflict.ok, false);
+});

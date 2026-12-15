@@ -194,6 +194,8 @@ async function fetchStub(url, opts) {
 
 const sessionStore = {};
 let clipboardText = '';
+let execCopiedText = '';
+let lastCreatedTextarea = null;
 const sandbox = {
   String, Object, Array, Error, Boolean, Number, RegExp, JSON, Promise, Symbol, Map, Set, URL,
   Blob: class Blob { constructor(parts, opts) { this.text = parts.join(''); this.type = opts && opts.type; } },
@@ -219,7 +221,19 @@ const sandbox = {
       if (tag === 'a') {
         node.click = () => downloads.push({ name: node.download, href: node.href });
       }
+      if (tag === 'textarea') {
+        node.select = () => {};
+        node.setSelectionRange = () => {};
+        lastCreatedTextarea = node;
+      }
       return node;
+    },
+    execCommand: (cmd) => {
+      if (cmd === 'copy' && lastCreatedTextarea) {
+        execCopiedText = lastCreatedTextarea.value;
+        return true;
+      }
+      return false;
     },
     body: { appendChild() {} },
   },
@@ -304,7 +318,15 @@ try {
   if (sessionStore.ting_ai_prompt_tpl !== undefined || !els.aiTemplate.value.includes('一頻多夾')) {
     fail('還原預設模板未生效');
   }
-  console.log('✓ AI 提示詞產生器 + 自訂模板 + sessionStorage + 還原預設 測試通過');
+  // Test execCommand('copy') fallback when navigator.clipboard is unavailable (e.g. file:// or LAN http://)
+  const savedClip = sandbox.navigator.clipboard;
+  sandbox.navigator.clipboard = undefined;
+  await els.copyAiPrompt._handlers.click();
+  sandbox.navigator.clipboard = savedClip;
+  if (!execCopiedText.includes('一頻多夾') || !execCopiedText.includes('"ch-1"')) {
+    fail('navigator.clipboard 不可用時未觸發 execCommand fallback');
+  }
+  console.log('✓ AI 提示詞產生器 + 自訂模板 + sessionStorage + 還原預設 + execCommand 備援 測試通過');
 
   // 1.8 Test Tolerant JSON Hydrator: Markdown fence + AI prose + string UUIDs + unknown UUID rejection
   const aiBadUnknown = '這是結果：\n```json\n{"collections":[{"name":"全部","channels":["ch-0","ch-1","ch-2","ch-3","phantom-999"]}]}\n```';

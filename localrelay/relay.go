@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -17,7 +18,12 @@ import (
 
 const relayVersion = "2.1.0"
 
-var httpClient = &http.Client{Timeout: 60 * time.Second}
+var httpClient = &http.Client{
+	Timeout: 60 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
 
 func b64(s string) string {
 	b, err := base64.StdEncoding.DecodeString(s)
@@ -223,10 +229,16 @@ func main() {
 	})
 
 	addr := "127.0.0.1:" + port
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		fmt.Fprint(os.Stderr, formatStartupError(addr, port, err))
+		pauseBeforeExit(runtime.GOOS, os.Stdin, os.Stderr)
+		os.Exit(1)
+	}
 	fmt.Println("✓ 本地通道 v" + relayVersion + " 已啟動：http://" + addr)
 	fmt.Println("  保持這個視窗開著，回到網頁即可自動偵測本機通道。")
 	fmt.Println("  停止：關閉本視窗（或 Ctrl+C）")
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	if err := http.Serve(ln, mux); err != nil {
 		fmt.Fprint(os.Stderr, formatStartupError(addr, port, err))
 		pauseBeforeExit(runtime.GOOS, os.Stdin, os.Stderr)
 		os.Exit(1)

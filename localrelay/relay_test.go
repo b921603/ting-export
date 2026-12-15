@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -61,5 +62,14 @@ func TestFormatStartupErrorAndPause(t *testing.T) {
 	pauseBeforeExit("linux", strings.NewReader(""), &out)
 	if out.Len() != 0 {
 		t.Fatalf("expected no pause on linux, got %q", out.String())
+	}
+}
+
+func TestHttpClientDisablesRedirects(t *testing.T) {
+	if httpClient.CheckRedirect == nil {
+		t.Fatal("expected httpClient.CheckRedirect to be configured")
+	}
+	if err := httpClient.CheckRedirect(nil, nil); !errors.Is(err, http.ErrUseLastResponse) {
+		t.Fatalf("expected http.ErrUseLastResponse, got %v", err)
 	}
 }
