@@ -348,6 +348,7 @@ return { g, head, pwd, selfOk };
   }
 
   function parseItemType(raw) {
+    if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') return null;
     const n = Number(raw);
     if (n === 1 || n === 7) return n;
     return null;
@@ -444,6 +445,9 @@ return { g, head, pwd, selfOk };
     }
     if (rawDoc.schema && rawDoc.schema !== SCHEMA_V2) {
       errors.push(`不支援的 schema 版本：${rawDoc.schema}（需要 ${SCHEMA_V2}）`);
+    }
+    if (rawDoc.lang != null && rawDoc.lang !== '' && rawDoc.lang !== 'en' && rawDoc.lang !== 'es') {
+      errors.push(`不支援的語言版本：${rawDoc.lang}（僅支援 en 或 es）`);
     }
     if (!Array.isArray(rawDoc.collections)) {
       errors.push('缺少 collections 陣列');
@@ -1304,8 +1308,8 @@ async function resolveChannels() {
   if (isHttp && !isGhPages && await _probeHealth(loc.origin + '/health', 600)) {
     list.push({ name: 'SAME', wrap: (u) => loc.origin + '/relay?' + u });
   }
-  // 2. Local loopback relay (127.0.0.1:8788)
-  if (isHttp && await _probeHealth(LOCAL_BASE + '/health', 600)) {
+  // 2. Local loopback relay (127.0.0.1:8788 — also works when opened via file://)
+  if (await _probeHealth(LOCAL_BASE + '/health', 600)) {
     list.push({ name: 'LOCAL', wrap: (u) => LOCAL_BASE + '/relay?' + u });
   }
   // 3. Dedicated station worker relay
@@ -1455,8 +1459,22 @@ function setTab(which) {
   clearMsg();
 }
 
+function toIntOrNull(v) {
+  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function credFingerprint(lang, account, password) {
+  const s = lang + '\0' + account + '\0' + password;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16);
+}
+
 async function ensureSession(lang, account, password) {
-  if (ACTIVE_SESS && ACTIVE_SESS.lang === lang && ACTIVE_SESS.account === account && ACTIVE_SESS.password === password) {
+  const fp = credFingerprint(lang, account, password);
+  if (ACTIVE_SESS && ACTIVE_SESS.lang === lang && ACTIVE_SESS.account === account && ACTIVE_SESS.fp === fp) {
     return ACTIVE_SESS;
   }
   stage('登入中');
@@ -1491,7 +1509,7 @@ async function ensureSession(lang, account, password) {
     if (cr.code === 200) ck = jp(cr.text);
   } catch (_) {}
   stage('帳號狀態就緒', true);
-  ACTIVE_SESS = { lang, account, password, cred, isVip, nickname, ck };
+  ACTIVE_SESS = { lang, account, fp, cred, isVip, nickname, ck };
   return ACTIVE_SESS;
 }
 
@@ -1505,7 +1523,8 @@ async function fetchDetailWeb(sess, cid) {
         if (j && typeof j === 'object') {
           const rawCh = j.channels || j.items || j.list || (Array.isArray(j) ? j : []);
           const channels = Array.isArray(rawCh) ? rawCh.map(TingProtocol.sanitizeChannel).filter(Boolean) : [];
-          const childCount = Number.isFinite(Number(j.child_count)) ? Number(j.child_count) : channels.length;
+          const parsedCount = toIntOrNull(j.child_count);
+          const childCount = parsedCount !== null ? parsedCount : channels.length;
           return {
             id: String(j.uuid || j.id || cid),
             name: TingProtocol.normalizeTitle(j.title || j.name || ''),
@@ -1545,12 +1564,12 @@ async function exportLiveDoc(sess, progressBase, progressSpan) {
     const isDefault = Number(c.collection_type) === 0;
     const name = TingProtocol.normalizeTitle(c.title || c.name || '');
     const description = TingProtocol.normalizeExcerpt(c.excerpt || c.description || '');
-    const listChildCount = Number.isFinite(Number(c.child_count)) ? Number(c.child_count) : null;
+    const listChildCount = toIntOrNull(c.child_count);
 
     let channels = [];
-    if (isDefault && Array.isArray(c.channels)) {
+    if (isDefault && Array.isArray(c.channels) && (listChildCount === null || listChildCount === c.channels.length)) {
       channels = c.channels.map(TingProtocol.sanitizeChannel).filter(Boolean);
-      const detCount = listChildCount != null ? listChildCount : channels.length;
+      const detCount = listChildCount !== null ? listChildCount : channels.length;
       if (detCount !== channels.length) {
         detailMismatches.push({ id: cid, name, detail_child_count: detCount, fetched_count: channels.length });
       }
@@ -1574,7 +1593,7 @@ async function exportLiveDoc(sess, progressBase, progressSpan) {
       id: cid,
       name,
       is_default: isDefault,
-      collection_type: isDefault ? 0 : (Number.isFinite(Number(c.collection_type)) ? Number(c.collection_type) : 1),
+      collection_type: isDefault ? 0 : (toIntOrNull(c.collection_type) !== null ? toIntOrNull(c.collection_type) : 1),
       description,
       channels,
     });
@@ -1613,7 +1632,8 @@ function createWebAdapter(sess) {
       throw new Error(label + ' 回應為空');
     }
     const j = jp(txt);
-    if (j && typeof j.code === 'number' && j.code !== 200) {
+    if (j === null) throw new Error(label + ' 回應非有效 JSON');
+    if (typeof j.code === 'number' && j.code !== 200) {
       throw new Error(label + ' 被拒（code=' + j.code + ' ' + (j.msg || '') + '）');
     }
     return j;
@@ -1674,6 +1694,7 @@ async function runExport() {
   const password = $('password').value;
   const lang = $('lang').value;
   if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
+  _cachedChannels = null;
   $('go').disabled = true;
   $('result').style.display = 'none';
   $('detailbox').style.display = 'none';
@@ -1736,7 +1757,9 @@ async function runPreviewDiff() {
     return;
   }
 
+  _cachedChannels = null;
   $('previewDiff').disabled = true;
+  _cachedChannels = null;
   $('applyDiff').disabled = true;
   $('importResult').style.display = 'none';
   $('unsubGate').style.display = 'none';
@@ -1794,7 +1817,9 @@ async function runApplyDiff() {
     return;
   }
 
+  _cachedChannels = null;
   $('applyDiff').disabled = true;
+  _cachedChannels = null;
   $('previewDiff').disabled = true;
   clearMsg();
   prog(8);
@@ -1839,11 +1864,26 @@ $('password').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && $('paneExport').className.includes('active')) runExport();
 });
 $('dlmd').addEventListener('click', () => {
-  if (LAST_MD) saveFile('ting-tree-' + $('lang').value + '-' + new Date().toISOString().slice(0, 10) + '.md', LAST_MD, 'text/markdown;charset=utf-8');
+  if (LAST_MD) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || $('lang').value) + '-' + new Date().toISOString().slice(0, 10) + '.md', LAST_MD, 'text/markdown;charset=utf-8');
 });
 $('dljson').addEventListener('click', () => {
-  if (LAST_JS) saveFile('ting-tree-' + $('lang').value + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', LAST_JS, 'application/json');
+  if (LAST_JS) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || $('lang').value) + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', LAST_JS, 'application/json');
 });
+function invalidatePreview() {
+  LAST_PLAN = null;
+  LAST_DESIRED = null;
+  $('applyDiff').disabled = true;
+}
+function invalidateSession() {
+  ACTIVE_SESS = null;
+  LIVE_BACKUP_DOC = null;
+  $('dlBackup').disabled = true;
+  invalidatePreview();
+}
+$('importJson').addEventListener('input', invalidatePreview);
+$('lang').addEventListener('change', invalidateSession);
+$('account').addEventListener('input', invalidateSession);
+$('password').addEventListener('input', invalidateSession);
 $('toImport').addEventListener('click', () => {
   if (LAST_JS) {
     $('importJson').value = LAST_JS;
@@ -1857,12 +1897,14 @@ $('importFile').addEventListener('change', (e) => {
   const reader = new FileReader();
   reader.onload = () => {
     $('importJson').value = String(reader.result || '');
-    $('applyDiff').disabled = true;
+    _cachedChannels = null;
+  $('applyDiff').disabled = true;
     clearMsg();
   };
   reader.readAsText(f, 'utf-8');
 });
 $('allowUnsub').addEventListener('change', () => {
+  _cachedChannels = null;
   $('applyDiff').disabled = true;
 });
 $('previewDiff').addEventListener('click', runPreviewDiff);
