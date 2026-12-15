@@ -745,7 +745,7 @@ return { g, head, pwd, selfOk };
     '```json',
     '{',
     '  "schema": "ting-tree/v2",',
-    '  "lang": "en",',
+    '  "lang": "{{LANG}}",',
     '  "collections": [',
     '    { "name": "默认收藏夹", "is_default": true, "channels": [] },',
     '    { "name": "1-1 範例分類", "rename_from": "選填舊名稱", "description": "選填簡介", "channels": ["uuid-1", "uuid-2"] }',
@@ -848,12 +848,13 @@ return { g, head, pwd, selfOk };
       ? customTemplate
       : DEFAULT_PROMPT_TEMPLATE;
 
-    const hasPlaceholder = tplRaw.includes('{{CHANNELS}}');
+    const tplLang = tplRaw.replace(/\{\{LANG\}\}/g, () => compact.lang);
+    const hasPlaceholder = tplLang.includes('{{CHANNELS}}');
     let prompt;
     if (hasPlaceholder) {
-      prompt = tplRaw.replace(/\{\{CHANNELS\}\}/g, () => compactText);
+      prompt = tplLang.replace(/\{\{CHANNELS\}\}/g, () => compactText);
     } else {
-      prompt = tplRaw.trimEnd() + '\n\n### 訂閱頻道精簡清單（Compact JSON）\n' + compactText;
+      prompt = tplLang.trimEnd() + '\n\n### 訂閱頻道精簡清單（Compact JSON）\n' + compactText;
     }
     return {
       prompt,
@@ -865,15 +866,94 @@ return { g, head, pwd, selfOk };
     };
   }
 
+  /* Strip JS-style // and /* *\/ comments + trailing commas outside JSON strings (handles LLM JSONC output safely). */
+  function stripJsonCommentsAndTrailingCommas(src) {
+    let noComments = '';
+    let inStr = false;
+    let esc = false;
+    const n = src.length;
+    for (let i = 0; i < n; i++) {
+      const ch = src[i];
+      if (inStr) {
+        noComments += ch;
+        if (esc) { esc = false; continue; }
+        if (ch === '\\') { esc = true; continue; }
+        if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') {
+        inStr = true;
+        noComments += ch;
+        continue;
+      }
+      if (ch === '/' && i + 1 < n && src[i + 1] === '/') {
+        i += 2;
+        while (i < n && src[i] !== '\n' && src[i] !== '\r') i++;
+        if (i < n) noComments += src[i];
+        continue;
+      }
+      if (ch === '/' && i + 1 < n && src[i + 1] === '*') {
+        i += 2;
+        while (i + 1 < n && !(src[i] === '*' && src[i + 1] === '/')) i++;
+        i++; // skip '/'
+        continue;
+      }
+      noComments += ch;
+    }
+
+    // Remove trailing commas immediately before '}' or ']' outside strings
+    let out = '';
+    inStr = false;
+    esc = false;
+    const m = noComments.length;
+    for (let i = 0; i < m; i++) {
+      const ch = noComments[i];
+      if (inStr) {
+        out += ch;
+        if (esc) { esc = false; continue; }
+        if (ch === '\\') { esc = true; continue; }
+        if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') {
+        inStr = true;
+        out += ch;
+        continue;
+      }
+      if (ch === ',') {
+        let k = i + 1;
+        while (k < m && /\s/.test(noComments[k])) k++;
+        if (k < m && (noComments[k] === '}' || noComments[k] === ']')) {
+          continue; // skip trailing comma
+        }
+      }
+      out += ch;
+    }
+    return out;
+  }
+
   function tryParseJsonObject(candidate) {
     if (typeof candidate !== 'string') return null;
     const trimmed = candidate.trim();
     if (!trimmed) return null;
     try {
       const parsed = JSON.parse(trimmed);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return { data: parsed, repaired: false };
+      }
     } catch (_) {
-      return null;
+      // Retry with JSONC comment / trailing-comma cleanup
+      try {
+        const cleaned = stripJsonCommentsAndTrailingCommas(trimmed);
+        if (cleaned !== trimmed) {
+          const parsed = JSON.parse(cleaned);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return { data: parsed, repaired: true };
+          }
+        }
+      } catch (_2) {
+        return null;
+      }
     }
     return null;
   }
@@ -897,6 +977,17 @@ return { g, head, pwd, selfOk };
           continue;
         }
         if (ch === '"') { inStr = true; continue; }
+        if (ch === '/' && j + 1 < n && text[j + 1] === '/') {
+          j += 2;
+          while (j < n && text[j] !== '\n' && text[j] !== '\r') j++;
+          continue;
+        }
+        if (ch === '/' && j + 1 < n && text[j + 1] === '*') {
+          j += 2;
+          while (j + 1 < n && !(text[j] === '*' && text[j + 1] === '/')) j++;
+          j++;
+          continue;
+        }
         if (ch === '{') depth++;
         else if (ch === '}') {
           depth--;
@@ -906,7 +997,7 @@ return { g, head, pwd, selfOk };
       if (end > i) {
         const slice = text.slice(i, end + 1);
         const parsed = tryParseJsonObject(slice);
-        if (parsed) results.push({ text: slice, data: parsed });
+        if (parsed) results.push({ text: slice, data: parsed.data, repaired: parsed.repaired });
         i = end + 1;
       } else {
         i++;
@@ -929,54 +1020,54 @@ return { g, head, pwd, selfOk };
 
   function extractJsonText(rawInput) {
     if (rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput)) {
-      return { ok: true, text: JSON.stringify(rawInput), data: rawInput, strippedProse: false, error: null };
+      return { ok: true, text: JSON.stringify(rawInput), data: rawInput, strippedProse: false, repairedJson: false, error: null };
     }
     if (typeof rawInput !== 'string') {
-      return { ok: false, text: '', data: null, strippedProse: false, error: '輸入必須是 JSON 文字或物件' };
+      return { ok: false, text: '', data: null, strippedProse: false, repairedJson: false, error: '輸入必須是 JSON 文字或物件' };
     }
     const clean = rawInput.replace(/^\uFEFF/, '').trim();
     if (!clean) {
-      return { ok: false, text: '', data: null, strippedProse: false, error: '目標 JSON 內容不可為空' };
+      return { ok: false, text: '', data: null, strippedProse: false, repairedJson: false, error: '目標 JSON 內容不可為空' };
     }
 
-    // 1. Direct JSON parse (fast path)
+    // 1. Direct JSON (or JSONC) parse fast path
     const direct = tryParseJsonObject(clean);
     if (direct) {
-      return { ok: true, text: clean, data: direct, strippedProse: false, error: null };
+      return { ok: true, text: clean, data: direct.data, strippedProse: false, repairedJson: direct.repaired, error: null };
     }
 
-    // 2. Markdown code fences (```json ... ``` or ``` ... ```)
-    const fenceRe = /```(?:json|jsonc|javascript|js)?\s*\r?\n([\s\S]*?)```/gi;
-    const fencedCandidates = [];
+    // 2. Collect candidates from Markdown code fences (``` or ~~~, single-line or multiline)
+    //    AND balanced top-level object scan so small example fences or triple-backticks inside JSON strings
+    //    cannot hijack the real `collections` payload.
+    const candidates = [];
+    const fenceRe = /(?:```|~~~)(?:jsonc?|javascript|js)?[ \t]*(?:\r?\n)?([\s\S]*?)(?:```|~~~)/gi;
     let m;
     while ((m = fenceRe.exec(clean)) !== null) {
       const inner = (m[1] || '').trim();
       const parsed = tryParseJsonObject(inner);
       if (parsed) {
-        fencedCandidates.push({ text: inner, data: parsed });
+        candidates.push({ text: inner, data: parsed.data, repaired: parsed.repaired });
       } else {
-        // Handle prose accidentally placed inside code fence
         for (const scanned of scanBalancedObjects(inner)) {
-          fencedCandidates.push(scanned);
+          candidates.push(scanned);
         }
       }
     }
-    const bestFence = pickBestJsonCandidate(fencedCandidates);
-    if (bestFence) {
-      return { ok: true, text: bestFence.text, data: bestFence.data, strippedProse: true, error: null };
+
+    // 3. Also scan full text for balanced objects (handles unfenced JSON, single-line fences, or ``` inside strings)
+    for (const scanned of scanBalancedObjects(clean)) {
+      candidates.push(scanned);
     }
 
-    // 3. Unfenced prose surrounding a top-level JSON object
-    const scanned = scanBalancedObjects(clean);
-    const bestScanned = pickBestJsonCandidate(scanned);
-    if (bestScanned) {
-      return { ok: true, text: bestScanned.text, data: bestScanned.data, strippedProse: true, error: null };
+    const best = pickBestJsonCandidate(candidates);
+    if (best) {
+      return { ok: true, text: best.text, data: best.data, strippedProse: true, repairedJson: Boolean(best.repaired), error: null };
     }
 
     // Return native JSON parse error detail for clear user feedback
     let parseErr = '找不到合法的 JSON 物件';
     try { JSON.parse(clean); } catch (e) { parseErr = e.message; }
-    return { ok: false, text: '', data: null, strippedProse: false, error: parseErr };
+    return { ok: false, text: '', data: null, strippedProse: false, repairedJson: false, error: parseErr };
   }
 
   function indexLiveChannels(liveDoc) {
@@ -1011,9 +1102,11 @@ return { g, head, pwd, selfOk };
     return { byUuid, liveDefault };
   }
 
+  const DEFAULT_INBOX_ALIASES = new Set(['默认收藏夹', '預設收藏夾']);
+
   /* Tolerant parser + live-metadata hydrator (accepts Markdown fences, AI prose,
-   * string UUID arrays, or minimal { uuid } channel objects, while strictly refusing
-   * unknown unsubscribed UUIDs that lack an explicit valid item_type 1|7). */
+   * JSONC comments/trailing commas, string UUID arrays, or minimal { uuid } channel objects,
+   * while strictly refusing unknown unsubscribed UUIDs that lack an explicit valid item_type 1|7). */
   function hydrateDesiredDocument(rawInput, liveDoc, options) {
     const opts = Object.assign({}, options || {});
     const extracted = extractJsonText(rawInput);
@@ -1023,7 +1116,7 @@ return { g, head, pwd, selfOk };
         doc: null,
         errors: ['目標 JSON 解析失敗：' + extracted.error],
         warnings: [],
-        stats: { strippedProse: false, hydratedChannels: 0, defaultedInbox: false },
+        stats: { strippedProse: false, repairedJson: false, hydratedChannels: 0, defaultedInbox: false, deduplicatedInCol: 0 },
       };
     }
 
@@ -1034,7 +1127,7 @@ return { g, head, pwd, selfOk };
         doc: null,
         errors: ['缺少 collections 陣列'],
         warnings: [],
-        stats: { strippedProse: extracted.strippedProse, hydratedChannels: 0, defaultedInbox: false },
+        stats: { strippedProse: extracted.strippedProse, repairedJson: Boolean(extracted.repairedJson), hydratedChannels: 0, defaultedInbox: false, deduplicatedInCol: 0 },
       };
     }
 
@@ -1042,9 +1135,13 @@ return { g, head, pwd, selfOk };
     const warnings = [];
     const errors = [];
     let hydratedChannels = 0;
+    let deduplicatedInCol = 0;
 
     if (extracted.strippedProse) {
       warnings.push('已自動剝離 JSON 外圍的 Markdown 程式碼區塊或說明文字');
+    }
+    if (extracted.repairedJson) {
+      warnings.push('已自動清理 JSON 內的註解（// 或 /* */）或尾隨逗號');
     }
 
     const hasExplicitDefault = rawObj.collections.some(
@@ -1062,8 +1159,10 @@ return { g, head, pwd, selfOk };
       }
       const name = P.normalizeTitle(c.name != null ? c.name : c.title);
       let isDefault = Boolean(c.is_default || Number(c.collection_type) === 0);
-      if (!isDefault && !hasExplicitDefault && liveDefault && name && name === liveDefault.name) {
-        isDefault = true;
+      if (!isDefault && !hasExplicitDefault && !defaultMatched && liveDefault && name) {
+        if (name === liveDefault.name || (DEFAULT_INBOX_ALIASES.has(liveDefault.name) && DEFAULT_INBOX_ALIASES.has(name))) {
+          isDefault = true;
+        }
       }
       if (isDefault) defaultMatched = true;
 
@@ -1073,6 +1172,7 @@ return { g, head, pwd, selfOk };
       }
 
       const hydratedChs = [];
+      const seenInCol = new Map(); // uuid -> finalType (dedup identical repeats, preserve conflicts)
       for (let j = 0; j < c.channels.length; j++) {
         const item = c.channels[j];
         let uuid = '';
@@ -1080,17 +1180,17 @@ return { g, head, pwd, selfOk };
         let title = '';
         let excerpt = '';
         let tags = undefined;
-        let wasMinimal = false;
+        let missingType = false;
 
         if (typeof item === 'string') {
           uuid = item.trim();
-          wasMinimal = true;
+          missingType = true;
         } else if (item && typeof item === 'object' && !Array.isArray(item)) {
           uuid = String(item.uuid || item.id || '').trim();
           if (item.item_type !== undefined && item.item_type !== null && item.item_type !== '') {
             explicitType = item.item_type;
           } else {
-            wasMinimal = true;
+            missingType = true;
           }
           title = P.normalizeTitle(item.title || item.name || '');
           excerpt = P.normalizeExcerpt(item.excerpt || item.desc || item.description || '');
@@ -1107,23 +1207,34 @@ return { g, head, pwd, selfOk };
 
         const liveMeta = byUuid.get(uuid) || null;
         let finalType = explicitType;
+        let didHydrate = false;
         if (finalType === undefined) {
           if (liveMeta && liveMeta.item_type !== null) {
             finalType = liveMeta.item_type;
-            hydratedChannels++;
+            didHydrate = true;
           } else {
             errors.push(
               `collections[${i}].channels[${j}]（${uuid}）不在目前線上訂閱中且缺少合法 item_type（必須明確指定 1 或 7，禁止推測以防寫入幽靈列）`
             );
             continue;
           }
-        } else if (wasMinimal && liveMeta) {
-          hydratedChannels++;
         }
 
         const finalTitle = title || (liveMeta && liveMeta.title) || '';
         const finalExcerpt = excerpt || (liveMeta && liveMeta.excerpt) || '';
         const finalTags = (tags && tags.length) ? tags : ((liveMeta && liveMeta.tags) || []);
+        if (!didHydrate && (missingType || !title) && liveMeta) didHydrate = true;
+
+        // Deduplicate accidental exact repeat UUID inside the SAME collection (while keeping item_type conflicts visible!)
+        const parsedFinalType = P.parseItemType(finalType);
+        if (seenInCol.has(uuid) && parsedFinalType !== null && seenInCol.get(uuid) === parsedFinalType) {
+          deduplicatedInCol++;
+          continue;
+        }
+        if (parsedFinalType !== null && !seenInCol.has(uuid)) {
+          seenInCol.set(uuid, parsedFinalType);
+        }
+        if (didHydrate) hydratedChannels++;
 
         const chObj = { uuid, item_type: finalType, title: finalTitle };
         if (finalExcerpt) chObj.excerpt = finalExcerpt;
@@ -1131,18 +1242,29 @@ return { g, head, pwd, selfOk };
         hydratedChs.push(chObj);
       }
 
+      const finalName = isDefault && liveDefault && DEFAULT_INBOX_ALIASES.has(name) ? liveDefault.name : name;
       const colOut = {
         id: String(c.id || c.uuid || (isDefault && liveDefault ? liveDefault.id : '')).trim(),
-        name,
+        name: finalName,
         is_default: isDefault,
         collection_type: isDefault ? 0 : 1,
         description: P.normalizeExcerpt(c.description != null ? c.description : (c.desc != null ? c.desc : (c.excerpt || ''))),
         channels: hydratedChs,
       };
-      if (c.rename_from != null && c.rename_from !== '') {
-        colOut.rename_from = c.rename_from;
+      if (c.rename_from != null && !isDefault) {
+        const cleanRenameFrom = P.normalizeTitle(c.rename_from);
+        if (cleanRenameFrom && cleanRenameFrom !== finalName) {
+          colOut.rename_from = cleanRenameFrom;
+        }
+      } else if (c.rename_from != null && isDefault) {
+        const cleanRenameFrom = P.normalizeTitle(c.rename_from);
+        if (cleanRenameFrom) colOut.rename_from = cleanRenameFrom;
       }
       hydratedCols.push(colOut);
+    }
+
+    if (deduplicatedInCol > 0) {
+      warnings.push(`已自動去除同一收藏夾內重複出現的 ${deduplicatedInCol} 筆頻道 UUID（跨收藏夾「一頻多夾」完整保留）`);
     }
 
     // If live account has default inbox (默认收藏夹) and AI omitted it, treat it as empty Inbox cleanly
@@ -1160,19 +1282,30 @@ return { g, head, pwd, selfOk };
       warnings.push(`目標檔未列出預設收件匣「${liveDefault.name}」，已自動視為清空收件匣（channels: []）`);
     }
 
+    const stats = {
+      strippedProse: extracted.strippedProse,
+      repairedJson: Boolean(extracted.repairedJson),
+      hydratedChannels,
+      defaultedInbox,
+      deduplicatedInCol,
+    };
+
     if (errors.length > 0) {
       return {
         ok: false,
         doc: null,
         errors,
         warnings,
-        stats: { strippedProse: extracted.strippedProse, hydratedChannels, defaultedInbox },
+        stats,
       };
     }
 
+    const rawLangNorm = rawObj.lang !== undefined && rawObj.lang !== null
+      ? String(rawObj.lang).trim().toLowerCase()
+      : '';
     const candidateDoc = {
       schema: rawObj.schema || P.SCHEMA_V2,
-      lang: rawObj.lang !== undefined && rawObj.lang !== '' ? rawObj.lang : ((liveDoc && liveDoc.lang) || opts.lang || undefined),
+      lang: rawLangNorm || ((liveDoc && liveDoc.lang) || (opts.lang ? String(opts.lang).trim().toLowerCase() : undefined)),
       collections: hydratedCols,
     };
 
@@ -1183,7 +1316,7 @@ return { g, head, pwd, selfOk };
         doc: null,
         errors: norm.errors,
         warnings: warnings.concat(norm.warnings || []),
-        stats: { strippedProse: extracted.strippedProse, hydratedChannels, defaultedInbox },
+        stats,
       };
     }
 
@@ -1192,7 +1325,7 @@ return { g, head, pwd, selfOk };
       doc: norm.doc,
       errors: [],
       warnings: warnings.concat(norm.warnings || []),
-      stats: { strippedProse: extracted.strippedProse, hydratedChannels, defaultedInbox },
+      stats,
     };
   }
 
@@ -1202,6 +1335,7 @@ return { g, head, pwd, selfOk };
     buildCompactPayload,
     formatCompactJson,
     buildOrganizerPrompt,
+    stripJsonCommentsAndTrailingCommas,
     extractJsonText,
     hydrateDesiredDocument,
   };
@@ -2339,8 +2473,32 @@ function initAiTemplate() {
 
 async function copyTextSafe(text) {
   if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    await navigator.clipboard.writeText(text);
-    return true;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      // Fall through to execCommand fallback on file://, LAN http://, or restricted clipboard contexts
+    }
+  }
+  if (typeof document !== 'undefined' && typeof document.execCommand === 'function' && document.body) {
+    let ta = null;
+    try {
+      ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      if (typeof ta.select === 'function') ta.select();
+      if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(0, text.length);
+      const ok = Boolean(document.execCommand('copy'));
+      return ok;
+    } catch (_) {
+      return false;
+    } finally {
+      if (ta && typeof ta.remove === 'function') ta.remove();
+    }
   }
   return false;
 }
@@ -2437,7 +2595,7 @@ async function runPreviewDiff() {
       ['目標 ' + targetCols + ' 夾', ''],
       ['跨夾頻道 ' + targetMulti, targetMulti > 0 ? 'g' : ''],
     ];
-    if (hydrated.stats.strippedProse || hydrated.stats.hydratedChannels > 0) {
+    if (hydrated.stats.strippedProse || hydrated.stats.repairedJson || hydrated.stats.hydratedChannels > 0 || hydrated.stats.defaultedInbox || hydrated.stats.deduplicatedInCol > 0) {
       importChips.push(['AI 容錯補全 ✓', 'g']);
     }
     if (plan.ok) {
