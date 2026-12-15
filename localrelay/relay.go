@@ -1,18 +1,21 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/base64"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"net/url"
 	"os"
 	"path"
+	"runtime"
 	"strings"
 	"time"
 )
+
+const relayVersion = "2.1.0"
 
 var httpClient = &http.Client{Timeout: 60 * time.Second}
 
@@ -101,7 +104,34 @@ func methodAllowed(m string) bool {
 	}
 }
 
+func formatStartupError(addr, port string, err error) string {
+	return fmt.Sprintf(
+		"\n✗ 本地通道無法啟動（http://%s）：%v\n"+
+			"  可能原因：連接埠 %s 已被先前的本地通道或其他程式占用。\n"+
+			"  解決方式：\n"+
+			"    1. 關閉先前開啟的本地通道視窗後再重開；或\n"+
+			"    2. 改用其他連接埠（例：PowerShell 執行 $env:PORT=8789; .\\ting-local-relay-windows-amd64.exe）。\n",
+		addr, err, port,
+	)
+}
+
+func pauseBeforeExit(goos string, in io.Reader, out io.Writer) {
+	if goos != "windows" {
+		return
+	}
+	fmt.Fprint(out, "\n按 Enter 鍵關閉視窗…")
+	reader := bufio.NewReader(in)
+	_, _ = reader.ReadString('\n')
+}
+
 func main() {
+	for _, arg := range os.Args[1:] {
+		if arg == "-v" || arg == "--version" {
+			fmt.Println("ting-local-relay v" + relayVersion)
+			return
+		}
+	}
+
 	port := "8788"
 	if v := os.Getenv("PORT"); v != "" {
 		port = v
@@ -193,8 +223,12 @@ func main() {
 	})
 
 	addr := "127.0.0.1:" + port
-	fmt.Println("✓ 本地通道已啟動：http://" + addr)
+	fmt.Println("✓ 本地通道 v" + relayVersion + " 已啟動：http://" + addr)
 	fmt.Println("  保持這個視窗開著，回到網頁即可自動偵測本機通道。")
 	fmt.Println("  停止：關閉本視窗（或 Ctrl+C）")
-	log.Fatal(http.ListenAndServe(addr, mux))
+	if err := http.ListenAndServe(addr, mux); err != nil {
+		fmt.Fprint(os.Stderr, formatStartupError(addr, port, err))
+		pauseBeforeExit(runtime.GOOS, os.Stdin, os.Stderr)
+		os.Exit(1)
+	}
 }

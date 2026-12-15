@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"errors"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -39,5 +42,24 @@ func TestValidateTarget(t *testing.T) {
 		if got, ok := validateTarget(tc); !ok || got == "" {
 			t.Errorf("expected allowed for %q, got (%q, %v)", tc, got, ok)
 		}
+	}
+}
+
+func TestFormatStartupErrorAndPause(t *testing.T) {
+	msg := formatStartupError("127.0.0.1:8788", "8788", errors.New("address already in use"))
+	if !strings.Contains(msg, "8788") || !strings.Contains(msg, "PORT=8789") {
+		t.Fatalf("unexpected startup error message: %s", msg)
+	}
+
+	var out bytes.Buffer
+	pauseBeforeExit("windows", strings.NewReader("\n"), &out)
+	if !strings.Contains(out.String(), "Enter") {
+		t.Fatalf("expected pause prompt on windows, got %q", out.String())
+	}
+
+	out.Reset()
+	pauseBeforeExit("linux", strings.NewReader(""), &out)
+	if out.Len() != 0 {
+		t.Fatalf("expected no pause on linux, got %q", out.String())
 	}
 }

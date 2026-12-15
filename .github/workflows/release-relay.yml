@@ -1,0 +1,80 @@
+name: release-relay
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'local-channel*'
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: localrelay/go.mod
+
+      - name: 執行 Go 單元測試（SSRF 防護與啟動錯誤處理）
+        working-directory: localrelay
+        run: go test -v ./...
+
+      - name: 跨平台編譯 4 目標免安裝執行檔並產生 SHA256SUMS.txt
+        working-directory: localrelay
+        run: |
+          mkdir -p ../dist
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/ting-local-relay-windows-amd64.exe .
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../dist/ting-local-relay-darwin-arm64 .
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/ting-local-relay-darwin-amd64 .
+          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/ting-local-relay-linux-amd64 .
+          cd ../dist
+          sha256sum ting-local-relay-* > SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: 更新 local-channel 公開 Release（清除過時資產並上傳新版 v2.1）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="local-channel"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          cat <<'EOF' > /tmp/release-notes.md
+          ## 本地網頁通道 v2.1（4 平台免安裝執行檔）
+
+          本發行版由 GitHub Actions 自動從 `localrelay/relay.go` 編譯產出，提供本機 `127.0.0.1:8788` 嚴格白名單中繼通道（支援 GET / POST / PUT / DELETE / OPTIONS 與完整 Protocol v2 匯出與對帳寫入），讓網頁版直連本機、零雲端中轉。
+
+          ### 本版更新（v2.1）
+          - **修復 Windows 11 雙擊閃退**：若連接埠（預設 `8788`）已被占用或啟動失敗，改為顯示清楚的中文排錯提示並等待按 Enter 才關閉視窗。
+          - **4 平台全新編譯與完整校驗**：提供 `windows/amd64`、`darwin/arm64`（Apple Silicon）、`darwin/amd64`（Intel Mac）、`linux/amd64` 及 `SHA256SUMS.txt`。
+          - **零第三方依賴 + 嚴格 SSRF 防護**：僅監聽 `127.0.0.1`，僅放行合法 API 路徑並通過全套 Go 單元測試。
+
+          ### Windows 11 SmartScreen 解鎖說明
+          因個人開源專案未購買付費商業憑證，Windows 11 首次雙擊 `.exe` 時可能跳出「Windows 已保護您的電腦」提示：
+          1. 點選提示視窗中的 **「更多資訊」→「仍要執行」**；或
+          2. 在 `.exe` 上按右鍵 → **「內容」→ 勾選底部「解除封鎖」→ 套用**後再雙擊執行。
+          3. 建議先以 PowerShell 比對 `SHA256SUMS.txt`：
+             ```powershell
+             Get-FileHash .\ting-local-relay-windows-amd64.exe -Algorithm SHA256
+             ```
+
+          ### 免下載執行檔替代方案（已安裝 Node.js 18+）
+          ```bash
+          npx github:b921603/ting-export relay
+          ```
+          EOF
+
+          if [ "$TAG" = "local-channel" ]; then
+            gh release delete "$TAG" --yes --cleanup-tag || true
+          fi
+          gh release create "$TAG" dist/* \
+            --target "${GITHUB_SHA}" \
+            --title "本地網頁通道 v2.1（4 平台免安裝執行檔）" \
+            --notes-file /tmp/release-notes.md

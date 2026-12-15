@@ -10,6 +10,7 @@ const path = require('path');
 const os = require('os');
 const X = require('./lib/client.cjs');
 const P = require('./lib/protocol.cjs');
+const AI = require('./lib/ai-helper.cjs');
 const R = require('./lib/reconcile.cjs');
 
 const VALUE_FLAGS = new Set([
@@ -181,20 +182,19 @@ async function runReconcile(opts) {
     process.exit(2);
   }
 
-  let desiredDoc;
-  try {
-    desiredDoc = JSON.parse(fs.readFileSync(inputFile, 'utf8'));
-  } catch (e) {
-    console.error('✗ 目標檔 JSON 解析失敗：' + e.message);
+  const rawText = fs.readFileSync(inputFile, 'utf8');
+  const extracted = AI.extractJsonText(rawText);
+  if (!extracted.ok) {
+    console.error('✗ 目標檔 JSON 解析失敗：' + extracted.error);
     process.exit(2);
   }
-  const preCheck = P.normalizeDesiredDocument(desiredDoc);
-  if (!preCheck.ok) {
-    console.error('✗ 目標檔驗證失敗：\n  - ' + preCheck.errors.join('\n  - '));
+  const parsedRaw = extracted.data;
+  if (!Array.isArray(parsedRaw.collections)) {
+    console.error('✗ 目標檔驗證失敗：\n  - 缺少 collections 陣列');
     process.exit(2);
   }
 
-  const lang = String(getOpt(opts, 'lang', 'l') || desiredDoc.lang || 'en').toLowerCase();
+  const lang = String(getOpt(opts, 'lang', 'l') || parsedRaw.lang || 'en').toLowerCase();
   if (lang !== 'en' && lang !== 'es') {
     console.error('-l 只接受 en 或 es');
     process.exit(2);
@@ -219,6 +219,20 @@ async function runReconcile(opts) {
   ensureDir(backupPath);
   fs.writeFileSync(backupPath, JSON.stringify(liveDoc, null, 2) + '\n', 'utf8');
   console.log('  ✓ 事前快照已自動備份 → ' + backupPath);
+
+  const hydrated = AI.hydrateDesiredDocument(rawText, liveDoc, { lang });
+  if (!hydrated.ok) {
+    console.error('✗ 目標檔驗證失敗：\n  - ' + hydrated.errors.join('\n  - '));
+    process.exit(2);
+  }
+  if (hydrated.stats.strippedProse || hydrated.stats.hydratedChannels > 0 || hydrated.stats.defaultedInbox) {
+    const notes = [];
+    if (hydrated.stats.strippedProse) notes.push('已剝離外圍 Markdown／說明文字');
+    if (hydrated.stats.hydratedChannels > 0) notes.push(`自動補全 ${hydrated.stats.hydratedChannels} 筆頻道 item_type 與中繼資料`);
+    if (hydrated.stats.defaultedInbox) notes.push('未列出的預設收件匣視為清空 []');
+    console.log('  ✓ 容錯解析：' + notes.join('；'));
+  }
+  const desiredDoc = hydrated.doc;
 
   console.log('[3/4] 計算差異計畫（Dry-Run Diff）…');
   const plan = R.planReconcile(liveDoc, desiredDoc, { allowUnsubscribe });

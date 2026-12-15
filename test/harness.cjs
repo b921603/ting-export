@@ -47,6 +47,7 @@ const ids = [
   'tabExportBtn', 'tabImportBtn', 'paneExport', 'paneImport',
   'lang', 'account', 'password', 'go', 'bar', 'msg', 'result',
   'chips', 'prev', 'dlmd', 'dljson', 'toImport',
+  'aiCard', 'copyAiPrompt', 'dlAiPrompt', 'aiCopyStatus', 'aiAdvDetails', 'aiTemplate', 'resetAiTemplate', 'copyAiPromptAdv',
   'importFile', 'importJson', 'unsubGate', 'unsubGateText', 'allowUnsub',
   'previewDiff', 'dlBackup', 'applyDiff', 'importResult', 'importChips', 'diffSummary',
   'stage', 'detailbox', 'detail',
@@ -192,6 +193,7 @@ async function fetchStub(url, opts) {
 }
 
 const sessionStore = {};
+let clipboardText = '';
 const sandbox = {
   String, Object, Array, Error, Boolean, Number, RegExp, JSON, Promise, Symbol, Map, Set, URL,
   Blob: class Blob { constructor(parts, opts) { this.text = parts.join(''); this.type = opts && opts.type; } },
@@ -202,7 +204,12 @@ const sandbox = {
   AbortSignal: { timeout: () => undefined },
   setTimeout: (fn, ms) => setTimeout(fn, Math.min(ms || 0, 5)),
   fetch: fetchStub,
-  sessionStorage: { setItem(k, v) { sessionStore[k] = v; }, getItem(k) { return sessionStore[k] || null; } },
+  navigator: { clipboard: { writeText: async (t) => { clipboardText = String(t); } } },
+  sessionStorage: {
+    setItem(k, v) { sessionStore[k] = v; },
+    getItem(k) { return sessionStore[k] || null; },
+    removeItem(k) { delete sessionStore[k]; },
+  },
   localStorage: { setItem() { throw new Error('localStorage must not be used for flight recorder'); } },
   location: { protocol: 'https:', hostname: 'b921603.github.io', origin: 'https://b921603.github.io' },
   document: {
@@ -276,6 +283,56 @@ try {
     fail('匯出 JSON 殘留 PII 欄位');
   }
   console.log('✓ Export E2E 通過（Protocol v2 / 零第三方代理 / 零 PII / 安全 DOM / sessionStorage）');
+
+  // 1.5 Test AI Prompt Generator, Custom Prompt Editor, sessionStorage persistence & Reset
+  if (!els.aiTemplate.value.includes('{{CHANNELS}}') || !els.aiTemplate.value.includes('一頻多夾')) {
+    fail('預設 AI 提示詞模板未正確初始化');
+  }
+  await els.copyAiPrompt._handlers.click();
+  if (!clipboardText.includes('一頻多夾') || !clipboardText.includes('"ch-1"') || clipboardText.includes('{{CHANNELS}}')) {
+    fail('複製 AI 整理提示詞內容不正確');
+  }
+  if (!els.aiCopyStatus.textContent.includes('已複製')) fail('未顯示複製成功狀態');
+
+  // Customize template -> persists in sessionStorage -> renders custom template -> reset restores default
+  els.aiTemplate.value = 'MY_CUSTOM_AI_PROMPT\n{{CHANNELS}}';
+  els.aiTemplate._handlers.input();
+  if (sessionStore.ting_ai_prompt_tpl !== 'MY_CUSTOM_AI_PROMPT\n{{CHANNELS}}') fail('自訂模板未寫入 sessionStorage');
+  await els.copyAiPromptAdv._handlers.click();
+  if (!clipboardText.startsWith('MY_CUSTOM_AI_PROMPT\n{')) fail('自訂提示詞未正確渲染');
+  els.resetAiTemplate._handlers.click();
+  if (sessionStore.ting_ai_prompt_tpl !== undefined || !els.aiTemplate.value.includes('一頻多夾')) {
+    fail('還原預設模板未生效');
+  }
+  console.log('✓ AI 提示詞產生器 + 自訂模板 + sessionStorage + 還原預設 測試通過');
+
+  // 1.8 Test Tolerant JSON Hydrator: Markdown fence + AI prose + string UUIDs + unknown UUID rejection
+  const aiBadUnknown = '這是結果：\n```json\n{"collections":[{"name":"全部","channels":["ch-0","ch-1","ch-2","ch-3","phantom-999"]}]}\n```';
+  els.importJson.value = aiBadUnknown;
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 250));
+  if (!els.applyDiff.disabled || !els.diffSummary.textContent.includes('phantom-999')) {
+    fail('未知未訂閱 UUID 缺少 item_type 時未正確攔截: ' + els.diffSummary.textContent);
+  }
+
+  const aiFencedSimplified = [
+    '幫你整理好了（已啟用一頻多夾，ch-1 跨兩夾）：',
+    '```json',
+    JSON.stringify({
+      collections: [
+        { name: '全新整理夾', description: '新建描述', channels: ['ch-3', 'ch-2', 'ch-1'] },
+        { rename_from: '<img src=x onerror=alert(1)>夾一', name: '改名後的夾一', description: '更新描述', channels: ['ch-1', 'ch-0'] },
+      ],
+    }, null, 2),
+    '```',
+  ].join('\n');
+  els.importJson.value = aiFencedSimplified;
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 250));
+  if (els.applyDiff.disabled) fail('AI Markdown 區塊 + 字串 UUID 容錯補全預覽失敗: ' + els.msg.textContent + ' | ' + els.diffSummary.textContent);
+  if (!els.importChips.textContent.includes('AI 容錯補全 ✓')) fail('未顯示 AI 容錯補全 chip: ' + els.importChips.textContent);
+  if (!els.importChips.textContent.includes('跨夾頻道 1')) fail('AI 容錯補全後未正確計算跨夾頻道 1');
+  console.log('✓ AI 回覆容錯解析（Markdown 剝離 + 字串 UUID item_type 補全 + 未知頻道攔截）測試通過');
 
   // 2. Test Import/Reconcile anti-unsubscribe gate (drop ch-3)
   const blockedTarget = JSON.parse(JSON.stringify(exportedJson));
