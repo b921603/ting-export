@@ -48,7 +48,7 @@ const ids = [
   'lang', 'account', 'password', 'go', 'bar', 'msg', 'result',
   'chips', 'prev', 'dlmd', 'dljson', 'toImport',
   'importFile', 'importJson', 'unsubGate', 'unsubGateText', 'allowUnsub',
-  'previewDiff', 'dlBackup', 'applyDiff', 'importResult', 'diffSummary',
+  'previewDiff', 'dlBackup', 'applyDiff', 'importResult', 'importChips', 'diffSummary',
   'stage', 'detailbox', 'detail',
 ];
 for (const id of ids) els[id] = el(id);
@@ -263,6 +263,7 @@ try {
     fail('預覽缺少頻道或含關鍵字的簡介（可能遭 _isNoise 誤判）');
   }
   if (!els.prev.textContent.includes('〔Podcast〕')) fail('頻道標籤未出現在預覽');
+  if (!els.chips.textContent.includes('跨夾頻道 0')) fail('匯出頁未顯示跨夾頻道數 chip: ' + els.chips.textContent);
   if (!els.stage.children.length) fail('stage 未以安全 DOM 節點更新');
   if (!sessionStore.ting_rec) fail('飛行紀錄器沒有寫入 sessionStorage');
 
@@ -300,6 +301,7 @@ try {
         channels: [
           { uuid: 'ch-3', item_type: 7, title: '頻道丙' },
           { uuid: 'ch-2', item_type: 7, title: '頻道乙' },
+          { uuid: 'ch-1', item_type: 1, title: '頻道甲' },
         ],
       },
       {
@@ -315,6 +317,8 @@ try {
   els.previewDiff._handlers.click();
   await new Promise((r) => setTimeout(r, 250));
   if (els.applyDiff.disabled) fail('合法變更 Dry-Run 後 applyDiff 未啟用: ' + els.msg.textContent);
+  if (!els.importChips.textContent.includes('跨夾頻道 1')) fail('Dry-Run 未顯示跨夾頻道 1 chip: ' + els.importChips.textContent);
+  if (!els.diffSummary.textContent.includes('跨夾頻道數（一頻多夾）：1')) fail('Dry-Run 摘要未含跨夾頻道數: ' + els.diffSummary.textContent);
 
   // Editing importJson after preview MUST disable applyDiff to prevent applying stale plan
   if (!els.importJson._handlers.input) fail('importJson 未綁定 input 事件');
@@ -336,13 +340,14 @@ try {
   if (!els.msg.className.includes('ok') || !els.msg.textContent.includes('0')) {
     fail('Web 套用未達成最終零差異驗證: ' + els.msg.className + ' ' + els.msg.textContent);
   }
-  // Verify empty-body 200 "" subscribesorder succeeded and exact order matches
+  // Verify empty-body 200 "" subscribesorder succeeded and exact order + multi-collection membership match
   const newCol = state.collections.find((c) => c.title === '全新整理夾');
-  if (!newCol || newCol.channels.map((x) => x.uuid).join(',') !== 'ch-3,ch-2') {
+  if (!newCol || newCol.channels.map((x) => x.uuid).join(',') !== 'ch-3,ch-2,ch-1') {
     fail('新建夾頻道排序不符預期: ' + JSON.stringify(newCol));
   }
+  const renamedCol = state.collections.find((c) => c.uuid === 'c1' && c.title === '改名後的夾一');
+  if (!renamedCol || !renamedCol.channels.some((x) => x.uuid === 'ch-1')) fail('一頻多夾歸屬未在原夾保留');
   if (state.collections.some((c) => c.uuid === 'c2')) fail('舊夾 c2 未刪除');
-  if (!state.collections.some((c) => c.uuid === 'c1' && c.title === '改名後的夾一')) fail('c1 原地改名失敗');
 
   console.log('✓ Import/Reconcile Web E2E 通過（自動備份 + 6 階段套用 + 200 空回應排序 + 最終零差異驗證）');
   console.log('✓✓✓ 全站端到端測試全綠');

@@ -70,6 +70,9 @@
   .gate { display:none; margin-top:12px; padding:12px; border-radius:12px; background:#fdf0f0; border:1.5px solid #f0c2c2; color:#a42828; font-size:.85rem; }
   .gate label { display:flex; align-items:flex-start; gap:8px; color:#a42828; margin-top:8px; cursor:pointer; font-weight:600; }
   .gate input[type=checkbox] { width:auto; margin-top:3px; }
+  .tip { margin-top:10px; padding:10px 12px; border-radius:11px; background:#f2f6ff; border:1px solid #dce6fb; color:#34558f; font-size:.81rem; line-height:1.55; }
+  .tip strong { color:#22438a; }
+  .tip code { background:rgba(79,140,255,.12); padding:1px 5px; border-radius:5px; font-size:.77rem; }
   .pane { display:none; }
   .pane.active { display:block; }
   .note { font-size:.76rem; color:#8691a8; margin-top:14px; }
@@ -100,6 +103,9 @@
     .dlrow button:hover:not(:disabled), .btnrow button:hover:not(:disabled) { background:#223052; }
     .gate { background:#2e1a1c; border-color:#5e2d31; color:#f2a0a0; }
     .gate label { color:#f2a0a0; }
+    .tip { background:#18233c; border-color:#2a3c63; color:#a9c2f2; }
+    .tip strong { color:#c7daff; }
+    .tip code { background:rgba(157,184,239,.14); }
     .foot, .note { color:#6b7690; }
   }
 </style>
@@ -147,6 +153,9 @@
       <input type="file" id="importFile" accept=".json,application/json">
       <label for="importJson">或直接貼上／編輯 JSON 內容</label>
       <textarea id="importJson" placeholder='{"schema":"ting-tree/v2","lang":"en","collections":[...]}'></textarea>
+      <div class="tip">
+        <strong>✨ 支援「一頻多夾」跨收藏夾歸屬</strong>：想讓同一個跨領域頻道同時出現在多個收藏夾（突破 App 只能單向移動的限制），只需在目標 JSON 的多個收藏夾 <code>channels</code> 中放入相同的 <code>uuid</code> 與 <code>item_type</code>，對帳引擎會自動先追加歸屬、確認保留後再清理舊歸屬，安全且穩定。
+      </div>
       <div class="gate" id="unsubGate">
         <div id="unsubGateText"></div>
         <label><input type="checkbox" id="allowUnsub"> 我已確認以上頻道確實要退訂，允許繼續執行</label>
@@ -157,6 +166,7 @@
       </div>
       <button class="main warn" id="applyDiff" type="button" disabled>🚀 正式套用（自動先備份）</button>
       <div class="result" id="importResult">
+        <div class="chips" id="importChips"></div>
         <div class="prev" id="diffSummary"></div>
       </div>
     </div>
@@ -613,8 +623,8 @@ function createWebAdapter(sess) {
   };
 }
 
-function renderChips(chips) {
-  const box = $('chips');
+function renderChips(chips, containerId) {
+  const box = $(containerId || 'chips');
   box.textContent = '';
   for (const [text, cls] of chips) {
     const sp = document.createElement('span');
@@ -622,6 +632,22 @@ function renderChips(chips) {
     sp.textContent = text;
     box.appendChild(sp);
   }
+}
+
+function countMultiCollectionChannels(doc) {
+  const counts = new Map();
+  for (const c of (doc && doc.collections) || []) {
+    const seenInCol = new Set();
+    for (const ch of (c && c.channels) || []) {
+      const id = ch && String(ch.uuid || ch.id || '').trim();
+      if (!id || seenInCol.has(id)) continue;
+      seenInCol.add(id);
+      counts.set(id, (counts.get(id) || 0) + 1);
+    }
+  }
+  let multi = 0;
+  for (const n of counts.values()) if (n > 1) multi++;
+  return multi;
 }
 
 async function runExport() {
@@ -648,9 +674,11 @@ async function runExport() {
     LAST_JS = JSON.stringify(doc, null, 2) + '\n';
 
     const integ = doc.integrity;
+    const multiCount = countMultiCollectionChannels(doc);
     const chips = [
       [integ.collections_total + ' 個收藏夾', ''],
       [integ.unique_channels + ' 個頻道', ''],
+      ['跨夾頻道 ' + multiCount, multiCount > 0 ? 'g' : ''],
       [integ.complete ? '完整性 ✓' : '完整性異常 ⚠', integ.complete ? 'g' : 'w'],
     ];
     if (sess.ck && sess.ck.continuous !== undefined) chips.push(['連續簽到 ' + sess.ck.continuous + ' 天', 'g']);
@@ -715,6 +743,19 @@ async function runPreviewDiff() {
     LAST_PLAN = plan;
     LAST_DESIRED = desired;
 
+    const targetCols = (desired && Array.isArray(desired.collections)) ? desired.collections.length : 0;
+    const targetMulti = plan.ok ? (plan.multi_collection_count || 0) : countMultiCollectionChannels(desired);
+    const importChips = [
+      ['目標 ' + targetCols + ' 夾', ''],
+      ['跨夾頻道 ' + targetMulti, targetMulti > 0 ? 'g' : ''],
+    ];
+    if (plan.ok) {
+      importChips.push(['保留 ' + (plan.surviving_uuids ? plan.surviving_uuids.length : 0) + ' 頻道', '']);
+      if (plan.unsubscribes && plan.unsubscribes.length > 0) {
+        importChips.push(['退訂風險 ' + plan.unsubscribes.length, 'w']);
+      }
+    }
+    renderChips(importChips, 'importChips');
     $('diffSummary').textContent = TingReconcile.formatPlanSummary(plan);
     $('importResult').style.display = 'block';
     prog(100);
