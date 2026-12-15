@@ -168,6 +168,23 @@ test('client helpers: accountKey isolation, toIntOrNull, assertWriteOk rejects n
   assert.throws(() => X.assertWriteOk({ code: 200, text: '{"code":500,"msg":"err"}' }, 'op', true), /code=500/);
 });
 
+test('buildDocument & toMarkdown accurately count multi-collection channels (even across 3 folders)', () => {
+  const doc = P.buildDocument({
+    lang: 'en',
+    collections: [
+      { id: 'c1', name: 'A', channels: [{ uuid: 'u1', item_type: 1, title: 'Ch1' }, { uuid: 'u2', item_type: 7, title: 'Ch2' }] },
+      { id: 'c2', name: 'B', channels: [{ uuid: 'u1', item_type: 1, title: 'Ch1' }] },
+      { id: 'c3', name: 'C', channels: [{ uuid: 'u1', item_type: 1, title: 'Ch1' }] },
+    ],
+    flatSubscribes: [{ uuid: 'u1', item_type: 1, title: 'Ch1' }, { uuid: 'u2', item_type: 7, title: 'Ch2' }],
+  });
+  assert.equal(doc.integrity.unique_channels, 2);
+  assert.equal(doc.integrity.total_memberships, 4);
+  assert.equal(doc.integrity.multi_collection_channels, 1);
+  const md = P.toMarkdown(doc);
+  assert.ok(md.includes('1 個跨夾頻道'));
+});
+
 test('bin.cjs actually invokes CLI (--help prints usage instead of silent exit)', () => {
   const { execFileSync } = require('child_process');
   const path = require('path');

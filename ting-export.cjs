@@ -146,7 +146,8 @@ async function runExport(opts) {
   }
 
   const integ = doc.integrity;
-  console.log(`✓ 完成：${integ.collections_total} 個收藏夾 / ${integ.unique_channels} 個不重複頻道（${integ.total_memberships} 筆歸屬，complete=${integ.complete}）`);
+  const multi = integ.multi_collection_channels != null ? integ.multi_collection_channels : P.countMultiCollectionChannels(doc.collections);
+  console.log(`✓ 完成：${integ.collections_total} 個收藏夾 / ${integ.unique_channels} 個不重複頻道（${integ.total_memberships} 筆歸屬、跨夾 ${multi} 頻道，complete=${integ.complete}）`);
   for (const f of written) console.log('  → ' + f);
   if (integ.child_count_drifts && integ.child_count_drifts.length) {
     console.log(`  ⚠ 伺服器列表計數偏差（非致命）：${integ.child_count_drifts.length} 夾`);

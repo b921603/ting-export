@@ -320,15 +320,23 @@ try {
   if (!els.importChips.textContent.includes('跨夾頻道 1')) fail('Dry-Run 未顯示跨夾頻道 1 chip: ' + els.importChips.textContent);
   if (!els.diffSummary.textContent.includes('跨夾頻道數（一頻多夾）：1')) fail('Dry-Run 摘要未含跨夾頻道數: ' + els.diffSummary.textContent);
 
-  // Editing importJson after preview MUST disable applyDiff to prevent applying stale plan
+  // Editing importJson OR clicking toImport after preview MUST disable applyDiff to prevent applying stale plan
   if (!els.importJson._handlers.input) fail('importJson 未綁定 input 事件');
   els.importJson._handlers.input();
   if (!els.applyDiff.disabled) fail('編輯 importJson 後未停用 applyDiff');
 
-  // Re-preview before apply
+  // Re-preview goodTarget, then test toImport state invalidation (must disable applyDiff!)
   els.previewDiff._handlers.click();
   await new Promise((r) => setTimeout(r, 250));
   if (els.applyDiff.disabled) fail('重新預覽後 applyDiff 未啟用');
+  els.toImport._handlers.click();
+  if (!els.applyDiff.disabled) fail('點選「→ 載入整理」覆寫 JSON 後未停用 applyDiff（可能誤套用舊目標）');
+
+  // Restore goodTarget and re-preview before apply
+  els.importJson.value = JSON.stringify(goodTarget);
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 250));
+  if (els.applyDiff.disabled) fail('還原目標重新預覽後 applyDiff 未啟用');
 
   const dlBefore = downloads.length;
   els.applyDiff._handlers.click();
@@ -340,6 +348,10 @@ try {
   if (!els.msg.className.includes('ok') || !els.msg.textContent.includes('0')) {
     fail('Web 套用未達成最終零差異驗證: ' + els.msg.className + ' ' + els.msg.textContent);
   }
+  if (!els.importChips.textContent.includes('差異歸零 ✓') || !els.importChips.textContent.includes('跨夾頻道 1')) {
+    fail('套用完成後 importChips 未更新為最新狀態: ' + els.importChips.textContent);
+  }
+  if (!els.applyDiff.disabled) fail('套用完成後 applyDiff 應保持停用');
   // Verify empty-body 200 "" subscribesorder succeeded and exact order + multi-collection membership match
   const newCol = state.collections.find((c) => c.title === '全新整理夾');
   if (!newCol || newCol.channels.map((x) => x.uuid).join(',') !== 'ch-3,ch-2,ch-1') {

@@ -635,19 +635,7 @@ function renderChips(chips, containerId) {
 }
 
 function countMultiCollectionChannels(doc) {
-  const counts = new Map();
-  for (const c of (doc && doc.collections) || []) {
-    const seenInCol = new Set();
-    for (const ch of (c && c.channels) || []) {
-      const id = ch && String(ch.uuid || ch.id || '').trim();
-      if (!id || seenInCol.has(id)) continue;
-      seenInCol.add(id);
-      counts.set(id, (counts.get(id) || 0) + 1);
-    }
-  }
-  let multi = 0;
-  for (const n of counts.values()) if (n > 1) multi++;
-  return multi;
+  return TingProtocol.countMultiCollectionChannels((doc && doc.collections) || []);
 }
 
 async function runExport() {
@@ -722,7 +710,6 @@ async function runPreviewDiff() {
 
   _cachedChannels = null;
   $('previewDiff').disabled = true;
-  _cachedChannels = null;
   $('applyDiff').disabled = true;
   $('importResult').style.display = 'none';
   $('unsubGate').style.display = 'none';
@@ -795,7 +782,6 @@ async function runApplyDiff() {
 
   _cachedChannels = null;
   $('applyDiff').disabled = true;
-  _cachedChannels = null;
   $('previewDiff').disabled = true;
   clearMsg();
   prog(8);
@@ -819,7 +805,17 @@ async function runApplyDiff() {
     prog(100);
     if (res.zero_diff) {
       LIVE_BACKUP_DOC = res.after;
-      $('diffSummary').textContent = '✓✓ 套用完成並通過最終零差異驗證！\n收藏夾：' + res.after.integrity.collections_total + ' / 頻道：' + res.after.integrity.unique_channels;
+      LAST_PLAN = null;
+      LAST_DESIRED = null;
+      $('unsubGate').style.display = 'none';
+      const afterMulti = countMultiCollectionChannels(res.after);
+      renderChips([
+        [res.after.integrity.collections_total + ' 個收藏夾', ''],
+        [res.after.integrity.unique_channels + ' 個頻道', ''],
+        ['跨夾頻道 ' + afterMulti, afterMulti > 0 ? 'g' : ''],
+        ['差異歸零 ✓', 'g'],
+      ], 'importChips');
+      $('diffSummary').textContent = '✓✓ 套用完成並通過最終零差異驗證！\n收藏夾：' + res.after.integrity.collections_total + ' / 頻道：' + res.after.integrity.unique_channels + ' / 跨夾頻道：' + afterMulti;
       say('✓✓ 正式套用完成，最終驗證差異為 0！', 'ok');
     } else {
       $('diffSummary').textContent = TingReconcile.formatPlanSummary(res.remaining_diff);
@@ -849,6 +845,8 @@ function invalidatePreview() {
   LAST_PLAN = null;
   LAST_DESIRED = null;
   $('applyDiff').disabled = true;
+  $('importResult').style.display = 'none';
+  $('importChips').textContent = '';
 }
 function invalidateSession() {
   ACTIVE_SESS = null;
@@ -863,6 +861,8 @@ $('password').addEventListener('input', invalidateSession);
 $('toImport').addEventListener('click', () => {
   if (LAST_JS) {
     $('importJson').value = LAST_JS;
+    invalidatePreview();
+    $('unsubGate').style.display = 'none';
     setTab('import');
     say('已載入剛匯出的 Protocol v2 JSON，編輯後按「預覽差異」即可整理。', 'ok');
   }
@@ -873,15 +873,14 @@ $('importFile').addEventListener('change', (e) => {
   const reader = new FileReader();
   reader.onload = () => {
     $('importJson').value = String(reader.result || '');
-    _cachedChannels = null;
-  $('applyDiff').disabled = true;
+    invalidatePreview();
+    $('unsubGate').style.display = 'none';
     clearMsg();
   };
   reader.readAsText(f, 'utf-8');
 });
 $('allowUnsub').addEventListener('change', () => {
-  _cachedChannels = null;
-  $('applyDiff').disabled = true;
+  invalidatePreview();
 });
 $('previewDiff').addEventListener('click', runPreviewDiff);
 $('dlBackup').addEventListener('click', () => {

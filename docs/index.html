@@ -379,6 +379,22 @@ return { g, head, pwd, selfOk };
     return out;
   }
 
+  function countMultiCollectionChannels(collections) {
+    const counts = new Map();
+    for (const c of (collections || [])) {
+      const seenInCol = new Set();
+      for (const ch of (c && c.channels) || []) {
+        const id = ch && String(ch.uuid || ch.id || '').trim();
+        if (!id || seenInCol.has(id)) continue;
+        seenInCol.add(id);
+        counts.set(id, (counts.get(id) || 0) + 1);
+      }
+    }
+    let multi = 0;
+    for (const n of counts.values()) if (n > 1) multi++;
+    return multi;
+  }
+
   function buildDocument({
     lang,
     label,
@@ -411,6 +427,7 @@ return { g, head, pwd, selfOk };
         totalMemberships++;
       }
     }
+    const multiCollectionChannels = countMultiCollectionChannels(normCols);
 
     const orphans = [];
     let flatCount = null;
@@ -438,6 +455,7 @@ return { g, head, pwd, selfOk };
         collections_failed: collectionsFailed,
         unique_channels: uniqueIds.size,
         total_memberships: totalMemberships,
+        multi_collection_channels: multiCollectionChannels,
         flat_subscribes_count: flatCount,
         orphans,
         child_count_drifts: childCountDrifts,
@@ -594,6 +612,9 @@ return { g, head, pwd, selfOk };
     const uniqueCount = integ.unique_channels != null
       ? integ.unique_channels
       : new Set(cols.flatMap((c) => (c.channels || []).map((x) => x.uuid))).size;
+    const multiCount = integ.multi_collection_channels != null
+      ? integ.multi_collection_channels
+      : countMultiCollectionChannels(cols);
 
     const lines = [
       `# ${label} — 訂閱頻道與收藏夾分類樹`,
@@ -602,7 +623,7 @@ return { g, head, pwd, selfOk };
     if (doc.account) lines.push(`- 帳號：${doc.account}`);
     lines.push(`- 匯出時間：${doc.exported_at || new Date().toISOString()}`);
     lines.push(`- 格式版本：${doc.schema || SCHEMA_V2}`);
-    lines.push(`- 統計：${cols.length} 個收藏夾 / ${uniqueCount} 個不重複頻道（共 ${totalMemberships} 筆歸屬）`);
+    lines.push(`- 統計：${cols.length} 個收藏夾 / ${uniqueCount} 個不重複頻道（共 ${totalMemberships} 筆歸屬${multiCount > 0 ? `、${multiCount} 個跨夾頻道` : ''}）`);
     if (integ.complete === false) {
       lines.push(`- 完整性警告：failed=${integ.collections_failed || 0}, orphans=${(integ.orphans || []).length}, mismatches=${(integ.detail_mismatches || []).length}`);
     }
@@ -655,6 +676,7 @@ return { g, head, pwd, selfOk };
     normalizeTags,
     parseItemType,
     sanitizeChannel,
+    countMultiCollectionChannels,
     buildDocument,
     normalizeDesiredDocument,
     toMarkdown,
@@ -870,6 +892,7 @@ return { g, head, pwd, selfOk };
         is_default: true,
         collection_id: liveDefault.id,
         name: liveDefault.name,
+        description: liveDefault.description,
         channels: targetDefChannels,
       });
     }
@@ -959,6 +982,7 @@ return { g, head, pwd, selfOk };
         is_default: false,
         collection_id: lc ? lc.id : null,
         name: t.name,
+        description: t.description,
         channels: t.channels,
       });
     }
@@ -1069,7 +1093,8 @@ return { g, head, pwd, selfOk };
       return lines.join('\n');
     }
     if (!plan.hasChanges) {
-      lines.push('✓ 線上狀態與目標分類樹完全一致，無需任何變更。');
+      const multiNote = plan.multi_collection_count > 0 ? `（含 ${plan.multi_collection_count} 個跨夾頻道）` : '';
+      lines.push(`✓ 線上狀態與目標分類樹完全一致，無需任何變更${multiNote}。`);
       return lines.join('\n');
     }
 
@@ -1236,9 +1261,21 @@ return { g, head, pwd, selfOk };
       }
     }
 
-    // Post-apply zero-diff verification
+    // Post-apply zero-diff verification against resolved post-apply target (without stale rename_from)
     const afterDoc = await adapter.exportTree();
-    const verifyPlan = planReconcile(afterDoc, rawDesiredDoc, { allowUnsubscribe: true });
+    const postApplyDesired = {
+      schema: P.SCHEMA_V2,
+      lang: afterDoc.lang || (rawDesiredDoc && rawDesiredDoc.lang),
+      collections: plan.target_entries.map((te) => ({
+        id: resolveCid(te) || '',
+        name: te.name,
+        is_default: te.is_default,
+        collection_type: te.is_default ? 0 : 1,
+        description: te.description || '',
+        channels: te.channels,
+      })),
+    };
+    const verifyPlan = planReconcile(afterDoc, postApplyDesired, { allowUnsubscribe: true });
     const zeroDiff = Boolean(verifyPlan.ok && !verifyPlan.hasChanges);
     log(zeroDiff ? '[Phase 6/6] 最終驗證通過：差異為 0' : '[Phase 6/6] 最終驗證發現殘餘差異', zeroDiff);
 
@@ -1710,19 +1747,7 @@ function renderChips(chips, containerId) {
 }
 
 function countMultiCollectionChannels(doc) {
-  const counts = new Map();
-  for (const c of (doc && doc.collections) || []) {
-    const seenInCol = new Set();
-    for (const ch of (c && c.channels) || []) {
-      const id = ch && String(ch.uuid || ch.id || '').trim();
-      if (!id || seenInCol.has(id)) continue;
-      seenInCol.add(id);
-      counts.set(id, (counts.get(id) || 0) + 1);
-    }
-  }
-  let multi = 0;
-  for (const n of counts.values()) if (n > 1) multi++;
-  return multi;
+  return TingProtocol.countMultiCollectionChannels((doc && doc.collections) || []);
 }
 
 async function runExport() {
@@ -1797,7 +1822,6 @@ async function runPreviewDiff() {
 
   _cachedChannels = null;
   $('previewDiff').disabled = true;
-  _cachedChannels = null;
   $('applyDiff').disabled = true;
   $('importResult').style.display = 'none';
   $('unsubGate').style.display = 'none';
@@ -1870,7 +1894,6 @@ async function runApplyDiff() {
 
   _cachedChannels = null;
   $('applyDiff').disabled = true;
-  _cachedChannels = null;
   $('previewDiff').disabled = true;
   clearMsg();
   prog(8);
@@ -1894,7 +1917,17 @@ async function runApplyDiff() {
     prog(100);
     if (res.zero_diff) {
       LIVE_BACKUP_DOC = res.after;
-      $('diffSummary').textContent = '✓✓ 套用完成並通過最終零差異驗證！\n收藏夾：' + res.after.integrity.collections_total + ' / 頻道：' + res.after.integrity.unique_channels;
+      LAST_PLAN = null;
+      LAST_DESIRED = null;
+      $('unsubGate').style.display = 'none';
+      const afterMulti = countMultiCollectionChannels(res.after);
+      renderChips([
+        [res.after.integrity.collections_total + ' 個收藏夾', ''],
+        [res.after.integrity.unique_channels + ' 個頻道', ''],
+        ['跨夾頻道 ' + afterMulti, afterMulti > 0 ? 'g' : ''],
+        ['差異歸零 ✓', 'g'],
+      ], 'importChips');
+      $('diffSummary').textContent = '✓✓ 套用完成並通過最終零差異驗證！\n收藏夾：' + res.after.integrity.collections_total + ' / 頻道：' + res.after.integrity.unique_channels + ' / 跨夾頻道：' + afterMulti;
       say('✓✓ 正式套用完成，最終驗證差異為 0！', 'ok');
     } else {
       $('diffSummary').textContent = TingReconcile.formatPlanSummary(res.remaining_diff);
@@ -1924,6 +1957,8 @@ function invalidatePreview() {
   LAST_PLAN = null;
   LAST_DESIRED = null;
   $('applyDiff').disabled = true;
+  $('importResult').style.display = 'none';
+  $('importChips').textContent = '';
 }
 function invalidateSession() {
   ACTIVE_SESS = null;
@@ -1938,6 +1973,8 @@ $('password').addEventListener('input', invalidateSession);
 $('toImport').addEventListener('click', () => {
   if (LAST_JS) {
     $('importJson').value = LAST_JS;
+    invalidatePreview();
+    $('unsubGate').style.display = 'none';
     setTab('import');
     say('已載入剛匯出的 Protocol v2 JSON，編輯後按「預覽差異」即可整理。', 'ok');
   }
@@ -1948,15 +1985,14 @@ $('importFile').addEventListener('change', (e) => {
   const reader = new FileReader();
   reader.onload = () => {
     $('importJson').value = String(reader.result || '');
-    _cachedChannels = null;
-  $('applyDiff').disabled = true;
+    invalidatePreview();
+    $('unsubGate').style.display = 'none';
     clearMsg();
   };
   reader.readAsText(f, 'utf-8');
 });
 $('allowUnsub').addEventListener('change', () => {
-  _cachedChannels = null;
-  $('applyDiff').disabled = true;
+  invalidatePreview();
 });
 $('previewDiff').addEventListener('click', runPreviewDiff);
 $('dlBackup').addEventListener('click', () => {

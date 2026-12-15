@@ -137,6 +137,10 @@ test('full 6-phase reconcile: create, rename_from, multi-collection, delete empt
   const res = await R.applyReconcile(adapter, live, desired);
   assert.equal(res.applied, true);
   assert.equal(res.zero_diff, true);
+  assert.equal(res.plan.multi_collection_count, 1);
+  assert.equal(res.remaining_diff.warnings.length, 0, 'Post-apply verify must emit zero stale rename_from warnings');
+  assert.ok(R.formatPlanSummary(res.plan).includes('跨夾頻道數（一頻多夾）：1'));
+  assert.ok(R.formatPlanSummary(res.remaining_diff).includes('含 1 個跨夾頻道'));
 
   // Verify add ran BEFORE remove and delete
   const ops = adapter.state.log.map((x) => x.op === 'modify' ? `modify:${x.optType}` : x.op);
@@ -264,4 +268,24 @@ test('batching splits 60 channel additions into chunks of 25 + 25 + 10', async (
   assert.equal(res.zero_diff, true);
   const addCalls = adapter.state.log.filter((x) => x.op === 'modify' && x.optType === 2);
   assert.deepEqual(addCalls.map((x) => x.count), [25, 25, 10]);
+});
+
+test('chain rename_from (Old A -> Old B, Old B -> New C) passes Phase 6 zero_diff with zero warnings', async () => {
+  const adapter = makeMockAdapter(BASE_COLS);
+  const live = await adapter.exportTree();
+  const desired = {
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      { id: 'def', name: '默认收藏夹', is_default: true, channels: [{ uuid: 'u1', item_type: 1, title: 'Ch1' }, { uuid: 'u2', item_type: 7, title: 'Ch2' }] },
+      { rename_from: 'Old A', name: 'Old B', description: 'shifted A->B', channels: [{ uuid: 'u3', item_type: 1, title: 'Ch3' }] },
+      { rename_from: 'Old B', name: 'New C', description: 'shifted B->C', channels: [{ uuid: 'u4', item_type: 7, title: 'Ch4' }] },
+    ],
+  };
+  const res = await R.applyReconcile(adapter, live, desired);
+  assert.equal(res.applied, true);
+  assert.equal(res.zero_diff, true, 'Chain rename_from must verify zero_diff cleanly');
+  assert.equal(res.remaining_diff.warnings.length, 0);
+  assert.equal(res.plan.creates.length, 0);
+  assert.equal(res.plan.deletes.length, 0);
 });
