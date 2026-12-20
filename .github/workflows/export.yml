@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       lang:
-        description: "en=英語聽力 / es=西語聽力"
+        description: "en=英語聽力 / es=西語聽力 / fr=法語聽力 / de=德語聽力"
         required: true
         default: "en"
         type: choice
-        options: [en, es]
+        options: [en, es, fr, de]
 
 jobs:
   export:

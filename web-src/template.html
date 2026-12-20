@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>英語聽力／西語聽力 · 訂閱分類樹匯出與整理</title>
-<meta name="description" content="個人訂閱頻道與收藏夾分類樹匯出備份與宣告式整理工具（Protocol v2）。">
+<title>四語聽力（英／西／法／德）· 訂閱分類樹匯出與整理</title>
+<meta name="description" content="四語聽力（英／西／法／德）個人訂閱頻道與收藏夾分類樹匯出備份與宣告式整理工具（Protocol v2）。">
 <link rel="alternate icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -70,6 +70,11 @@
   .gate { display:none; margin-top:12px; padding:12px; border-radius:12px; background:#fdf0f0; border:1.5px solid #f0c2c2; color:#a42828; font-size:.85rem; }
   .gate label { display:flex; align-items:flex-start; gap:8px; color:#a42828; margin-top:8px; cursor:pointer; font-weight:600; }
   .gate input[type=checkbox] { width:auto; margin-top:3px; }
+  .optbox { margin-top:10px; padding:10px 12px; border-radius:11px; background:#f8fafd; border:1px solid #e3e9f5; }
+  .optbox label.chk { display:flex; align-items:flex-start; gap:8px; margin:6px 0; color:#384660; font-size:.82rem; cursor:pointer; }
+  .optbox label.chk:first-child { margin-top:0; }
+  .optbox label.chk:last-child { margin-bottom:0; }
+  .optbox input[type=checkbox] { width:auto; margin-top:3px; }
   .tip { margin-top:10px; padding:10px 12px; border-radius:11px; background:#f2f6ff; border:1px solid #dce6fb; color:#34558f; font-size:.81rem; line-height:1.55; }
   .tip strong { color:#22438a; }
   .tip code { background:rgba(79,140,255,.12); padding:1px 5px; border-radius:5px; font-size:.77rem; }
@@ -113,6 +118,8 @@
     .dlrow button:hover:not(:disabled), .btnrow button:hover:not(:disabled) { background:#223052; }
     .gate { background:#2e1a1c; border-color:#5e2d31; color:#f2a0a0; }
     .gate label { color:#f2a0a0; }
+    .optbox { background:#151b2a; border-color:#262e42; }
+    .optbox label.chk { color:#b5c3dc; }
     .tip { background:#18233c; border-color:#2a3c63; color:#a9c2f2; }
     .tip strong { color:#c7daff; }
     .tip code { background:rgba(157,184,239,.14); }
@@ -131,7 +138,7 @@
   <div class="head">
     <img src="icon-192.png" alt="">
     <h1>訂閱分類樹 · 匯出與整理</h1>
-    <p>英語聽力／西語聽力 · 頻道與收藏夾備份及宣告式對帳（v2.1）</p>
+    <p>四語聽力（英／西／法／德）· 頻道與收藏夾備份及宣告式對帳（v2.2）</p>
   </div>
   <div class="card">
     <div class="tabs" role="tablist">
@@ -141,9 +148,16 @@
 
     <label for="lang">語言版本</label>
     <select id="lang">
-      <option value="en">每日英语听力（英語）</option>
-      <option value="es">每日西语听力（西語）</option>
+      <option value="en">英語聽力（en）</option>
+      <option value="es">西語聽力（es）</option>
+      <option value="fr">法語聽力（fr）</option>
+      <option value="de">德語聽力（de）</option>
+      <option value="custom">自訂實驗語言代碼…</option>
     </select>
+    <div id="customLangWrap" style="display:none">
+      <label for="customLang">實驗語言代碼（2–8 碼小寫字母，連線時自動探測驗證）</label>
+      <input type="text" id="customLang" maxlength="8" placeholder="例如 ja / ko / ru">
+    </div>
     <label for="account">帳號</label>
     <input type="text" id="account" autocomplete="username" maxlength="64" placeholder="Email 或手機號">
     <label for="password">密碼</label>
@@ -191,7 +205,24 @@
       <label for="importJson">或直接貼上／編輯 JSON（支援直接貼入 AI 回覆的整段文字與簡化 UUID 清單）</label>
       <textarea id="importJson" placeholder='可直接貼入完整 Protocol v2 JSON，或直接貼上 AI 回覆的 ```json ... ```（channels 可直接填 ["uuid1","uuid2"]）'></textarea>
       <div class="tip">
-        <strong>✨ 支援「一頻多夾」＋ AI 容錯自動補全</strong>：同一跨領域頻道的 <code>uuid</code> 可同時列入多個收藏夾（突破 App 只能單向移動的限制）；貼入 AI 回覆時會自動剝離外圍 Markdown 區塊並從線上快照補全 <code>item_type</code> 與名稱（未訂閱的新頻道仍需明確提供 <code>item_type</code>）。若 AI 未列出預設收件匣，將自動視為清空收件匣 <code>[]</code>。
+        <strong>✨ 支援「一頻多夾」＋ 合併匯入 ＋ AI 容錯自動補全</strong>：同一跨領域頻道的 <code>uuid</code> 可同時列入多個收藏夾；貼入 AI 回覆時自動剝離 Markdown 並補全既有頻道的 <code>item_type</code>。切換為「合併匯入」可無損疊加分享清單（零刪除、零退訂）。
+      </div>
+      <label for="importMode">匯入模式</label>
+      <select id="importMode">
+        <option value="replace">完整整理（取代現有分類樹結構）</option>
+        <option value="merge">合併匯入（保留全部既有收藏夾與頻道，零刪除／零退訂）</option>
+      </select>
+      <div id="mergeStrategyWrap" style="display:none">
+        <label for="mergeStrategy">同名收藏夾衝突處理</label>
+        <select id="mergeStrategy">
+          <option value="merge">合併至現有同名收藏夾（自動去重）</option>
+          <option value="suffix">加上後綴另建新收藏夾 (Import)</option>
+        </select>
+      </div>
+      <div class="optbox">
+        <label class="chk"><input type="checkbox" id="noNewSubscribes"> 嚴格防幻覺守衛（禁止新增線上帳號尚未訂閱的新頻道 UUID）</label>
+        <label class="chk"><input type="checkbox" id="verifyNewChannels" checked> 寫入前遠端驗證新頻道 UUID（排除 404／型別／跨語言錯誤）</label>
+        <label class="chk"><input type="checkbox" id="renameDefault"> 允許同步更新預設收藏夾名稱／簡介（進階）</label>
       </div>
       <div class="gate" id="unsubGate">
         <div id="unsubGateText"></div>
@@ -222,6 +253,7 @@
 <script>
 'use strict';
 /* __INJECT_SIGNER__ */
+/* __INJECT_PRODUCTS__ */
 /* __INJECT_PROTOCOL__ */
 /* __INJECT_AI_HELPER__ */
 /* __INJECT_RECONCILE__ */
@@ -232,10 +264,27 @@ const PORTAL_PRIMARY = _B('aHR0cHM6Ly9hcGkuZnJkaWMuY29t');
 const PORTAL_ALT = _B('aHR0cHM6Ly9hcGkuZXNkaWN0LmNu');
 const HDR_TZ = _B('RXVkaWNUaW1lem9uZQ==');
 const HDR_UA = _B('RXVkaWNVc2VyQWdlbnQ=');
-const UA_EN = '/' + _B('ZXVzb2Z0X3RpbmdfZW5fZGVza3RvcA==') + '/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
-const UA_ES = '/' + _B('ZXVzb2Z0X3RpbmdfZXNfZGVza3RvcA==') + '/26.11.1/9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00/eico//';
+const UA_STAMP = _B('MjYuMTEuMQ==');
+const UA_DEV = '9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00';
 const STATION_RELAY = 'https://ting-export-relay-1.b921603.workers.dev/relay?';
 const LOCAL_BASE = 'http://127.0.0.1:8788';
+
+function getSelectedLang() {
+  const sel = $('lang').value;
+  if (sel === 'custom') {
+    const customBox = $('customLang');
+    return customBox ? String(customBox.value || '').trim().toLowerCase() : '';
+  }
+  return sel;
+}
+
+function resolveActiveProduct(langInput) {
+  return TingProducts.resolveProduct(langInput);
+}
+
+function buildUaForProduct(prod) {
+  return '/' + prod.tag + '/' + UA_STAMP + '/' + UA_DEV + '/eico//';
+}
 
 const REC = [];
 const _sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -329,15 +378,16 @@ async function _one(ch, portal, headers, method, path, body, timeoutMs, acceptEm
 async function xmit(lang, cred, isVip, method, path, body, opts) {
   const o = opts || {};
   const acceptEmpty = Boolean(o.acceptEmpty);
+  const prod = resolveActiveProduct(lang) || TingProducts.PRODUCTS.en;
   const headers = {
-    Authorization: _E.head(path, cred.token || '', cred.userid || '', !!isVip),
+    Authorization: _E.head(path, cred.token || '', cred.userid || '', !!isVip, { vipKey: prod.vipKey }),
     [HDR_TZ]: '8',
-    [HDR_UA]: lang === 'es' ? UA_ES : UA_EN,
+    [HDR_UA]: buildUaForProduct(prod),
   };
   if (body !== undefined && body !== null) headers['Content-Type'] = 'application/json';
 
   const channels = await resolveChannels();
-  const portals = lang === 'es' ? [PORTAL_ALT, PORTAL_PRIMARY] : [PORTAL_PRIMARY, PORTAL_ALT];
+  const portals = prod.portalIndex === 1 ? [PORTAL_ALT, PORTAL_PRIMARY] : [PORTAL_PRIMARY, PORTAL_ALT];
 
   // Strict sequential failover across channels and retries (never blast credentials in parallel)
   for (let round = 0; round < 2; round++) {
@@ -534,6 +584,13 @@ async function exportLiveDoc(sess, progressBase, progressSpan) {
     throw new Error('COLS_FAILED:' + cresp.code);
   }
   const cols = cj.collections;
+  const prod = resolveActiveProduct(sess.lang) || TingProducts.PRODUCTS.en;
+  if (prod.experimental) {
+    const probe = TingProducts.verifyListeningProbe(cols, prod.id, cj.eicocategories);
+    if (!probe.ok) {
+      throw new Error('PROBE_FAILED:' + prod.id + ':' + probe.reason);
+    }
+  }
   stage('清單就緒（' + cols.length + ' 個收藏夾）', true);
 
   const collections = [];
@@ -595,8 +652,8 @@ async function exportLiveDoc(sess, progressBase, progressSpan) {
   } catch (_) {}
 
   return TingProtocol.buildDocument({
-    lang: sess.lang,
-    label: sess.lang === 'es' ? '每日西语听力' : '每日英语听力',
+    lang: prod.id,
+    label: prod.label,
     account: maskAccount(sess.account),
     collections,
     flatSubscribes,
@@ -604,6 +661,29 @@ async function exportLiveDoc(sess, progressBase, progressSpan) {
     childCountDrifts,
     detailMismatches,
   });
+}
+
+async function fetchChannelGroupWeb(sess, uuid) {
+  const cleanUuid = String(uuid || '').trim();
+  if (!cleanUuid) return { ok: false, exists: false, status: 400, uuid: '', error: 'empty_uuid' };
+  try {
+    const r = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/channelgroup/' + encodeURIComponent(cleanUuid));
+    if (r.code !== 200) return { ok: false, exists: false, status: r.code, uuid: cleanUuid, error: 'HTTP ' + r.code };
+    const j = jp(r.text);
+    if (!j || typeof j !== 'object') return { ok: false, exists: false, status: r.code, uuid: cleanUuid, error: 'invalid_json' };
+    if (typeof j.code === 'number' && j.code !== 200) {
+      return { ok: false, exists: false, status: r.code, code: j.code, uuid: cleanUuid, error: j.msg || ('code=' + j.code) };
+    }
+    const data = (j.data && typeof j.data === 'object' && !Array.isArray(j.data)) ? j.data : j;
+    const resUuid = String(data.uuid || data.id || '').trim();
+    const title = TingProtocol.normalizeTitle(data.title || data.name || data.specialtitle || '');
+    const itemType = TingProtocol.parseItemType(data.item_type);
+    const language = data.language != null ? String(data.language).trim().toLowerCase() : '';
+    if (!resUuid && !title) return { ok: false, exists: false, status: r.code, uuid: cleanUuid, error: 'empty_record' };
+    return { ok: true, exists: true, status: r.code, uuid: resUuid || cleanUuid, item_type: itemType, language, title };
+  } catch (e) {
+    return { ok: false, exists: false, status: 0, uuid: cleanUuid, error: String(e && e.message ? e.message : e) };
+  }
 }
 
 function createWebAdapter(sess) {
@@ -624,6 +704,7 @@ function createWebAdapter(sess) {
   return {
     exportTree: () => exportLiveDoc(sess, 80, 18),
     getCollectionDetail: async (cid) => { await _sleep(150); return fetchDetailWeb(sess, cid); },
+    getChannelGroup: async (uuid) => { await _sleep(120); return fetchChannelGroupWeb(sess, uuid); },
     createCollection: async (name, description) => {
       await _sleep(200);
       const r = await xmit(sess.lang, sess.cred, sess.isVip, 'PUT', '/api/v5/ting/subscribecollection', { name, description: description || '' });
@@ -679,8 +760,11 @@ function countMultiCollectionChannels(doc) {
 async function runExport() {
   const account = $('account').value.trim();
   const password = $('password').value;
-  const lang = $('lang').value;
+  const rawLang = getSelectedLang();
+  const prod = resolveActiveProduct(rawLang);
   if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
+  if (!prod) { say('請輸入合法的語言代碼（支援 en / es / fr / de 或 2–8 碼小寫實驗代碼）', 'err'); return; }
+  const lang = prod.id;
   _cachedChannels = null;
   $('go').disabled = true;
   $('result').style.display = 'none';
@@ -719,9 +803,11 @@ async function runExport() {
     say(integ.complete ? '✓ 匯出完成（Protocol v2）' : '⚠ 匯出完成，但偵測到部分收藏夾異常或孤兒頻道', integ.complete ? 'ok' : 'warn');
   } catch (e) {
     stage('發生錯誤');
-    if (String(e && e.message) === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
-    else if (String(e && e.message).startsWith('COLS_FAILED:')) say('收藏夾清單讀取失敗（HTTP ' + e.message.split(':')[1] + '）。', 'err');
-    else if (String(e && e.message).includes('BUSY')) say('連線多次未成功。請稍候再試，或啟動本地通道。', 'err');
+    const em = String(e && e.message);
+    if (em === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
+    else if (em.startsWith('PROBE_FAILED:')) say('實驗語言代碼探測未通過（' + em.slice('PROBE_FAILED:'.length) + '），伺服器不支援此聽力代碼。', 'err');
+    else if (em.startsWith('COLS_FAILED:')) say('收藏夾清單讀取失敗（HTTP ' + em.split(':')[1] + '）。', 'err');
+    else if (em.includes('BUSY')) say('連線多次未成功。請稍候再試，或啟動本地通道。', 'err');
     else say('匯出沒有成功，請稍後再試。', 'err');
     showDetail();
   }
@@ -798,17 +884,36 @@ function handleDownloadAiPrompt() {
   }
   const tpl = $('aiTemplate') ? $('aiTemplate').value : '';
   const built = TingAiHelper.buildOrganizerPrompt(LAST_DOC, tpl);
-  const lang = (LAST_DOC && LAST_DOC.lang) || $('lang').value;
+  const lang = (LAST_DOC && LAST_DOC.lang) || getSelectedLang() || 'en';
   saveFile('ting-ai-prompt-' + lang + '-' + new Date().toISOString().slice(0, 10) + '.txt', built.prompt, 'text/plain;charset=utf-8');
   $('aiCopyStatus').textContent = '✓ 已下載 AI 整理提示詞（' + built.channelCount + ' 頻道，約 ' + built.charCount.toLocaleString() + ' 字）。';
+}
+
+function readImportOptions() {
+  const modeEl = $('importMode');
+  const stratEl = $('mergeStrategy');
+  const noNewEl = $('noNewSubscribes');
+  const verifyNewEl = $('verifyNewChannels');
+  const renameDefEl = $('renameDefault');
+  const allowUnsubEl = $('allowUnsub');
+  const mode = (modeEl && modeEl.value === 'merge') ? 'merge' : 'replace';
+  const conflictStrategy = (stratEl && stratEl.value === 'suffix') ? 'suffix' : 'merge';
+  const allowNewSubscribes = !(noNewEl && Boolean(noNewEl.checked));
+  const verifyNewChannels = verifyNewEl ? Boolean(verifyNewEl.checked) : (mode === 'merge');
+  const renameDefault = renameDefEl ? Boolean(renameDefEl.checked) : false;
+  const allowUnsubscribe = allowUnsubEl ? Boolean(allowUnsubEl.checked) : false;
+  return { mode, conflictStrategy, allowNewSubscribes, verifyNewChannels, renameDefault, allowUnsubscribe };
 }
 
 async function runPreviewDiff() {
   const account = $('account').value.trim();
   const password = $('password').value;
-  const lang = $('lang').value;
+  const rawLang = getSelectedLang();
+  const prod = resolveActiveProduct(rawLang);
   const rawText = $('importJson').value.trim();
   if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
+  if (!prod) { say('請輸入合法的語言代碼（支援 en / es / fr / de 或 2–8 碼小寫實驗代碼）', 'err'); return; }
+  const lang = prod.id;
   if (!rawText) { say('請先上傳或貼上目標分類樹 JSON（或 AI 回覆內容）', 'err'); return; }
 
   // Fast local JSON extraction check before hitting the network
@@ -822,6 +927,7 @@ async function runPreviewDiff() {
     return;
   }
 
+  const impOpts = readImportOptions();
   _cachedChannels = null;
   $('previewDiff').disabled = true;
   $('applyDiff').disabled = true;
@@ -835,11 +941,16 @@ async function runPreviewDiff() {
   try {
     const sess = await ensureSession(lang, account, password);
     prog(24);
-    const liveDoc = await exportLiveDoc(sess, 26, 62);
+    const liveDoc = await exportLiveDoc(sess, 26, 56);
     LIVE_BACKUP_DOC = liveDoc;
     $('dlBackup').disabled = false;
 
-    const hydrated = TingAiHelper.hydrateDesiredDocument(rawText, liveDoc, { lang });
+    const hydrated = TingAiHelper.hydrateDesiredDocument(rawText, liveDoc, {
+      lang,
+      allowNewSubscribes: impOpts.allowNewSubscribes,
+      preserveDefaultName: impOpts.renameDefault,
+      omitDefaultInbox: impOpts.mode === 'merge',
+    });
     if (!hydrated.ok) {
       renderChips([['驗證失敗 ✗', 'w']], 'importChips');
       $('diffSummary').textContent = '✗ 目標檔驗證失敗：\n  - ' + hydrated.errors.join('\n  - ');
@@ -852,14 +963,21 @@ async function runPreviewDiff() {
     }
     const desired = hydrated.doc;
 
-    const allowUnsub = Boolean($('allowUnsub').checked);
-    const plan = TingReconcile.planReconcile(liveDoc, desired, { allowUnsubscribe: allowUnsub });
+    const plan = TingReconcile.planReconcile(liveDoc, desired, {
+      mode: impOpts.mode,
+      conflictStrategy: impOpts.conflictStrategy,
+      allowUnsubscribe: impOpts.allowUnsubscribe,
+      allowNewSubscribes: impOpts.allowNewSubscribes,
+      renameDefault: impOpts.renameDefault,
+    });
     LAST_PLAN = plan;
     LAST_DESIRED = desired;
 
-    const targetCols = (desired && Array.isArray(desired.collections)) ? desired.collections.length : 0;
-    const targetMulti = plan.ok ? (plan.multi_collection_count || 0) : countMultiCollectionChannels(desired);
+    const effectiveDesired = (plan.mode === 'merge' && plan.merged_desired) ? plan.merged_desired : desired;
+    const targetCols = (effectiveDesired && Array.isArray(effectiveDesired.collections)) ? effectiveDesired.collections.length : 0;
+    const targetMulti = plan.ok ? (plan.multi_collection_count || 0) : countMultiCollectionChannels(effectiveDesired);
     const importChips = [
+      [impOpts.mode === 'merge' ? '合併匯入模式' : '完整整理模式', impOpts.mode === 'merge' ? 'g' : ''],
       ['目標 ' + targetCols + ' 夾', ''],
       ['跨夾頻道 ' + targetMulti, targetMulti > 0 ? 'g' : ''],
     ];
@@ -871,22 +989,46 @@ async function runPreviewDiff() {
       if (plan.unsubscribes && plan.unsubscribes.length > 0) {
         importChips.push(['退訂風險 ' + plan.unsubscribes.length, 'w']);
       }
+      if (plan.new_subscribes && plan.new_subscribes.length > 0) {
+        importChips.push(['新頻道 ' + plan.new_subscribes.length, plan.blocked_code === 'NEW_SUBSCRIBES_BLOCKED' ? 'w' : '']);
+      }
     }
+
+    let verifyPrefix = '';
+    let verifyFailed = false;
+    if (plan.ok && !plan.blocked && impOpts.verifyNewChannels && plan.new_subscribes && plan.new_subscribes.length > 0) {
+      stage('遠端驗證 ' + plan.new_subscribes.length + ' 個新頻道 UUID');
+      const vres = await TingReconcile.verifyNewChannels(createWebAdapter(sess), plan, liveDoc.lang);
+      if (!vres.ok) {
+        verifyFailed = true;
+        importChips.push(['遠端驗證失敗 ✗', 'w']);
+        verifyPrefix = '🛑 寫入前遠端驗證失敗（已阻擋無效／不相容新頻道）：\n' +
+          vres.rejected.map((r) => '  - ' + r.uuid + ' [' + r.reason + ']：' + r.message).join('\n') + '\n\n';
+      } else {
+        importChips.push(['新頻道驗證 ✓', 'g']);
+        verifyPrefix = '✓ 寫入前遠端驗證通過：' + vres.verified.length + ' 個新頻道皆存在且語言／型別相容。\n\n';
+      }
+    }
+
     renderChips(importChips, 'importChips');
     const hydPrefix = hydrated.warnings.length
       ? '✨ 容錯補全提示：\n' + hydrated.warnings.map((w) => '  - ' + w).join('\n') + '\n\n'
       : '';
-    $('diffSummary').textContent = hydPrefix + TingReconcile.formatPlanSummary(plan);
+    $('diffSummary').textContent = verifyPrefix + hydPrefix + TingReconcile.formatPlanSummary(plan);
     $('importResult').style.display = 'block';
     prog(100);
-    stage('Dry-Run 差異計算完成', true);
+    stage(verifyFailed ? '遠端驗證未通過' : 'Dry-Run 差異計算完成', !verifyFailed);
 
     if (!plan.ok) {
       say('對帳驗證未通過，請檢視下方細節。', 'err');
-    } else if (plan.unsubscribes && plan.unsubscribes.length > 0 && !allowUnsub) {
+    } else if (plan.blocked && plan.blocked_code === 'NEW_SUBSCRIBES_BLOCKED') {
+      say('已由防幻覺守衛攔截未知新頻道（未執行寫入）。', 'warn');
+    } else if (plan.unsubscribes && plan.unsubscribes.length > 0 && !impOpts.allowUnsubscribe) {
       $('unsubGateText').textContent = '⚠ 偵測到 ' + plan.unsubscribes.length + ' 個既有頻道不在目標分類樹中，套用後將會永久退訂。請補回目標檔，或勾選確認後重新預覽：';
       $('unsubGate').style.display = 'block';
       say('已由安全閘門攔截退訂風險（未執行寫入）。', 'warn');
+    } else if (verifyFailed) {
+      say('寫入前遠端驗證失敗，已阻擋無效或不相容的新頻道 UUID。', 'err');
     } else if (!plan.hasChanges) {
       say('✓ 線上狀態與目標完全一致，無需寫入。', 'ok');
     } else {
@@ -895,7 +1037,9 @@ async function runPreviewDiff() {
     }
   } catch (e) {
     stage('預覽失敗');
-    if (String(e && e.message) === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
+    const em = String(e && e.message);
+    if (em === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
+    else if (em.startsWith('PROBE_FAILED:')) say('實驗語言代碼探測未通過（' + em.slice('PROBE_FAILED:'.length) + '），伺服器不支援此聽力代碼。', 'err');
     else say('預覽差異失敗：' + (e && e.message ? e.message : '未知錯誤'), 'err');
     showDetail();
   }
@@ -907,9 +1051,13 @@ async function runApplyDiff() {
     say('請先執行「預覽差異（Dry-Run）」並確認有待套用變更。', 'err');
     return;
   }
-  const allowUnsub = Boolean($('allowUnsub').checked);
-  if (LAST_PLAN.unsubscribes && LAST_PLAN.unsubscribes.length > 0 && !allowUnsub) {
+  const impOpts = readImportOptions();
+  if (LAST_PLAN.unsubscribes && LAST_PLAN.unsubscribes.length > 0 && !impOpts.allowUnsubscribe) {
     say('退訂安全閘門未解鎖，已取消套用。', 'err');
+    return;
+  }
+  if (LAST_PLAN.blocked_code === 'NEW_SUBSCRIBES_BLOCKED') {
+    say('防幻覺守衛已攔截未知新頻道，無法套用。', 'err');
     return;
   }
 
@@ -932,7 +1080,15 @@ async function runApplyDiff() {
       adapter,
       LIVE_BACKUP_DOC,
       LAST_DESIRED,
-      { allowUnsubscribe: allowUnsub, batchSize: 25 },
+      {
+        mode: impOpts.mode,
+        conflictStrategy: impOpts.conflictStrategy,
+        allowUnsubscribe: impOpts.allowUnsubscribe,
+        allowNewSubscribes: impOpts.allowNewSubscribes,
+        verifyNewChannels: impOpts.verifyNewChannels,
+        renameDefault: impOpts.renameDefault,
+        batchSize: 25,
+      },
       (m, done) => stage(m, done)
     );
     prog(100);
@@ -969,10 +1125,10 @@ $('password').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && $('paneExport').className.includes('active')) runExport();
 });
 $('dlmd').addEventListener('click', () => {
-  if (LAST_MD) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || $('lang').value) + '-' + new Date().toISOString().slice(0, 10) + '.md', LAST_MD, 'text/markdown;charset=utf-8');
+  if (LAST_MD) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || getSelectedLang() || 'en') + '-' + new Date().toISOString().slice(0, 10) + '.md', LAST_MD, 'text/markdown;charset=utf-8');
 });
 $('dljson').addEventListener('click', () => {
-  if (LAST_JS) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || $('lang').value) + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', LAST_JS, 'application/json');
+  if (LAST_JS) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || getSelectedLang() || 'en') + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', LAST_JS, 'application/json');
 });
 function invalidatePreview() {
   LAST_PLAN = null;
@@ -987,10 +1143,27 @@ function invalidateSession() {
   $('dlBackup').disabled = true;
   invalidatePreview();
 }
+function syncLangCustomUi() {
+  const wrap = $('customLangWrap');
+  if (wrap) wrap.style.display = $('lang').value === 'custom' ? 'block' : 'none';
+}
+function syncImportModeUi() {
+  const wrap = $('mergeStrategyWrap');
+  const modeEl = $('importMode');
+  if (wrap && modeEl) wrap.style.display = modeEl.value === 'merge' ? 'block' : 'none';
+}
 $('importJson').addEventListener('input', invalidatePreview);
-$('lang').addEventListener('change', invalidateSession);
+$('lang').addEventListener('change', () => { syncLangCustomUi(); invalidateSession(); });
+if ($('customLang')) $('customLang').addEventListener('input', invalidateSession);
+if ($('importMode')) $('importMode').addEventListener('change', () => { syncImportModeUi(); invalidatePreview(); });
+if ($('mergeStrategy')) $('mergeStrategy').addEventListener('change', invalidatePreview);
+if ($('noNewSubscribes')) $('noNewSubscribes').addEventListener('change', invalidatePreview);
+if ($('verifyNewChannels')) $('verifyNewChannels').addEventListener('change', invalidatePreview);
+if ($('renameDefault')) $('renameDefault').addEventListener('change', invalidatePreview);
 $('account').addEventListener('input', invalidateSession);
 $('password').addEventListener('input', invalidateSession);
+syncLangCustomUi();
+syncImportModeUi();
 $('toImport').addEventListener('click', () => {
   if (LAST_JS) {
     $('importJson').value = LAST_JS;

@@ -4,13 +4,24 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const Products = require('./lib/products.cjs');
 const X = require('./lib/client.cjs');
 const {
+  ALLOWED_HOSTS,
   ALLOWED_METHODS,
   corsHeaders,
   validateRelayTarget,
   pickForwardHeaders,
 } = require('./lib/relay-guard.cjs');
+
+const RELAY_VERSION = '2.2.0';
+const HEALTH_BODY = JSON.stringify({
+  ok: true,
+  mode: 'server',
+  version: RELAY_VERSION,
+  methods: Array.from(ALLOWED_METHODS),
+  hosts_count: ALLOWED_HOSTS.size,
+});
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -87,7 +98,7 @@ function createServer() {
     }
 
     if (req.method === 'GET' && pathname === '/health') {
-      return send(res, 200, 'application/json', '{"ok":true,"mode":"selfhost"}', cors);
+      return send(res, 200, 'application/json', HEALTH_BODY, cors);
     }
 
     if (pathname === '/relay' && rawSearch) {
@@ -160,7 +171,14 @@ function createServer() {
         try { j = JSON.parse(body); } catch (_) {}
         const account = String((j && j.account) || '').trim();
         const password = String((j && j.password) || '');
-        const lang = (j && j.lang) === 'es' ? 'es' : 'en';
+        const prod = Products.resolveProduct((j && j.lang) || 'en');
+        if (!prod) {
+          return send(res, 400, 'application/json', JSON.stringify({
+            ok: false,
+            error: '不支援的語言版本（支援 en / es / fr / de 或 2–8 碼小寫實驗代碼）',
+          }));
+        }
+        const lang = prod.id;
         if (!account || !password || account.length > 64 || password.length > 128) {
           return send(res, 400, 'application/json', JSON.stringify({
             ok: false,

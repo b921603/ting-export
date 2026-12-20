@@ -38,7 +38,7 @@ jobs:
           ls -lh
           cat SHA256SUMS.txt
 
-      - name: 更新 local-channel 公開 Release（清除過時資產並上傳新版 v2.1）
+      - name: 更新 local-channel 公開 Release（清除過時資產並上傳新版 v2.2）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -47,14 +47,14 @@ jobs:
             TAG="${GITHUB_REF#refs/tags/}"
           fi
           cat <<'EOF' > /tmp/release-notes.md
-          ## 本地網頁通道 v2.1（4 平台免安裝執行檔）
+          ## 本地網頁通道 v2.2（4 平台免安裝執行檔）
 
-          本發行版由 GitHub Actions 自動從 `localrelay/relay.go` 編譯產出，提供本機 `127.0.0.1:8788` 嚴格白名單中繼通道（支援 GET / POST / PUT / DELETE / OPTIONS 與完整 Protocol v2 匯出與對帳寫入），讓網頁版直連本機、零雲端中轉。
+          本發行版由 GitHub Actions 自動從 `localrelay/relay.go` 編譯產出，提供本機 `127.0.0.1:8788` 嚴格白名單中繼通道（支援 GET / POST / PUT / DELETE / OPTIONS 與完整 Protocol v2 四語聽力匯出、合併匯入與對帳寫入），讓網頁版直連本機、零雲端中轉。
 
-          ### 本版更新（v2.1）
-          - **修復 Windows 11 雙擊閃退**：若連接埠（預設 `8788`）已被占用或啟動失敗，改為顯示清楚的中文排錯提示並等待按 Enter 才關閉視窗。
+          ### 本版更新（v2.2）
+          - **`/health` 能力握手協議升級**：回傳 `version: "2.2.0"`、完整允許方法陣列 `methods` 與白名單主機數量 `hosts_count`，與 Cloudflare Worker、Node 本機通道及自架服務三方完全一致。
           - **4 平台全新編譯與完整校驗**：提供 `windows/amd64`、`darwin/arm64`（Apple Silicon）、`darwin/amd64`（Intel Mac）、`linux/amd64` 及 `SHA256SUMS.txt`。
-          - **零第三方依賴 + 嚴格 SSRF 防護**：僅監聽 `127.0.0.1`，僅放行合法 API 路徑並通過全套 Go 單元測試。
+          - **Windows 11 友善排錯 + 零第三方依賴 + 嚴格 SSRF 防護**：僅監聽 `127.0.0.1`，連接埠占用時顯示中文排錯提示不閃退，通過全套 Go 單元測試。
 
           ### Windows 11 SmartScreen 解鎖說明
           因個人開源專案未購買付費商業憑證，Windows 11 首次雙擊 `.exe` 時可能跳出「Windows 已保護您的電腦」提示：
@@ -76,5 +76,5 @@ jobs:
           fi
           gh release create "$TAG" dist/* \
             --target "${GITHUB_SHA}" \
-            --title "本地網頁通道 v2.1（4 平台免安裝執行檔）" \
+            --title "本地網頁通道 v2.2（4 平台免安裝執行檔）" \
             --notes-file /tmp/release-notes.md

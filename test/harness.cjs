@@ -45,16 +45,21 @@ function el(id) {
 const els = {};
 const ids = [
   'tabExportBtn', 'tabImportBtn', 'paneExport', 'paneImport',
-  'lang', 'account', 'password', 'go', 'bar', 'msg', 'result',
+  'lang', 'customLangWrap', 'customLang', 'account', 'password', 'go', 'bar', 'msg', 'result',
   'chips', 'prev', 'dlmd', 'dljson', 'toImport',
   'aiCard', 'copyAiPrompt', 'dlAiPrompt', 'aiCopyStatus', 'aiAdvDetails', 'aiTemplate', 'resetAiTemplate', 'copyAiPromptAdv',
-  'importFile', 'importJson', 'unsubGate', 'unsubGateText', 'allowUnsub',
+  'importFile', 'importJson', 'importMode', 'mergeStrategyWrap', 'mergeStrategy',
+  'noNewSubscribes', 'verifyNewChannels', 'renameDefault',
+  'unsubGate', 'unsubGateText', 'allowUnsub',
   'previewDiff', 'dlBackup', 'applyDiff', 'importResult', 'importChips', 'diffSummary',
   'stage', 'detailbox', 'detail',
 ];
 for (const id of ids) els[id] = el(id);
 els.paneExport.className = 'pane active';
 els.lang.value = 'en';
+els.importMode.value = 'replace';
+els.mergeStrategy.value = 'merge';
+els.verifyNewChannels.checked = true;
 els.account.value = 'tester@example.com';
 els.password.value = 'hunter2';
 
@@ -129,6 +134,13 @@ async function fetchStub(url, opts) {
   }
   if (p === '/api/v5/ting/subscribes' && method === 'GET') {
     return { status: 200, text: async () => JSON.stringify(allSubs()) };
+  }
+  if (p.startsWith('/api/v5/ting/channelgroup/') && method === 'GET') {
+    const cid = decodeURIComponent(p.slice('/api/v5/ting/channelgroup/'.length));
+    if (cid === 'ch-merge-valid') {
+      return { status: 200, text: async () => JSON.stringify({ uuid: cid, item_type: 7, language: 'en', title: 'Valid Shared Show' }) };
+    }
+    return { status: 404, text: async () => JSON.stringify({ code: 404, msg: 'not found' }) };
   }
   if (p === '/api/v5/ting/subscribecollection' && method === 'PUT') {
     const j = JSON.parse(body);
@@ -441,5 +453,86 @@ try {
   if (state.collections.some((c) => c.uuid === 'c2')) fail('舊夾 c2 未刪除');
 
   console.log('✓ Import/Reconcile Web E2E 通過（自動備份 + 6 階段套用 + 200 空回應排序 + 最終零差異驗證）');
+
+  // 4. Test Web allowNewSubscribes=false anti-hallucination guard (blocks fabricated { uuid, item_type: 7 })
+  els.noNewSubscribes.checked = true;
+  els.noNewSubscribes._handlers.change();
+  const fabricatedPayload = {
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      { id: 'def-0', name: '默认收藏夹', is_default: true, channels: [{ uuid: 'ch-0', item_type: 1 }] },
+      { name: '全新整理夾', channels: ['ch-3', 'ch-2', 'ch-1', { uuid: 'fake-hallucinated-999', item_type: 7 }] },
+      { id: 'c1', name: '改名後的夾一', channels: ['ch-1'] },
+    ],
+  };
+  els.importJson.value = JSON.stringify(fabricatedPayload);
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 250));
+  if (!els.applyDiff.disabled || !els.diffSummary.textContent.includes('fake-hallucinated-999')) {
+    fail('Web 防幻覺守衛未攔截偽造新頻道: ' + els.diffSummary.textContent);
+  }
+  els.noNewSubscribes.checked = false;
+  els.noNewSubscribes._handlers.change();
+  console.log('✓ Web 防幻覺守衛（allowNewSubscribes=false）攔截偽造 UUID 測試通過');
+
+  // 5. Test Web Merge Import mode + pre-write remote verification (bogus rejected, valid merged with 0 removals/deletes)
+  els.importMode.value = 'merge';
+  els.importMode._handlers.change();
+  els.mergeStrategy.value = 'merge';
+  els.verifyNewChannels.checked = true;
+
+  // 5a. Bogus new UUID rejected by pre-write remote verification
+  els.importJson.value = JSON.stringify({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [{ name: '朋友推薦', channels: [{ uuid: 'bogus-404-uuid', item_type: 7 }] }],
+  });
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 300));
+  if (!els.applyDiff.disabled || !els.diffSummary.textContent.includes('bogus-404-uuid')) {
+    fail('Web 寫入前遠端驗證未攔截 404 無效新頻道: ' + els.diffSummary.textContent);
+  }
+
+  // 5b. Valid new UUID merges cleanly into existing folder + creates new folder with zero removals/deletes
+  els.importJson.value = JSON.stringify({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      { name: '改名後的夾一', channels: [{ uuid: 'ch-merge-valid', item_type: 7, title: 'Valid Shared Show' }] },
+      { name: '朋友分享夾', channels: [{ uuid: 'ch-merge-valid', item_type: 7, title: 'Valid Shared Show' }] },
+    ],
+  });
+  els.previewDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 300));
+  if (els.applyDiff.disabled) fail('Web 合併匯入合法預覽後 applyDiff 未啟用: ' + els.msg.textContent + ' | ' + els.diffSummary.textContent);
+  els.applyDiff._handlers.click();
+  await new Promise((r) => setTimeout(r, 500));
+  if (!els.msg.className.includes('ok') || !els.msg.textContent.includes('0')) {
+    fail('Web 合併匯入套用未達零差異: ' + els.msg.textContent);
+  }
+  const mergedExisting = state.collections.find((c) => c.uuid === 'c1');
+  if (!mergedExisting || mergedExisting.channels.map((x) => x.uuid).join(',') !== 'ch-1,ch-merge-valid') {
+    fail('Web 合併匯入未保留既有頻道並附加新頻道: ' + JSON.stringify(mergedExisting));
+  }
+  if (!state.collections.some((c) => c.title === '朋友分享夾')) {
+    fail('Web 合併匯入未建立新收藏夾');
+  }
+  console.log('✓ Web 合併匯入（Merge Mode + 寫入前遠端驗證 + 零刪除零退訂 + 零差異）測試通過');
+
+  // 6. Test 4-language listening (fr & de) exports use proper ting_fr / ting_de UA headers
+  const UA_HDR = B('RXVkaWNVc2VyQWdlbnQ=');
+  for (const testLang of ['fr', 'de']) {
+    const beforeLen = fetchLog.length;
+    els.lang.value = testLang;
+    els.lang._handlers.change();
+    els.go._handlers.click();
+    await new Promise((r) => setTimeout(r, 350));
+    if (!els.msg.className.includes('ok')) fail(`${testLang} 匯出失敗: ${els.msg.textContent}`);
+    const newCalls = fetchLog.slice(beforeLen);
+    const hasTag = newCalls.some((f) => f.headers && String(f.headers[UA_HDR] || '').includes(`_ting_${testLang}_desktop`));
+    if (!hasTag) fail(`${testLang} 匯出未使用 ting_${testLang} UA 標頭`);
+  }
+  console.log('✓ Web 四語聽力（fr / de）UA 標頭與匯出流程測試通過');
   console.log('✓✓✓ 全站端到端測試全綠');
 })().catch((e) => { console.error('✗ 例外:', e); process.exit(1); });

@@ -34,6 +34,10 @@ function makeMockAdapter(initialCols, hooks = {}) {
       if (!c) throw new Error('not found: ' + cid);
       return { id: c.id, name: c.name, child_count: c.channels.length, channels: JSON.parse(JSON.stringify(c.channels)) };
     },
+    async getChannelGroup(uuid) {
+      if (hooks.getChannelGroup) return hooks.getChannelGroup(uuid, state);
+      return { ok: true, exists: true, status: 200, uuid, item_type: null, language: 'en', title: 'Remote ' + uuid };
+    },
     async createCollection(name, description) {
       const id = 'created-' + (state.nextId++);
       state.log.push({ op: 'create', id, name, description });
@@ -288,4 +292,167 @@ test('chain rename_from (Old A -> Old B, Old B -> New C) passes Phase 6 zero_dif
   assert.equal(res.remaining_diff.warnings.length, 0);
   assert.equal(res.plan.creates.length, 0);
   assert.equal(res.plan.deletes.length, 0);
+});
+
+test('merge mode (conflictStrategy=merge & suffix) preserves all live folders/channels with 0 removes/deletes/unsubscribes and zero_diff', async () => {
+  const adapter = makeMockAdapter(BASE_COLS);
+  const live = await adapter.exportTree();
+  const incoming = {
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      {
+        id: 'foreign-id-1',
+        rename_from: 'Ignored Rename',
+        name: 'Old A',
+        description: 'foreign desc should not overwrite live',
+        channels: [
+          { uuid: 'u3', item_type: 1, title: 'Ch3' },
+          { uuid: 'u-new-1', item_type: 7, title: 'New Shared 1' },
+        ],
+      },
+      {
+        id: 'foreign-id-2',
+        name: 'Friend Folder',
+        description: 'From friend',
+        channels: [
+          { uuid: 'u-new-2', item_type: 1, title: 'New Shared 2' },
+        ],
+      },
+    ],
+  };
+
+  const planMerge = R.planReconcile(live, incoming, { mode: 'merge', conflictStrategy: 'merge' });
+  assert.equal(planMerge.ok, true);
+  assert.equal(planMerge.blocked, false);
+  assert.equal(planMerge.removes.length, 0);
+  assert.equal(planMerge.deletes.length, 0);
+  assert.equal(planMerge.unsubscribes.length, 0);
+  assert.equal(planMerge.updates.length, 0);
+  assert.equal(planMerge.creates.length, 1);
+  assert.equal(planMerge.creates[0].name, 'Friend Folder');
+
+  const applied = await R.applyReconcile(adapter, live, incoming, { mode: 'merge', conflictStrategy: 'merge' });
+  assert.equal(applied.applied, true);
+  assert.equal(applied.zero_diff, true);
+  const oldA = adapter.state.collections.find((c) => c.id === 'old-a');
+  assert.deepEqual(oldA.channels.map((x) => x.uuid), ['u3', 'u-new-1']);
+  assert.equal(oldA.description, 'old desc');
+  const friend = adapter.state.collections.find((c) => c.name === 'Friend Folder');
+  assert.deepEqual(friend.channels.map((x) => x.uuid), ['u-new-2']);
+  // Live Old B still completely intact!
+  assert.equal(adapter.state.collections.some((c) => c.id === 'old-b'), true);
+
+  // Now test conflictStrategy='suffix' on same live state
+  const adapter2 = makeMockAdapter(BASE_COLS);
+  const live2 = await adapter2.exportTree();
+  const appliedSuffix = await R.applyReconcile(adapter2, live2, incoming, {
+    mode: 'merge',
+    conflictStrategy: 'suffix',
+    suffixLabel: ' (Import)',
+  });
+  assert.equal(appliedSuffix.zero_diff, true);
+  assert.equal(appliedSuffix.plan.removes.length, 0);
+  assert.equal(appliedSuffix.plan.deletes.length, 0);
+  assert.equal(adapter2.state.collections.some((c) => c.name === 'Old A' && c.channels.length === 1), true);
+  assert.equal(adapter2.state.collections.some((c) => c.name === 'Old A (Import)' && c.channels.length === 2), true);
+});
+
+test('anti-hallucination guard (allowNewSubscribes=false) hard-blocks unknown UUIDs with NEW_SUBSCRIBES_BLOCKED and 0 writes', async () => {
+  const adapter = makeMockAdapter(BASE_COLS);
+  const live = await adapter.exportTree();
+  const withFake = {
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      { id: 'def', name: '默认收藏夹', is_default: true, channels: [{ uuid: 'u1', item_type: 1 }, { uuid: 'u2', item_type: 7 }] },
+      { id: 'old-a', name: 'Old A', channels: [{ uuid: 'u3', item_type: 1 }, { uuid: 'fake-ai-uuid', item_type: 7 }] },
+      { id: 'old-b', name: 'Old B', channels: [{ uuid: 'u4', item_type: 7 }] },
+    ],
+  };
+
+  const plan = R.planReconcile(live, withFake, { allowNewSubscribes: false });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.blocked, true);
+  assert.equal(plan.blocked_code, 'NEW_SUBSCRIBES_BLOCKED');
+  assert.ok(R.formatPlanSummary(plan).includes('fake-ai-uuid'));
+
+  await assert.rejects(
+    () => R.applyReconcile(adapter, live, withFake, { allowNewSubscribes: false }),
+    (err) => err.code === 'NEW_SUBSCRIBES_BLOCKED'
+  );
+  assert.equal(adapter.state.log.length, 0, 'Zero writes when NEW_SUBSCRIBES_BLOCKED');
+});
+
+test('verifyNewChannels & pre-write gate reject 404 dead UUIDs, item_type mismatches, and cross-language channels before any write', async () => {
+  const remoteDb = {
+    'dead-404': { ok: false, exists: false, status: 404, uuid: 'dead-404', error: 'HTTP 404' },
+    'wrong-type': { ok: true, exists: true, status: 200, uuid: 'wrong-type', item_type: 1, language: 'en', title: 'Single' },
+    'wrong-lang': { ok: true, exists: true, status: 200, uuid: 'wrong-lang', item_type: 7, language: 'fr', title: 'French Pod' },
+    'valid-new': { ok: true, exists: true, status: 200, uuid: 'valid-new', item_type: 7, language: 'en', title: 'Valid EN' },
+  };
+  const adapter = makeMockAdapter(BASE_COLS, {
+    getChannelGroup: async (uuid) => remoteDb[uuid] || { ok: false, exists: false, status: 404, uuid, error: 'HTTP 404' },
+  });
+  const live = await adapter.exportTree();
+  const incomingBad = {
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      {
+        name: 'Friend Pack',
+        channels: [
+          { uuid: 'dead-404', item_type: 7 },
+          { uuid: 'wrong-type', item_type: 7 },
+          { uuid: 'wrong-lang', item_type: 7 },
+          { uuid: 'valid-new', item_type: 7 },
+        ],
+      },
+    ],
+  };
+
+  const plan = R.planReconcile(live, incomingBad, { mode: 'merge' });
+  const vres = await R.verifyNewChannels(adapter, plan, 'en');
+  assert.equal(vres.ok, false);
+  assert.equal(vres.verified.length, 1);
+  assert.equal(vres.rejected.length, 3);
+  assert.deepEqual(vres.rejected.map((r) => r.reason), ['NOT_FOUND', 'ITEM_TYPE_MISMATCH', 'LANGUAGE_MISMATCH']);
+
+  await assert.rejects(
+    () => R.applyReconcile(adapter, live, incomingBad, { mode: 'merge' }),
+    (err) => err.code === 'NEW_CHANNEL_VERIFY_FAILED'
+  );
+  assert.equal(adapter.state.log.length, 0, 'Zero write calls allowed when pre-write verification fails');
+});
+
+test('opt-in renameDefault=true updates default inbox name/description in Phase 2 and achieves zero_diff', async () => {
+  const adapter = makeMockAdapter(BASE_COLS);
+  const live = await adapter.exportTree();
+  const desired = {
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      {
+        id: 'def',
+        name: 'My Inbox',
+        is_default: true,
+        description: 'Inbox notes',
+        channels: [{ uuid: 'u1', item_type: 1 }, { uuid: 'u2', item_type: 7 }],
+      },
+      { id: 'old-a', name: 'Old A', description: 'old desc', channels: [{ uuid: 'u3', item_type: 1 }] },
+      { id: 'old-b', name: 'Old B', description: '', channels: [{ uuid: 'u4', item_type: 7 }] },
+    ],
+  };
+
+  // Default renameDefault=false -> noop!
+  const noopPlan = R.planReconcile(live, desired);
+  assert.equal(noopPlan.hasChanges, false);
+
+  // Explicit renameDefault=true -> updates default inbox and verifies zero_diff!
+  const res = await R.applyReconcile(adapter, live, desired, { renameDefault: true });
+  assert.equal(res.applied, true);
+  assert.equal(res.zero_diff, true);
+  assert.equal(adapter.state.collections[0].name, 'My Inbox');
+  assert.equal(adapter.state.collections[0].description, 'Inbox notes');
+  assert.equal(adapter.state.log.some((x) => x.op === 'update' && x.id === 'def'), true);
 });

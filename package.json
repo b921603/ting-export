@@ -1,7 +1,7 @@
 {
   "name": "ting-export",
-  "version": "2.1.0",
-  "description": "英語聽力／西語聽力 訂閱與收藏夾分類樹 匯出備份與整理工具（網頁版 + CLI）",
+  "version": "2.2.0",
+  "description": "四語聽力（英／西／法／德）訂閱與收藏夾分類樹 匯出備份與整理工具（網頁版 + CLI）",
   "main": "ting-export.cjs",
   "bin": {
     "ting-export": "./bin.cjs"
@@ -12,7 +12,7 @@
     "reconcile": "node ting-export.cjs reconcile",
     "relay": "node relay-cli.cjs",
     "build": "node scripts/build-web.cjs && node scripts/build-worker.cjs",
-    "test": "node test/harness.cjs && node --test test/protocol.test.cjs test/ai-helper.test.cjs test/relay-ssrf.test.cjs test/reconcile.test.cjs"
+    "test": "node test/harness.cjs && node --test test/products.test.cjs test/protocol.test.cjs test/ai-helper.test.cjs test/relay-ssrf.test.cjs test/reconcile.test.cjs"
   },
   "engines": {
     "node": ">=18"

@@ -302,3 +302,59 @@ test('hydrateDesiredDocument normalizes lang casing, trims whitespace rename_fro
   const hydConflict = AI.hydrateDesiredDocument(conflict, LIVE_DOC);
   assert.equal(hydConflict.ok, false);
 });
+
+test('hydrateDesiredDocument enforces allowNewSubscribes=false even when AI fabricates explicit item_type', () => {
+  const fabricated = JSON.stringify({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      { name: '默认收藏夹', is_default: true, channels: [] },
+      { name: 'All', channels: ['u-inbox', 'u-lex', 'u-hub', { uuid: 'fake-hallucinated-uuid', item_type: 7, title: 'Fake' }] },
+    ],
+  });
+  const blocked = AI.hydrateDesiredDocument(fabricated, LIVE_DOC, { allowNewSubscribes: false });
+  assert.equal(blocked.ok, false);
+  assert.ok(blocked.errors.some((e) => e.includes('fake-hallucinated-uuid') && e.includes('防幻覺')));
+});
+
+test('hydrateDesiredDocument respects preserveDefaultName and preserves explicit custom default inbox names', () => {
+  const renameAlias = JSON.stringify({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      { name: '預設收藏夾', is_default: true, channels: ['u-inbox'] },
+      { name: 'Old Tech', channels: ['u-lex', 'u-hub'] },
+    ],
+  });
+  const preserved = AI.hydrateDesiredDocument(renameAlias, LIVE_DOC, { preserveDefaultName: true });
+  assert.equal(preserved.ok, true, preserved.errors.join('; '));
+  assert.equal(preserved.doc.collections[0].name, '預設收藏夾');
+
+  const customName = JSON.stringify({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [
+      { name: 'My Custom Inbox', is_default: true, channels: ['u-inbox'] },
+      { name: 'Old Tech', channels: ['u-lex', 'u-hub'] },
+    ],
+  });
+  const customHyd = AI.hydrateDesiredDocument(customName, LIVE_DOC);
+  assert.equal(customHyd.ok, true, customHyd.errors.join('; '));
+  assert.equal(customHyd.doc.collections[0].name, 'My Custom Inbox');
+});
+
+test('buildCompactPayload and buildOrganizerPrompt preserve fr and de listening language codes', () => {
+  for (const lang of ['fr', 'de']) {
+    const doc = P.buildDocument({
+      lang,
+      collections: [
+        { id: 'd0', name: '默认收藏夹', is_default: true, collection_type: 0, channels: [] },
+        { id: 'c1', name: 'Radio', channels: [{ uuid: lang + '-1', item_type: 7, title: 'Show ' + lang }] },
+      ],
+      flatSubscribes: [{ uuid: lang + '-1', item_type: 7, title: 'Show ' + lang }],
+    });
+    const built = AI.buildOrganizerPrompt(doc);
+    assert.equal(built.compact.lang, lang);
+    assert.ok(built.prompt.includes(`"lang": "${lang}"`));
+  }
+});

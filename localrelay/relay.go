@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const relayVersion = "2.1.0"
+const relayVersion = "2.2.0"
 
 var httpClient = &http.Client{
 	Timeout: 60 * time.Second,
@@ -151,7 +151,7 @@ func main() {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"ok":true,"mode":"local"}`)
+		fmt.Fprintf(w, `{"ok":true,"mode":"local","version":"%s","methods":["GET","POST","PUT","DELETE","OPTIONS"],"hosts_count":2}`, relayVersion)
 	})
 
 	mux.HandleFunc("/relay", func(w http.ResponseWriter, r *http.Request) {

@@ -1,14 +1,17 @@
 <p align="center"><img src="docs/icon-512.png" alt="ting-export logo" width="144"></p>
 
-# ting-export — 英語聽力／西語聽力 訂閱與收藏夾分類樹 匯出備份與整理工具
+# ting-export — 四語聽力（英／西／法／德）訂閱與收藏夾分類樹 匯出備份與整理工具
 
-把你追蹤的**頻道**、**收藏夾分類樹**完整匯出成 Markdown／Protocol v2 JSON 備份，並支援以**宣告式對帳（Reconcile）**安全批次整理收藏夾結構與排序。
+把你追蹤的**頻道**、**收藏夾分類樹**完整匯出成 Markdown／Protocol v2 JSON 備份，並支援以**宣告式對帳（Reconcile）**與**合併匯入（Merge Import）**安全批次整理收藏夾結構與排序。
 
-- **網頁版**：**https://b921603.github.io/ting-export/** — 免安裝，直接在瀏覽器完成「匯出備份（唯讀）」、「一鍵複製 AI 整理提示詞」與「容錯匯入整理（對帳）」，帳密只存在目前分頁記憶體中
-- **AI 輔助整理閉環（v2.1）**：匯出後自動生成高 Token 效率的精簡頻道清單與整理提示詞，一鍵貼給 ChatGPT / Gemini / Claude 整理（預設即引導啟用**一頻多夾**，進階用戶亦可自訂提示詞模板）；貼回 AI 回覆時自動剝離 Markdown 區塊並從線上快照補全 `item_type` 與名稱
+- **四語聽力原生支援（v2.2）**：統一支援**英語（`en`）、西語（`es`）、法語（`fr`）、德語（`de`）**，並支援實驗性自訂聽力代碼與自動探測驗證
+- **無損合併匯入（Merge Import，v2.2）**：匯入分享清單或增量分類時可保留全部既有收藏夾與頻道（零刪除、零退訂），同名夾支援「合併頻道」或「加後綴 `(Import)` 另建」
+- **AI 防幻覺守衛＋寫入前遠端驗證（v2.2）**：可一鍵禁止新增線上未訂閱的新頻道 UUID，並於寫入前以唯讀查詢驗證每個新頻道是否存在、型別與語言是否相容
+- **網頁版**：**https://b921603.github.io/ting-export/** — 免安裝，直接在瀏覽器完成「匯出備份（唯讀）」、「一鍵複製 AI 整理提示詞」與「容錯匯入／合併整理」，帳密只存在目前分頁記憶體中
+- **AI 輔助整理閉環**：匯出後自動生成高 Token 效率的精簡頻道清單與整理提示詞，一鍵貼給 ChatGPT / Gemini / Claude 整理（預設即引導啟用**一頻多夾**，進階用戶亦可自訂提示詞模板）；貼回 AI 回覆時自動剝離 Markdown 區塊並從線上快照補全 `item_type` 與名稱
 - **命令列版（CLI）**：跨平台純 Node.js（Windows / macOS / Linux），零第三方依賴、免下載任何外部二進位檔，含憑證自動刷新
 - **一頻多夾（跨收藏夾歸屬）**：原生支援將同一個跨領域頻道穩定加入多個收藏夾，突破 App 端單向移動限制，整理大體系分類樹不再被迫二選一
-- **安全優先設計**：匯出階段全程唯讀；匯入整理強制先下載線上快照備份、提供 Dry-Run 差異預覽、內建防誤退訂安全閘門，並於 6 階段安全套用後自動驗證差異歸零
+- **安全優先設計**：匯出階段全程唯讀；匯入整理強制先下載線上快照備份、提供 Dry-Run 差異預覽、內建防誤退訂與防幻覺安全閘門，並於 6 階段安全套用後自動驗證差異歸零
 
 ---
 
@@ -48,7 +51,7 @@
 打開 <https://b921603.github.io/ting-export/>：
 
 ### 1. 匯出備份（唯讀）＋ 一鍵複製 AI 整理提示詞
-1. 選擇語言版本（英語／西語）並輸入帳號密碼
+1. 選擇語言版本（英語 `en`／西語 `es`／法語 `fr`／德語 `de`，或自訂實驗語言代碼）並輸入帳號密碼
 2. 點選「匯出分類樹」→ 檢視收藏夾／頻道統計、跨夾頻道數、完整性狀態與預覽
 3. 下載 **Markdown**（人類閱讀備份）或 **JSON (v2)**（完整備份）
 4. **用 AI 整理分類（最省力閉環）**：
@@ -56,10 +59,14 @@
    - **預設即享用「一頻多夾」**：內建提示詞會明確引導 AI 將跨領域優質頻道放入 2～3 個相關收藏夾，並要求保留所有既有頻道 UUID（零誤退訂）
    - **進階自訂提示詞模板**：展開「⚙ 進階：自訂提示詞模板」即可客製自己的分類規則，支援 `{{CHANNELS}}` 佔位符（若省略會自動附於文末），修改會暫存於本分頁 `sessionStorage` 並可隨時「↺ 還原預設」
 
-### 2. 容錯匯入整理（對帳）
+### 2. 容錯匯入整理／合併匯入（對帳）
 1. 切換至「匯入整理（對帳）」分頁，**直接貼上 AI 回覆的整段文字**（支援自動剝離 ```` ```json ... ``` ```` 與說明文字）或上傳 `.json` / `.txt` 檔案
-2. **精簡 UUID 清單自動補全**：AI 只需輸出 `channels: ["uuid1", "uuid2"]`（或 `{ "uuid": "..." }`），工具會在 Dry-Run 階段自動從你的線上快照補全正確的 `item_type`（`1` 或 `7`）、標題與簡介；若包含未訂閱的新頻道，仍強制要求明確提供合法 `item_type`（零幽靈列風險）
-3. **預設收件匣規則**：若 AI 輸出未列出預設收件匣（`默认收藏夹`），工具會自動將其視為清空收件匣 `channels: []`；若因此造成任何既有頻道未被歸入任何自訂夾，**防誤退訂安全閘門**仍會立即攔截並列出遺漏清單
+2. **選擇匯入模式**：
+   - **完整整理（`replace`）**：宣告式同步整個分類樹結構（支援改名、重排、一頻多夾）
+   - **合併匯入（`merge`）**：保留所有既有收藏夾與頻道原順序，僅疊加新收藏夾與新歸屬（零移除、零刪夾、零退訂）；同名收藏夾可選「合併頻道」或「加後綴 `(Import)` 另建」
+3. **防幻覺與寫入前遠端驗證**：
+   - 勾選「嚴格防幻覺守衛」可硬阻擋任何線上尚未訂閱的新頻道 UUID
+   - 預設啟用「寫入前遠端驗證新頻道」，套用前以唯讀查詢自動排除 404 無效 UUID、`item_type` 衝突或跨語言頻道
 4. 按「🔍 預覽差異（Dry-Run）」檢視新建／改名／新增歸屬／移除舊歸屬／刪空舊夾／排序調整清單
 5. 確認無誤後按「🚀 正式套用」→ 自動先下載線上快照備份 → 執行 6 階段安全寫入 → 最終零差異驗證
 
@@ -81,16 +88,21 @@
 git clone https://github.com/b921603/ting-export.git
 cd ting-export
 
-# 1. 匯出備份（唯讀，預設同時輸出 .md 與 .v2.json）
-node ting-export.cjs export -u 你的帳號 -p 你的密碼
+# 1. 匯出備份（唯讀，支援 en / es / fr / de，預設同時輸出 .md 與 .v2.json）
+node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l en
 node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l es
+node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l fr
+node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l de
 node ting-export.cjs export -u 帳號 -p 密碼 -o 我的清單.md --json 我的清單.v2.json
 
 # 2. 宣告式整理：先 Dry-Run 預覽差異（預設不寫入，並自動備份線上快照）
-node ting-export.cjs reconcile -i target.v2.json -u 你的帳號 -p 你的密碼
+node ting-export.cjs reconcile -i target.v2.json -u 你的帳號 -p 你的密碼 --no-new-subscribes
 
 # 3. 確認差異無誤後正式套用（6 階段安全寫入 + 最終零差異驗證）
 node ting-export.cjs reconcile -i target.v2.json -u 你的帳號 -p 你的密碼 --apply
+
+# 4. 無損合併匯入（保留既有結構、寫入前遠端驗證新頻道、零刪除／零退訂）
+node ting-export.cjs reconcile -i friend-pack.v2.json -l en --mode merge --merge-strategy merge --apply
 ```
 
 支援環境變數：`TING_ACCOUNT`、`TING_PASSWORD`（可省略 `-u` / `-p`）、`TING_RUNTIME`（進階選用）。  
@@ -138,7 +150,7 @@ node server.cjs
 ```
 
 ### 重新建置網頁與 Worker（開發者）
-網頁核心邏輯與 CLI 共用 `lib/{signer,protocol,ai-helper,reconcile}.cjs` 單一來源：
+網頁核心邏輯與 CLI 共用 `lib/{signer,products,protocol,ai-helper,reconcile}.cjs` 單一來源：
 ```bash
 npm run build   # 建置 docs/index.html 與 worker/relay.js
 npm test        # 執行全套自動化測試
@@ -151,7 +163,7 @@ npm test        # 執行全套自動化測試
 
 ## 隱私與安全
 
-- **命令列版**：直連目標服務，憑證依帳號與語言獨立快取於 `~/.ting-export/token-{en|es}-<hash>.json`（權限 `0600`），避免多帳號切換互相覆蓋，刪除檔案即登出
+- **命令列版**：直連目標服務，憑證依帳號與語言獨立快取於 `~/.ting-export/token-{en|es|fr|de|...}-<hash>.json`（權限 `0600`），避免多帳號切換互相覆蓋，刪除檔案即登出
 - **網頁版**：帳密僅存在瀏覽器分頁記憶體；逐請求診斷僅存於 `sessionStorage`（關閉分頁即清除），絕不經過任何第三方公開代理
 - **零個人隱私落盤**：匯出 JSON 自動遞迴過濾帳號識別碼、暱稱、頭像等個人識別欄位
 

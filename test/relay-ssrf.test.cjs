@@ -98,7 +98,12 @@ test('relay-cli.cjs live HTTP server enforces CORS methods/headers and rejects S
 
     const health = await httpReq(port, 'GET', '/health');
     assert.equal(health.status, 200);
-    assert.equal(JSON.parse(health.body).ok, true);
+    const hj = JSON.parse(health.body);
+    assert.equal(hj.ok, true);
+    assert.equal(hj.mode, 'local');
+    assert.equal(hj.version, '2.2.0');
+    assert.deepEqual(hj.methods, ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']);
+    assert.equal(hj.hosts_count, 2);
 
     const ssrf = await httpReq(port, 'GET', `/relay?https://${HOST_A}@evil.example/api/v5/ting/subscribes`);
     assert.equal(ssrf.status, 403);
@@ -121,6 +126,15 @@ test('server.cjs serves docs/index.html + favicon.ico + SSRF-safe /relay', async
 
     const fav = await httpReq(port, 'GET', '/favicon.ico?v=1');
     assert.equal(fav.status, 200);
+
+    const health = await httpReq(port, 'GET', '/health');
+    assert.equal(health.status, 200);
+    const hj = JSON.parse(health.body);
+    assert.equal(hj.ok, true);
+    assert.equal(hj.mode, 'server');
+    assert.equal(hj.version, '2.2.0');
+    assert.deepEqual(hj.methods, ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']);
+    assert.equal(hj.hosts_count, 2);
 
     const ssrf = await httpReq(port, 'POST', `/relay?https://${HOST_A}@evil.example/api/v5/ting/subscribes`);
     assert.equal(ssrf.status, 403);
@@ -149,9 +163,41 @@ test('bin.cjs relay and ting-export.cjs relay actually start the local relay ser
       });
       const health = await httpReq(boundPort, 'GET', '/health');
       assert.equal(health.status, 200);
-      assert.equal(JSON.parse(health.body).ok, true);
+      const hj = JSON.parse(health.body);
+      assert.equal(hj.ok, true);
+      assert.equal(hj.version, '2.2.0');
     } finally {
       child.kill();
     }
   }
+});
+
+test('3-way relay parity: relay-guard.cjs, worker/relay.js, and localrelay/relay.go enforce identical hosts, methods & v2.2.0 health', () => {
+  const workerSrc = fs.readFileSync(path.join(__dirname, '..', 'worker', 'relay.js'), 'utf8');
+  const goSrc = fs.readFileSync(path.join(__dirname, '..', 'localrelay', 'relay.go'), 'utf8');
+
+  const expectedHosts = Array.from(guard.ALLOWED_HOSTS).sort();
+  const expectedMethods = Array.from(guard.ALLOWED_METHODS);
+
+  // Extract Worker hosts & methods
+  const wDefault = workerSrc.match(/DEFAULT_HOST\s*=\s*_D\('([^']+)'\)/);
+  const wAlt = workerSrc.match(/ALT_HOST\s*=\s*_D\('([^']+)'\)/);
+  const wMethods = workerSrc.match(/ALLOW_METHODS\s*=\s*'([^']+)'/);
+  const wVersion = workerSrc.match(/RELAY_VERSION\s*=\s*'([^']+)'/);
+  assert.ok(wDefault && wAlt && wMethods && wVersion, 'worker/relay.js missing host/method/version constants');
+  assert.deepEqual([B(wDefault[1]), B(wAlt[1])].sort(), expectedHosts);
+  assert.deepEqual(wMethods[1].split(/,\s*/), expectedMethods);
+  assert.equal(wVersion[1], '2.2.0');
+  assert.ok(workerSrc.includes('hosts_count: ALLOWED_HOSTS.size'));
+
+  // Extract Go relay hosts, methods & version
+  const gDefault = goSrc.match(/defaultHost\s*=\s*b64\("([^"]+)"\)/);
+  const gAlt = goSrc.match(/altHost\s*=\s*b64\("([^"]+)"\)/);
+  const gMethods = goSrc.match(/allowMeths\s*=\s*"([^"]+)"/);
+  const gVersion = goSrc.match(/relayVersion\s*=\s*"([^"]+)"/);
+  assert.ok(gDefault && gAlt && gMethods && gVersion, 'localrelay/relay.go missing host/method/version constants');
+  assert.deepEqual([B(gDefault[1]), B(gAlt[1])].sort(), expectedHosts);
+  assert.deepEqual(gMethods[1].split(/,\s*/), expectedMethods);
+  assert.equal(gVersion[1], '2.2.0');
+  assert.ok(goSrc.includes('"hosts_count":2'));
 });

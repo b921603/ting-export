@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -71,5 +73,22 @@ func TestHttpClientDisablesRedirects(t *testing.T) {
 	}
 	if err := httpClient.CheckRedirect(nil, nil); !errors.Is(err, http.ErrUseLastResponse) {
 		t.Fatalf("expected http.ErrUseLastResponse, got %v", err)
+	}
+}
+
+func TestHealthPayloadContract(t *testing.T) {
+	raw := fmt.Sprintf(`{"ok":true,"mode":"local","version":"%s","methods":["GET","POST","PUT","DELETE","OPTIONS"],"hosts_count":2}`, relayVersion)
+	var payload struct {
+		OK         bool     `json:"ok"`
+		Mode       string   `json:"mode"`
+		Version    string   `json:"version"`
+		Methods    []string `json:"methods"`
+		HostsCount int      `json:"hosts_count"`
+	}
+	if err := json.Unmarshal([]byte(raw), &payload); err != nil {
+		t.Fatalf("invalid health JSON: %v", err)
+	}
+	if !payload.OK || payload.Mode != "local" || payload.Version != "2.2.0" || payload.HostsCount != 2 || len(payload.Methods) != 5 {
+		t.Fatalf("unexpected health contract: %+v", payload)
 	}
 }

@@ -30,6 +30,14 @@ const HDR_TZ = _D('RXVkaWNUaW1lem9uZQ==');
 const HDR_UA = _D('RXVkaWNVc2VyQWdlbnQ=');
 const ALLOW_HEADERS = ['Content-Type', HDR_AUTH, HDR_TZ, HDR_UA].join(', ');
 const ALLOW_METHODS = 'GET, POST, PUT, DELETE, OPTIONS';
+const RELAY_VERSION = '2.2.0';
+const HEALTH_BODY = JSON.stringify({
+  ok: true,
+  mode: 'worker',
+  version: RELAY_VERSION,
+  methods: Array.from(ALLOWED_METHODS),
+  hosts_count: ALLOWED_HOSTS.size,
+});
 
 const BUCKET = new Map();
 function throttled(ip, cap) {
@@ -79,7 +87,7 @@ export default {
       return new Response(PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (u.pathname === '/health') {
-      return new Response('{"ok":true,"mode":"worker"}', { headers: { 'Content-Type': 'application/json', ...cors } });
+      return new Response(HEALTH_BODY, { headers: { 'Content-Type': 'application/json', ...cors } });
     }
     if (u.pathname === '/relay') {
       if (!ALLOWED_METHODS.has(req.method)) return new Response('method not allowed', { status: 405, headers: cors });

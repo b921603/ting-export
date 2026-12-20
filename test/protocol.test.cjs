@@ -144,12 +144,87 @@ test('normalizeDesiredDocument rejects invalid names, duplicate names, and missi
   });
   assert.equal(bad5.ok, false);
 
-  const bad6 = P.normalizeDesiredDocument({
+  const okFr = P.normalizeDesiredDocument({
     schema: 'ting-tree/v2',
     lang: 'fr',
     collections: [],
   });
+  assert.equal(okFr.ok, true);
+  assert.equal(okFr.doc.lang, 'fr');
+
+  const okDe = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'de',
+    collections: [],
+  });
+  assert.equal(okDe.ok, true);
+  assert.equal(okDe.doc.lang, 'de');
+
+  const okExp = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'ja',
+    collections: [],
+  });
+  assert.equal(okExp.ok, true);
+  assert.equal(okExp.doc.lang, 'ja');
+  assert.ok(okExp.warnings.some((w) => w.includes('實驗')));
+
+  const bad6 = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'bad_lang_123',
+    collections: [],
+  });
   assert.equal(bad6.ok, false);
+
+  const badProductMismatch = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'fr',
+    product: 'ting_de',
+    collections: [],
+  });
+  assert.equal(badProductMismatch.ok, false);
+});
+
+test('normalizeDesiredDocument enforces UTF-16 length warnings (>180/>450) and hard ceilings (>200/>512)', () => {
+  const safeMax = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [{ name: 'A'.repeat(180), description: 'B'.repeat(450), channels: [] }],
+  });
+  assert.equal(safeMax.ok, true);
+  assert.equal(safeMax.warnings.length, 0);
+
+  const warnBounds = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [{ name: 'A'.repeat(181), description: 'B'.repeat(451), channels: [] }],
+  });
+  assert.equal(warnBounds.ok, true);
+  assert.equal(warnBounds.warnings.length, 2);
+
+  const atCeil = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [{ name: 'A'.repeat(200), description: 'B'.repeat(512), channels: [] }],
+  });
+  assert.equal(atCeil.ok, true);
+  assert.equal(atCeil.warnings.length, 2);
+
+  const overName = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [{ name: 'A'.repeat(201), description: '', channels: [] }],
+  });
+  assert.equal(overName.ok, false);
+  assert.ok(overName.errors.some((e) => e.includes('200')));
+
+  const overDesc = P.normalizeDesiredDocument({
+    schema: 'ting-tree/v2',
+    lang: 'en',
+    collections: [{ name: 'Valid', description: 'B'.repeat(513), channels: [] }],
+  });
+  assert.equal(overDesc.ok, false);
+  assert.ok(overDesc.errors.some((e) => e.includes('512')));
 });
 
 test('client helpers: accountKey isolation, toIntOrNull, assertWriteOk rejects non-JSON HTML', () => {
@@ -218,7 +293,7 @@ test('client.call preserves multi-byte UTF-8 characters split across TCP chunks'
     return req;
   };
   try {
-    const out = await X.call('GET', '/api/v5/ting/subscribecollections', null, {}, 5000, 'https://api.frdic.com');
+    const out = await X.call('GET', '/api/v5/ting/subscribecollections', null, {}, 5000, X.E.portal);
     assert.equal(out.code, 200);
     assert.equal(out.text, payload);
     assert.equal(out.text.includes('\ufffd'), false);

@@ -2,12 +2,14 @@
 'use strict';
 /* 訂閱與收藏夾分類樹 匯出備份 & 宣告式對帳整理工具（CLI）。
  * 用法：
- *   node ting-export.cjs [export] -u <帳號> -p <密碼> [-l en|es] [-o 輸出.md] [--json 輸出.json]
- *   node ting-export.cjs reconcile -i <目標.v2.json> [-l en|es] [--apply] [--allow-unsubscribe] [--backup 備份.json]
+ *   node ting-export.cjs [export] -u <帳號> -p <密碼> [-l en|es|fr|de] [-o 輸出.md] [--json 輸出.json]
+ *   node ting-export.cjs reconcile -i <目標.v2.json> [-l en|es|fr|de] [--mode replace|merge] [--merge-strategy merge|suffix]
+ *        [--no-new-subscribes] [--verify-new-channels] [--rename-default] [--apply] [--allow-unsubscribe] [--backup 備份.json]
  * 環境變數：TING_ACCOUNT / TING_PASSWORD / TING_RUNTIME（選用）。 */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const Products = require('./lib/products.cjs');
 const X = require('./lib/client.cjs');
 const P = require('./lib/protocol.cjs');
 const AI = require('./lib/ai-helper.cjs');
@@ -22,6 +24,9 @@ const VALUE_FLAGS = new Set([
   '-i', '--input',
   '--backup',
   '--batch-size',
+  '--mode',
+  '--merge-strategy',
+  '--suffix-label',
 ]);
 
 function parseArgs(argv) {
@@ -65,15 +70,17 @@ function getOpt(opts, longName, shortName) {
 
 function printHelp() {
   console.log([
-    'ting-export — 英語聽力／西語聽力 訂閱與收藏夾分類樹 匯出備份與整理工具',
+    'ting-export v2.2 — 四語聽力（英／西／法／德）訂閱與收藏夾分類樹 匯出備份與整理工具',
     '',
     '用法：',
     '  匯出（唯讀）：',
-    '    node ting-export.cjs [export] -u <帳號> -p <密碼> [-l en|es] [-o <檔.md>] [--json <檔.json>] [--no-cache]',
+    '    node ting-export.cjs [export] -u <帳號> -p <密碼> [-l en|es|fr|de|<實驗代碼>] [-o <檔.md>] [--json <檔.json>] [--no-cache]',
     '',
     '  匯入／對帳整理（預設 Dry-Run 預覽，需加 --apply 才正式寫入）：',
-    '    node ting-export.cjs reconcile -i <目標.v2.json> [-u <帳號> -p <密碼>] [-l en|es]',
-    '        [--apply] [--allow-unsubscribe] [--backup <快照.json>] [--batch-size 25] [--no-cache]',
+    '    node ting-export.cjs reconcile -i <目標.v2.json> [-u <帳號> -p <密碼>] [-l en|es|fr|de]',
+    '        [--mode replace|merge] [--merge-strategy merge|suffix] [--no-new-subscribes]',
+    '        [--verify-new-channels] [--rename-default] [--apply] [--allow-unsubscribe]',
+    '        [--backup <快照.json>] [--batch-size 25] [--no-cache]',
     '',
     '  本地網頁通道：',
     '    node relay-cli.cjs   （或 npx github:b921603/ting-export relay）',
@@ -97,19 +104,21 @@ function timeStamp() {
 async function runExport(opts) {
   const user = getOpt(opts, 'user', 'u') || process.env.TING_ACCOUNT;
   const pass = getOpt(opts, 'pass', 'p') || process.env.TING_PASSWORD;
-  const lang = String(getOpt(opts, 'lang', 'l') || 'en').toLowerCase();
+  const rawLang = String(getOpt(opts, 'lang', 'l') || 'en').trim().toLowerCase();
+  const prod = Products.resolveProduct(rawLang);
   const outArg = getOpt(opts, 'out', 'o');
   const jsonArg = getOpt(opts, 'json');
   const noCache = Boolean(opts['--no-cache']);
 
   if (!user || !pass) {
-    console.error('用法：node ting-export.cjs -u <帳號> -p <密碼> [-l en|es] [-o 輸出.md] [--json 輸出.json]');
+    console.error('用法：node ting-export.cjs -u <帳號> -p <密碼> [-l en|es|fr|de] [-o 輸出.md] [--json 輸出.json]');
     process.exit(2);
   }
-  if (lang !== 'en' && lang !== 'es') {
-    console.error('-l 只接受 en 或 es');
+  if (!prod) {
+    console.error('-l 不支援的語言代碼：' + rawLang + '（支援 en / es / fr / de 或 2–8 碼小寫實驗代碼）');
     process.exit(2);
   }
+  const lang = prod.id;
 
   let mdOut = null;
   let jsonOut = jsonArg || null;
@@ -122,7 +131,7 @@ async function runExport(opts) {
     jsonOut = base + '.v2.json';
   }
 
-  console.log(`[1/3] 登入 ${X.UNITS[lang].label}…`);
+  console.log(`[1/3] 登入 ${prod.label}${prod.experimental ? '（實驗模式）' : ''}…`);
   const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${lang}-${X.accountKey(user)}.json`);
   const sess = await X.openSession(lang, user, pass, cacheFile, (m) => console.log('  ' + m));
   if (sess.error) { console.error('✗ ' + sess.error); process.exit(1); }
@@ -130,7 +139,10 @@ async function runExport(opts) {
 
   console.log('[2/3] 讀取收藏夾、頻道與訂閱總表…');
   const masked = X.maskAccount(user);
-  const { doc, error } = await X.exportTree(sess, (m) => console.log(m), { accountMasked: masked });
+  const { doc, error } = await X.exportTree(sess, (m) => console.log(m), {
+    accountMasked: masked,
+    forceExperimental: Boolean(opts['--force-experimental']),
+  });
   if (error || !doc) { console.error('✗ ' + (error || '匯出失敗')); process.exit(1); }
 
   console.log('[3/3] 寫入輸出檔…');
@@ -165,6 +177,14 @@ async function runReconcile(opts) {
   const pass = getOpt(opts, 'pass', 'p') || process.env.TING_PASSWORD;
   const apply = Boolean(opts['--apply']);
   const allowUnsubscribe = Boolean(opts['--allow-unsubscribe']);
+  const allowNewSubscribes = !Boolean(opts['--no-new-subscribes']);
+  const renameDefault = Boolean(opts['--rename-default']);
+  const mode = String(getOpt(opts, 'mode') || 'replace').trim().toLowerCase();
+  const mergeStrategy = String(getOpt(opts, 'merge-strategy') || 'merge').trim().toLowerCase();
+  const suffixLabel = getOpt(opts, 'suffix-label') || ' (Import)';
+  const verifyNewChannels = opts['--no-verify-new-channels']
+    ? false
+    : (Boolean(opts['--verify-new-channels']) || mode === 'merge');
   const noCache = Boolean(opts['--no-cache']);
   const batchSizeRaw = getOpt(opts, 'batch-size');
   const batchSize = batchSizeRaw !== undefined ? Number(batchSizeRaw) : R.DEFAULT_BATCH_SIZE;
@@ -172,9 +192,17 @@ async function runReconcile(opts) {
     console.error('✗ --batch-size 必須為 1 到 35 之間的整數');
     process.exit(2);
   }
+  if (mode !== 'replace' && mode !== 'merge') {
+    console.error('✗ --mode 僅接受 replace 或 merge');
+    process.exit(2);
+  }
+  if (mergeStrategy !== 'merge' && mergeStrategy !== 'suffix') {
+    console.error('✗ --merge-strategy 僅接受 merge 或 suffix');
+    process.exit(2);
+  }
 
   if (!inputFile) {
-    console.error('用法：node ting-export.cjs reconcile -i <目標.v2.json> [-u <帳號> -p <密碼>] [-l en|es] [--apply]');
+    console.error('用法：node ting-export.cjs reconcile -i <目標.v2.json> [-u <帳號> -p <密碼>] [-l en|es|fr|de] [--mode replace|merge] [--apply]');
     process.exit(2);
   }
   if (!fs.existsSync(inputFile)) {
@@ -194,17 +222,19 @@ async function runReconcile(opts) {
     process.exit(2);
   }
 
-  const lang = String(getOpt(opts, 'lang', 'l') || parsedRaw.lang || 'en').trim().toLowerCase();
-  if (lang !== 'en' && lang !== 'es') {
-    console.error('-l 只接受 en 或 es');
+  const rawLang = String(getOpt(opts, 'lang', 'l') || parsedRaw.lang || 'en').trim().toLowerCase();
+  const prod = Products.resolveProduct(rawLang);
+  if (!prod) {
+    console.error('-l 不支援的語言代碼：' + rawLang + '（支援 en / es / fr / de 或 2–8 碼小寫實驗代碼）');
     process.exit(2);
   }
+  const lang = prod.id;
   if (!user || !pass) {
     console.error('✗ 請以 -u/-p 或環境變數 TING_ACCOUNT / TING_PASSWORD 提供帳號密碼');
     process.exit(2);
   }
 
-  console.log(`[1/4] 登入 ${X.UNITS[lang].label}…`);
+  console.log(`[1/4] 登入 ${prod.label}${prod.experimental ? '（實驗模式）' : ''}…`);
   const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${lang}-${X.accountKey(user)}.json`);
   const sess = await X.openSession(lang, user, pass, cacheFile, (m) => console.log('  ' + m));
   if (sess.error) { console.error('✗ ' + sess.error); process.exit(1); }
@@ -212,7 +242,10 @@ async function runReconcile(opts) {
 
   console.log('[2/4] 匯出目前線上快照並自動備份…');
   const masked = X.maskAccount(user);
-  const { doc: liveDoc, error } = await X.exportTree(sess, (m) => console.log(m), { accountMasked: masked });
+  const { doc: liveDoc, error } = await X.exportTree(sess, (m) => console.log(m), {
+    accountMasked: masked,
+    forceExperimental: Boolean(opts['--force-experimental']),
+  });
   if (error || !liveDoc) { console.error('✗ ' + (error || '線上快照讀取失敗')); process.exit(1); }
 
   const backupPath = getOpt(opts, 'backup') || path.join(process.cwd(), `ting-backup-${lang}-${timeStamp()}.v2.json`);
@@ -220,7 +253,12 @@ async function runReconcile(opts) {
   fs.writeFileSync(backupPath, JSON.stringify(liveDoc, null, 2) + '\n', 'utf8');
   console.log('  ✓ 事前快照已自動備份 → ' + backupPath);
 
-  const hydrated = AI.hydrateDesiredDocument(rawText, liveDoc, { lang });
+  const hydrated = AI.hydrateDesiredDocument(rawText, liveDoc, {
+    lang,
+    allowNewSubscribes,
+    preserveDefaultName: renameDefault,
+    omitDefaultInbox: mode === 'merge',
+  });
   if (!hydrated.ok) {
     console.error('✗ 目標檔驗證失敗：\n  - ' + hydrated.errors.join('\n  - '));
     process.exit(2);
@@ -236,12 +274,34 @@ async function runReconcile(opts) {
   }
   const desiredDoc = hydrated.doc;
 
-  console.log('[3/4] 計算差異計畫（Dry-Run Diff）…');
-  const plan = R.planReconcile(liveDoc, desiredDoc, { allowUnsubscribe });
+  console.log(`[3/4] 計算差異計畫（Dry-Run Diff，mode=${mode}${mode === 'merge' ? ', strategy=' + mergeStrategy : ''}）…`);
+  const planOpts = {
+    mode,
+    conflictStrategy: mergeStrategy,
+    suffixLabel,
+    allowUnsubscribe,
+    allowNewSubscribes,
+    renameDefault,
+  };
+  const plan = R.planReconcile(liveDoc, desiredDoc, planOpts);
   console.log(R.formatPlanSummary(plan));
 
   if (!plan.ok) process.exit(2);
   if (plan.blocked) process.exit(3);
+
+  const adapter = X.createAdapter(sess, (m) => console.log('  ' + m), { accountMasked: masked });
+  if (verifyNewChannels && plan.new_subscribes.length > 0) {
+    console.log(`  [Pre-Write] 遠端驗證 ${plan.new_subscribes.length} 個新頻道 UUID…`);
+    const vres = await R.verifyNewChannels(adapter, plan, liveDoc.lang);
+    if (!vres.ok) {
+      console.error('✗ 寫入前遠端驗證失敗（未執行任何寫入）：');
+      for (const r of vres.rejected) {
+        console.error(`  - ${r.uuid} [${r.reason}]: ${r.message}`);
+      }
+      process.exit(3);
+    }
+    console.log(`  ✓ ${vres.verified.length} 個新頻道遠端驗證通過`);
+  }
 
   if (!apply) {
     console.log('\n[Dry-Run 模式] 未寫入任何變更。確認無誤後請加上 --apply 正式套用。');
@@ -249,12 +309,11 @@ async function runReconcile(opts) {
   }
 
   console.log('\n[4/4] 執行 6 階段安全套用…');
-  const adapter = X.createAdapter(sess, (m) => console.log('  ' + m), { accountMasked: masked });
   const result = await R.applyReconcile(
     adapter,
     liveDoc,
     desiredDoc,
-    { allowUnsubscribe, batchSize },
+    Object.assign({}, planOpts, { verifyNewChannels: false, batchSize }),
     (msg) => console.log('  ' + msg)
   );
 

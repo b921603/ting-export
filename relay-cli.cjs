@@ -4,11 +4,21 @@
  * Never binds externally, never stores credentials or responses. */
 const http = require('http');
 const {
+  ALLOWED_HOSTS,
   ALLOWED_METHODS,
   corsHeaders,
   validateRelayTarget,
   pickForwardHeaders,
 } = require('./lib/relay-guard.cjs');
+
+const RELAY_VERSION = '2.2.0';
+const HEALTH_BODY = JSON.stringify({
+  ok: true,
+  mode: 'local',
+  version: RELAY_VERSION,
+  methods: Array.from(ALLOWED_METHODS),
+  hosts_count: ALLOWED_HOSTS.size,
+});
 
 const PORT = process.env.PORT !== undefined && process.env.PORT !== '' ? Number(process.env.PORT) : 8788;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -27,7 +37,7 @@ function createServer() {
     }
     if (req.url === '/health') {
       res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, cors));
-      return res.end('{"ok":true,"mode":"local"}');
+      return res.end(HEALTH_BODY);
     }
     if (!req.url || !req.url.startsWith('/relay?')) {
       res.writeHead(404, cors);
