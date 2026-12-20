@@ -1,133 +1,166 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>四語聽力（英／西／法／德）· 訂閱分類樹匯出與整理</title>
-<meta name="description" content="四語聽力（英／西／法／德）個人訂閱頻道與收藏夾分類樹匯出備份與宣告式整理工具（Protocol v2）。">
+<title>四語聽力（英／西／法／德）· 訂閱分類樹匯出、AI 規劃與整理</title>
+<meta name="description" content="四語聽力（英／西／法／德）個人訂閱頻道與收藏夾分類樹匯出備份、AI 規劃、跨語轉換與宣告式整理工具（Protocol v2）。">
 <link rel="alternate icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<!-- site v7 -->
+<!-- site v8 (v2.3.0) -->
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   body { min-height:100vh; background:linear-gradient(160deg,#eef2fb 0%,#f7f4ef 60%,#eef6f2 100%);
-         color:#1c2537; font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;
-         display:flex; align-items:flex-start; justify-content:center; padding:44px 16px 60px; line-height:1.6; }
-  .app { width:100%; max-width:540px; }
-  .head { text-align:center; margin-bottom:22px; }
-  .head img { width:72px; height:72px; border-radius:18px; box-shadow:0 10px 30px rgba(79,140,255,.22); }
-  .head h1 { font-size:1.32rem; margin-top:14px; letter-spacing:.3px; }
-  .head p { color:#69748c; font-size:.9rem; margin-top:4px; }
+         color:#1c2537; font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Noto Sans SC",sans-serif;
+         display:flex; align-items:flex-start; justify-content:center; padding-block:36px 60px; padding-inline:16px; line-height:1.6; }
+  .app { width:100%; max-width:580px; }
+  .topbar { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-block-end:12px; flex-wrap:wrap; }
+  .topbar label { margin:0; font-size:.78rem; color:#69748c; }
+  .ui-lang-box { display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #dfe5f0; border-radius:11px; padding:4px 8px; box-shadow:0 2px 8px rgba(28,37,55,.05); }
+  .ui-lang-box input { width:130px; padding:4px 7px; font-size:.78rem; border-radius:7px; border:1px solid #e3e9f5; }
+  .ui-lang-box select { width:auto; max-width:190px; padding:4px 8px; font-size:.8rem; border-radius:7px; border:1px solid #e3e9f5; }
+  .head { text-align:center; margin-block-end:18px; }
+  .head img { width:68px; height:68px; border-radius:18px; box-shadow:0 10px 30px rgba(79,140,255,.22); }
+  .head h1 { font-size:1.3rem; margin-block-start:12px; letter-spacing:.3px; }
+  .head p { color:#69748c; font-size:.88rem; margin-block-start:4px; }
   .card { background:#fff; border-radius:20px; box-shadow:0 14px 44px rgba(28,37,55,.10); padding:24px; }
-  .tabs { display:flex; gap:8px; margin-bottom:18px; background:#f2f5fb; padding:5px; border-radius:13px; }
-  .tabs button { flex:1; padding:9px 10px; font-size:.9rem; font-weight:700; border:0; border-radius:10px;
-                 background:transparent; color:#5a657f; cursor:pointer; transition:all .15s; }
+  .tabs { display:flex; gap:6px; margin-block-end:18px; background:#f2f5fb; padding:5px; border-radius:13px; }
+  .tabs button { flex:1; padding:9px 8px; font-size:.84rem; font-weight:700; border:0; border-radius:10px;
+                 background:transparent; color:#5a657f; cursor:pointer; transition:all .15s; text-align:center; }
   .tabs button.active { background:#fff; color:#2b57d0; box-shadow:0 3px 10px rgba(28,37,55,.08); }
-  label { display:block; font-size:.84rem; color:#69748c; margin:12px 0 5px; }
-  label:first-child { margin-top:0; }
-  input[type=text], input[type=password], select, textarea {
-    width:100%; padding:11px 13px; border-radius:11px; border:1.5px solid #dfe5f0; background:#fbfcfe;
-    color:#1c2537; font-size:.96rem; transition:border .15s; font-family:inherit;
+  .subtabs { display:flex; gap:6px; margin-block:12px 14px; background:#f4f7fd; padding:4px; border-radius:11px; }
+  .subtabs button { flex:1; padding:7px 8px; font-size:.82rem; font-weight:600; border:0; border-radius:8px;
+                    background:transparent; color:#5a657f; cursor:pointer; }
+  .subtabs button.active { background:#fff; color:#22438a; box-shadow:0 2px 6px rgba(28,37,55,.07); }
+  label { display:block; font-size:.83rem; color:#69748c; margin-block:11px 4px; text-align:start; }
+  label:first-child { margin-block-start:0; }
+  input[type=text], input[type=password], input[type=number], select, textarea {
+    width:100%; padding-block:10px; padding-inline:12px; border-radius:11px; border:1.5px solid #dfe5f0; background:#fbfcfe;
+    color:#1c2537; font-size:.94rem; transition:border .15s; font-family:inherit; text-align:start;
   }
-  textarea { font-family:ui-monospace,Consolas,monospace; font-size:.8rem; min-height:130px; resize:vertical; }
+  textarea { font-family:ui-monospace,Consolas,monospace; font-size:.79rem; min-height:124px; resize:vertical; }
   input:focus, select:focus, textarea:focus { outline:none; border-color:#4f8cff; background:#fff; }
-  input[type=file] { width:100%; font-size:.86rem; color:#4c5872; margin-top:4px; }
-  button.main { width:100%; margin-top:16px; padding:13px; font-size:1rem; font-weight:700; color:#fff;
+  input[type=file] { width:100%; font-size:.85rem; color:#4c5872; margin-block-start:4px; }
+  .ltr-iso { direction:ltr; unicode-bidi:isolate; text-align:left; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px) { .grid2 { grid-template-columns:1fr; } }
+  .combo-wrap { display:flex; flex-direction:column; gap:5px; }
+  .combo-wrap input { font-size:.84rem; padding-block:7px; padding-inline:10px; }
+  .combo-wrap select { font-size:.84rem; padding-block:8px; padding-inline:10px; }
+  button.main { width:100%; margin-block-start:16px; padding:13px; font-size:.98rem; font-weight:700; color:#fff;
                 background:linear-gradient(135deg,#4f8cff,#7c5cff); border:0; border-radius:12px; cursor:pointer;
                 transition:filter .15s, transform .05s; }
   button.main.warn { background:linear-gradient(135deg,#e06d2b,#d64545); }
   button.main:hover:not(:disabled) { filter:brightness(1.07); }
   button.main:active:not(:disabled) { transform:scale(.99); }
   button.main:disabled { opacity:.5; cursor:not-allowed; }
-  .btnrow { display:flex; gap:10px; margin-top:12px; }
-  .btnrow button { flex:1; padding:10px; font-size:.9rem; font-weight:600; border-radius:11px;
+  .btnrow { display:flex; gap:10px; margin-block-start:12px; flex-wrap:wrap; }
+  .btnrow button { flex:1; min-width:120px; padding:10px; font-size:.88rem; font-weight:600; border-radius:11px;
                    border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
   .btnrow button:hover:not(:disabled) { background:#f2f6ff; }
   .btnrow button:disabled { opacity:.5; cursor:not-allowed; }
-  .bar { display:none; height:6px; background:#eef1f8; border-radius:99px; overflow:hidden; margin-top:16px; }
+  .bar { display:none; height:6px; background:#eef1f8; border-radius:99px; overflow:hidden; margin-block-start:16px; }
   .bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,#4f8cff,#39c26d); transition:width .35s; border-radius:99px; }
-  .stage { display:none; margin-top:12px; font-size:.83rem; color:#4c5872; }
-  .stage div { padding:2px 0; }
+  .stage { display:none; margin-block-start:12px; font-size:.82rem; color:#4c5872; text-align:start; }
+  .stage div { padding-block:2px; }
   .stage .done { color:#1d8f4e; }
-  .detailbox { margin-top:12px; border-top:1px dashed #e3e8f2; padding-top:10px; }
-  .msg { display:none; margin-top:14px; padding:11px 14px; border-radius:11px; font-size:.89rem; white-space:pre-wrap; word-break:break-word; }
+  .detailbox { margin-block-start:12px; border-block-start:1px dashed #e3e8f2; padding-block-start:10px; }
+  .msg { display:none; margin-block-start:14px; padding-block:11px; padding-inline:14px; border-radius:11px; font-size:.88rem; white-space:pre-wrap; word-break:break-word; text-align:start; }
   .msg.ok { display:block; background:#edfaf2; color:#1d8f4e; }
   .msg.err { display:block; background:#fdf0f0; color:#c24343; }
   .msg.warn { display:block; background:#fff7e6; color:#9c6500; }
-  .result { display:none; margin-top:18px; padding-top:16px; border-top:1px solid #eef1f8; }
+  .result { display:none; margin-block-start:18px; padding-block-start:16px; border-block-start:1px solid #eef1f8; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
-  .chip { background:#f2f6ff; color:#34558f; border-radius:99px; padding:5px 13px; font-size:.83rem; font-weight:600; }
+  .chip { background:#f2f6ff; color:#34558f; border-radius:99px; padding-block:5px; padding-inline:12px; font-size:.82rem; font-weight:600; }
   .chip.g { background:#edfaf2; color:#1d8f4e; }
   .chip.w { background:#fff7e6; color:#9c6500; }
-  .prev { margin-top:12px; background:#f8fafd; border:1px solid #eef1f8; border-radius:12px; padding:12px;
-          max-height:220px; overflow:auto; font-size:.78rem; color:#4b566e; white-space:pre-wrap; font-family:ui-monospace,Consolas,monospace; }
-  .dlrow { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
-  .dlrow button { flex:1; min-width:110px; padding:10px; font-size:.9rem; font-weight:600; border-radius:11px;
+  .chip-btn { background:#f2f6ff; color:#34558f; border:1px solid #d6e3fb; border-radius:99px; padding-block:5px; padding-inline:11px; font-size:.78rem; font-weight:600; cursor:pointer; }
+  .chip-btn:hover { background:#e4eeff; }
+  .prev { margin-block-start:12px; background:#f8fafd; border:1px solid #eef1f8; border-radius:12px; padding:12px;
+          max-height:220px; overflow:auto; font-size:.78rem; color:#4b566e; white-space:pre-wrap; font-family:ui-monospace,Consolas,monospace; text-align:start; }
+  .dlrow { display:flex; gap:8px; margin-block-start:12px; flex-wrap:wrap; }
+  .dlrow button { flex:1; min-width:110px; padding:9px 10px; font-size:.86rem; font-weight:600; border-radius:11px;
                   border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
-  .dlrow button:hover { background:#f2f6ff; }
-  .gate { display:none; margin-top:12px; padding:12px; border-radius:12px; background:#fdf0f0; border:1.5px solid #f0c2c2; color:#a42828; font-size:.85rem; }
-  .gate label { display:flex; align-items:flex-start; gap:8px; color:#a42828; margin-top:8px; cursor:pointer; font-weight:600; }
-  .gate input[type=checkbox] { width:auto; margin-top:3px; }
-  .optbox { margin-top:10px; padding:10px 12px; border-radius:11px; background:#f8fafd; border:1px solid #e3e9f5; }
-  .optbox label.chk { display:flex; align-items:flex-start; gap:8px; margin:6px 0; color:#384660; font-size:.82rem; cursor:pointer; }
-  .optbox label.chk:first-child { margin-top:0; }
-  .optbox label.chk:last-child { margin-bottom:0; }
-  .optbox input[type=checkbox] { width:auto; margin-top:3px; }
-  .tip { margin-top:10px; padding:10px 12px; border-radius:11px; background:#f2f6ff; border:1px solid #dce6fb; color:#34558f; font-size:.81rem; line-height:1.55; }
+  .dlrow button:hover:not(:disabled) { background:#f2f6ff; }
+  .dlrow button:disabled { opacity:.5; cursor:not-allowed; }
+  .gate { display:none; margin-block-start:12px; padding:12px; border-radius:12px; background:#fdf0f0; border:1.5px solid #f0c2c2; color:#a42828; font-size:.84rem; text-align:start; }
+  .gate label { display:flex; align-items:flex-start; gap:8px; color:#a42828; margin-block-start:8px; cursor:pointer; font-weight:600; }
+  .gate input[type=checkbox] { width:auto; margin-block-start:3px; }
+  .optbox { margin-block-start:10px; padding-block:10px; padding-inline:12px; border-radius:11px; background:#f8fafd; border:1px solid #e3e9f5; }
+  .optbox label.chk { display:flex; align-items:flex-start; gap:8px; margin-block:6px; color:#384660; font-size:.82rem; cursor:pointer; }
+  .optbox label.chk:first-child { margin-block-start:0; }
+  .optbox label.chk:last-child { margin-block-end:0; }
+  .optbox input[type=checkbox] { width:auto; margin-block-start:3px; }
+  .tip { margin-block-start:10px; padding-block:10px; padding-inline:12px; border-radius:11px; background:#f2f6ff; border:1px solid #dce6fb; color:#34558f; font-size:.8rem; line-height:1.55; text-align:start; border-inline-start:3px solid #4f8cff; }
+  .tip.warn { background:#fff7e6; border-color:#f2d8a7; border-inline-start-color:#d9822b; color:#8f5700; }
   .tip strong { color:#22438a; }
-  .tip code { background:rgba(79,140,255,.12); padding:1px 5px; border-radius:5px; font-size:.77rem; }
-  .ai-card { margin-top:16px; padding:14px; border-radius:14px; background:#f7f9ff; border:1.5px solid #dce6fb; }
-  .ai-head { font-size:.92rem; font-weight:700; color:#22438a; }
-  .ai-desc { font-size:.81rem; color:#4c5872; margin-top:4px; line-height:1.55; }
-  .dlrow button.ai-primary { background:linear-gradient(135deg,#4f8cff,#7c5cff); color:#fff; border-color:transparent; }
-  .dlrow button.ai-primary:hover { filter:brightness(1.07); background:linear-gradient(135deg,#4f8cff,#7c5cff); }
-  .ai-status { font-size:.8rem; color:#1d8f4e; margin-top:8px; min-height:0; }
+  .tip code { background:rgba(79,140,255,.12); padding-block:1px; padding-inline:5px; border-radius:5px; font-size:.76rem; }
+  .ai-card { margin-block-start:14px; padding:14px; border-radius:14px; background:#f7f9ff; border:1.5px solid #dce6fb; text-align:start; }
+  .ai-head { font-size:.91rem; font-weight:700; color:#22438a; }
+  .ai-desc { font-size:.8rem; color:#4c5872; margin-block-start:4px; line-height:1.55; }
+  .dlrow button.ai-primary, .btnrow button.ai-primary { background:linear-gradient(135deg,#4f8cff,#7c5cff); color:#fff; border-color:transparent; }
+  .dlrow button.ai-primary:hover:not(:disabled), .btnrow button.ai-primary:hover:not(:disabled) { filter:brightness(1.07); }
+  .ai-status { font-size:.8rem; color:#1d8f4e; margin-block-start:8px; min-height:0; text-align:start; }
   .ai-status:empty { display:none; }
-  .ai-adv { margin-top:10px; padding-top:8px; border-top:1px dashed #d5e0f5; }
-  .ai-adv summary { cursor:pointer; font-size:.83rem; font-weight:600; color:#34558f; user-select:none; }
-  .ai-adv textarea { margin-top:8px; min-height:165px; font-size:.77rem; line-height:1.45; }
+  .ai-adv { margin-block-start:10px; padding-block-start:8px; border-block-start:1px dashed #d5e0f5; }
+  .ai-adv summary { cursor:pointer; font-size:.82rem; font-weight:600; color:#34558f; user-select:none; text-align:start; }
+  .ai-adv textarea { margin-block-start:8px; min-height:150px; font-size:.77rem; line-height:1.45; }
+  .starter-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-block-start:10px; }
+  @media (max-width:480px) { .starter-grid { grid-template-columns:1fr; } }
+  .starter-btn { padding:10px; border-radius:11px; border:1.5px solid #dce6fb; background:#fff; color:#22438a; cursor:pointer; text-align:start; }
+  .starter-btn:hover { background:#eef4ff; }
+  .starter-btn strong { display:block; font-size:.84rem; }
+  .starter-btn span { display:block; font-size:.75rem; color:#5a657f; margin-block-start:2px; font-weight:400; }
+  .idea-list { display:flex; flex-direction:column; gap:6px; margin-block-start:8px; }
+  .idea-item { padding:8px 10px; border-radius:9px; border:1px solid #dce6fb; background:#fff; text-align:start; cursor:pointer; font-size:.78rem; color:#2c3b58; }
+  .idea-item:hover { background:#eef4ff; }
   .pane { display:none; }
   .pane.active { display:block; }
-  .note { font-size:.76rem; color:#8691a8; margin-top:14px; }
-  .foot { text-align:center; color:#98a2b8; font-size:.78rem; margin-top:20px; }
-  .detailtitle { font-size:.8rem; color:#69748c; margin-bottom:6px; }
+  .subpane { display:none; }
+  .subpane.active { display:block; }
+  .note { font-size:.76rem; color:#8691a8; margin-block-start:14px; text-align:start; }
+  .foot { text-align:center; color:#98a2b8; font-size:.78rem; margin-block-start:18px; }
+  .detailtitle { font-size:.8rem; color:#69748c; margin-block-end:6px; text-align:start; }
   @media (prefers-color-scheme: dark) {
     body { background:linear-gradient(160deg,#121828 0%,#161a26 60%,#111d1a 100%); color:#e6eaf3; color-scheme:dark; }
+    .ui-lang-box { background:#1c2233; border-color:#2c3448; }
     .head img { box-shadow:0 10px 30px rgba(0,0,0,.5); }
-    .head p, label, .detailtitle, .stage { color:#93a0b8; }
+    .head p, label, .detailtitle, .stage, .topbar label { color:#93a0b8; }
     .card { background:#1c2233; box-shadow:0 14px 44px rgba(0,0,0,.45); }
-    .tabs { background:#131826; }
-    .tabs button { color:#93a0b8; }
-    .tabs button.active { background:#232c44; color:#9db8ef; }
-    input[type=text], input[type=password], select, textarea { background:#151b2a; border-color:#2c3448; color:#e6eaf3; }
+    .tabs, .subtabs { background:#131826; }
+    .tabs button, .subtabs button { color:#93a0b8; }
+    .tabs button.active, .subtabs button.active { background:#232c44; color:#9db8ef; }
+    input[type=text], input[type=password], input[type=number], select, textarea { background:#151b2a; border-color:#2c3448; color:#e6eaf3; }
     input:focus, select:focus, textarea:focus { background:#1a2133; }
     .bar { background:#262e42; }
     .stage .done { color:#58c98a; }
-    .detailbox { border-top-color:#2c3448; }
+    .detailbox { border-block-start-color:#2c3448; }
     .msg.ok { background:#12291d; color:#58c98a; }
     .msg.err { background:#2e1a1c; color:#e07a7a; }
     .msg.warn { background:#332812; color:#f0c46c; }
-    .result { border-top-color:#262e42; }
-    .chip { background:#223052; color:#9db8ef; }
+    .result { border-block-start-color:#262e42; }
+    .chip, .chip-btn { background:#223052; color:#9db8ef; border-color:#324570; }
     .chip.g { background:#12291d; color:#58c98a; }
     .chip.w { background:#332812; color:#f0c46c; }
     .prev { background:#151b2a; border-color:#262e42; color:#9aaac6; }
-    .dlrow button, .btnrow button { background:#1c2233; border-color:#2c3448; color:#9db8ef; }
-    .dlrow button:hover:not(:disabled), .btnrow button:hover:not(:disabled) { background:#223052; }
+    .dlrow button, .btnrow button, .starter-btn, .idea-item { background:#1c2233; border-color:#2c3448; color:#9db8ef; }
+    .dlrow button:hover:not(:disabled), .btnrow button:hover:not(:disabled), .starter-btn:hover, .idea-item:hover { background:#223052; }
+    .starter-btn span { color:#93a0b8; }
     .gate { background:#2e1a1c; border-color:#5e2d31; color:#f2a0a0; }
     .gate label { color:#f2a0a0; }
     .optbox { background:#151b2a; border-color:#262e42; }
     .optbox label.chk { color:#b5c3dc; }
     .tip { background:#18233c; border-color:#2a3c63; color:#a9c2f2; }
+    .tip.warn { background:#332812; border-color:#61481b; color:#f0c46c; }
     .tip strong { color:#c7daff; }
     .tip code { background:rgba(157,184,239,.14); }
     .ai-card { background:#162038; border-color:#2a3c63; }
     .ai-head { color:#c7daff; }
     .ai-desc { color:#9fb0cc; }
     .ai-status { color:#58c98a; }
-    .ai-adv { border-top-color:#2a3c63; }
+    .ai-adv { border-block-start-color:#2a3c63; }
     .ai-adv summary { color:#9db8ef; }
     .foot, .note { color:#6b7690; }
   }
@@ -135,107 +168,305 @@
 </head>
 <body>
 <div class="app">
+  <div class="topbar">
+    <div class="ui-lang-box">
+      <label for="uiLangSelect" data-i18n="meta.uiLangLabel">介面語言</label>
+      <input type="text" id="uiLangSearch" data-i18n-ph="meta.uiLangSearch" placeholder="搜尋 249 種語言…" aria-label="Search UI language">
+      <select id="uiLangSelect" aria-label="UI Language"></select>
+    </div>
+  </div>
+  <div id="uiLangNotice" class="tip warn" style="display:none;margin-block:0 12px"></div>
   <div class="head">
     <img src="icon-192.png" alt="">
-    <h1>訂閱分類樹 · 匯出與整理</h1>
-    <p>四語聽力（英／西／法／德）· 頻道與收藏夾備份及宣告式對帳（v2.2）</p>
+    <h1 id="appHeading" data-i18n="meta.heading">訂閱分類樹 · 匯出與整理</h1>
+    <p id="appSubtitle" data-i18n="meta.subtitle">四語聽力（英／西／法／德）· 頻道備份、AI 規劃與宣告式對帳（v2.3）</p>
   </div>
   <div class="card">
     <div class="tabs" role="tablist">
-      <button id="tabExportBtn" class="active" type="button">匯出備份（唯讀）</button>
-      <button id="tabImportBtn" type="button">匯入整理（對帳）</button>
+      <button id="tabExportBtn" class="active" type="button" data-i18n="tabs.export">📤 匯出備份</button>
+      <button id="tabStudioBtn" type="button" data-i18n="tabs.studio">🌱 AI 規劃與跨語轉換</button>
+      <button id="tabImportBtn" type="button" data-i18n="tabs.import">📥 匯入整理</button>
     </div>
 
-    <label for="lang">語言版本</label>
-    <select id="lang">
-      <option value="en">英語聽力（en）</option>
-      <option value="es">西語聽力（es）</option>
-      <option value="fr">法語聽力（fr）</option>
-      <option value="de">德語聽力（de）</option>
-      <option value="custom">自訂實驗語言代碼…</option>
-    </select>
-    <div id="customLangWrap" style="display:none">
-      <label for="customLang">實驗語言代碼（2–8 碼小寫字母，連線時自動探測驗證）</label>
-      <input type="text" id="customLang" maxlength="8" placeholder="例如 ja / ko / ru">
+    <div id="authSection">
+      <label for="lang" data-i18n="auth.productLabel">語言版本</label>
+      <select id="lang">
+        <option value="en" data-i18n="auth.productEn">英語聽力（en）</option>
+        <option value="es" data-i18n="auth.productEs">西語聽力（es）</option>
+        <option value="fr" data-i18n="auth.productFr">法語聽力（fr）</option>
+        <option value="de" data-i18n="auth.productDe">德語聽力（de）</option>
+        <option value="custom" data-i18n="auth.productCustom">自訂實驗語言代碼…</option>
+      </select>
+      <div id="customLangWrap" style="display:none">
+        <label for="customLang" data-i18n="auth.customLangLabel">實驗語言代碼（2–8 碼小寫字母，連線時自動探測驗證）</label>
+        <input type="text" id="customLang" class="ltr-iso" maxlength="8" data-i18n-ph="auth.customLangPlaceholder" placeholder="例如 ja / ko / ru">
+      </div>
+      <label for="account" data-i18n="auth.accountLabel">帳號</label>
+      <input type="text" id="account" autocomplete="username" maxlength="64" data-i18n-ph="auth.accountPlaceholder" placeholder="Email 或手機號">
+      <label for="password" data-i18n="auth.passwordLabel">密碼</label>
+      <input type="password" id="password" autocomplete="current-password" maxlength="128" data-i18n-ph="auth.passwordPlaceholder" placeholder="••••••••">
     </div>
-    <label for="account">帳號</label>
-    <input type="text" id="account" autocomplete="username" maxlength="64" placeholder="Email 或手機號">
-    <label for="password">密碼</label>
-    <input type="password" id="password" autocomplete="current-password" maxlength="128" placeholder="••••••••">
 
-    <!-- Export Pane -->
+    <!-- Tab 1: Export Pane -->
     <div id="paneExport" class="pane active">
-      <button class="main" id="go" type="button">匯出分類樹</button>
+      <button class="main" id="go" type="button" data-i18n="export.goBtn">匯出分類樹</button>
       <div class="result" id="result">
         <div class="chips" id="chips"></div>
-        <div class="prev" id="prev"></div>
+        <div class="dlrow" id="smartShortcutRow" style="display:none"></div>
+        <div class="prev" id="prev" dir="auto"></div>
         <div class="dlrow">
-          <button id="dlmd" type="button">⬇ Markdown</button>
-          <button id="dljson" type="button">⬇ JSON (v2)</button>
-          <button id="toImport" type="button">→ 載入整理</button>
+          <button id="dlmd" type="button" data-i18n="export.dlMd">⬇ Markdown</button>
+          <button id="dljson" type="button" data-i18n="export.dlJson">⬇ JSON (v2)</button>
+          <button id="toImport" type="button" data-i18n="export.toImport">→ 載入整理</button>
         </div>
         <div class="ai-card" id="aiCard">
-          <div class="ai-head">🤖 用 AI 整理分類（一鍵複製提示詞）</div>
-          <p class="ai-desc">免安裝外掛：一鍵複製精簡訂閱清單與預設提示詞，貼給 ChatGPT / Gemini / Claude 即可自動設計分類並啟用<strong>一頻多夾</strong>，再將 AI 輸出的內容直接貼回「匯入整理」分頁同步。</p>
-          <div class="dlrow" style="margin-top:10px">
-            <button id="copyAiPrompt" class="ai-primary" type="button">📋 一鍵複製 AI 整理提示詞</button>
-            <button id="dlAiPrompt" type="button">⬇ 下載提示詞 (.txt)</button>
+          <div class="ai-head" data-i18n="export.aiTitle">🤖 用 AI 整理分類（一鍵複製提示詞）</div>
+          <p class="ai-desc" data-i18n="export.aiDesc">免安裝外掛：一鍵複製精簡訂閱清單與預設提示詞，貼給 ChatGPT / Gemini / Claude 即可自動設計分類並啟用一頻多夾，再將 AI 輸出的內容直接貼回「匯入整理」分頁同步。</p>
+          <div class="dlrow" style="margin-block-start:10px">
+            <button id="copyAiPrompt" class="ai-primary" type="button" data-i18n="export.aiCopyBtn">📋 一鍵複製 AI 整理提示詞</button>
+            <button id="dlAiPrompt" type="button" data-i18n="export.aiDlBtn">⬇ 下載提示詞 (.txt)</button>
           </div>
           <div class="ai-status" id="aiCopyStatus"></div>
           <details class="ai-adv" id="aiAdvDetails">
-            <summary>⚙ 進階：自訂提示詞模板</summary>
-            <div class="tip" style="margin-top:8px">
-              <strong>💡 進階模板說明</strong>：以 <code>{{CHANNELS}}</code> 指定精簡頻道清單插入位置（若省略會自動附於文末）。<br>
-              <strong>✨ 支援一頻多夾</strong>：同一頻道 UUID 可放入多個收藏夾，AI 與你都能自由跨類配置。自訂內容僅暫存於本分頁 <code>sessionStorage</code>。
-            </div>
-            <textarea id="aiTemplate" aria-label="進階自訂 AI 提示詞模板"></textarea>
-            <div class="dlrow" style="margin-top:8px">
-              <button id="resetAiTemplate" type="button">↺ 還原預設</button>
-              <button id="copyAiPromptAdv" type="button">📋 複製目前自訂提示詞</button>
+            <summary data-i18n="export.aiAdvSummary">⚙ 進階：自訂提示詞模板</summary>
+            <div class="tip" style="margin-block-start:8px" data-i18n="export.aiAdvTip">以 {{CHANNELS}} 指定精簡頻道清單插入位置（若省略會自動附於文末）。同一頻道 UUID 可放入多個收藏夾；自訂內容僅暫存於本分頁 sessionStorage。</div>
+            <textarea id="aiTemplate" dir="auto" aria-label="Custom AI prompt template"></textarea>
+            <div class="dlrow" style="margin-block-start:8px">
+              <button id="resetAiTemplate" type="button" data-i18n="export.aiResetBtn">↺ 還原預設</button>
+              <button id="copyAiPromptAdv" type="button" data-i18n="export.aiCopyAdvBtn">📋 複製目前自訂提示詞</button>
             </div>
           </details>
         </div>
       </div>
     </div>
 
-    <!-- Import / Reconcile Pane -->
-    <div id="paneImport" class="pane">
-      <label for="importFile">選擇目標分類樹檔案（JSON / AI 輸出文字）</label>
-      <input type="file" id="importFile" accept=".json,.txt,.md,application/json,text/plain">
-      <label for="importJson">或直接貼上／編輯 JSON（支援直接貼入 AI 回覆的整段文字與簡化 UUID 清單）</label>
-      <textarea id="importJson" placeholder='可直接貼入完整 Protocol v2 JSON，或直接貼上 AI 回覆的 ```json ... ```（channels 可直接填 ["uuid1","uuid2"]）'></textarea>
-      <div class="tip">
-        <strong>✨ 支援「一頻多夾」＋ 合併匯入 ＋ AI 容錯自動補全</strong>：同一跨領域頻道的 <code>uuid</code> 可同時列入多個收藏夾；貼入 AI 回覆時自動剝離 Markdown 並補全既有頻道的 <code>item_type</code>。切換為「合併匯入」可無損疊加分享清單（零刪除、零退訂）。
+    <!-- Tab 2: No-Login AI Planner & Cross-Language Studio -->
+    <div id="paneStudio" class="pane">
+      <div class="tip" data-i18n="studio.noLoginBanner">✨ 免登入即可使用：零訂閱建立分類藍圖、套用新手模板，或將已匯出的 JSON 跨 249 種語言無損轉換與去敏分享。</div>
+      <div class="subtabs">
+        <button id="subPlannerBtn" class="active" type="button" data-i18n="studio.subPlanner">🌱 AI 規劃（三模式）</button>
+        <button id="subTranslateBtn" type="button" data-i18n="studio.subTranslate">🌐 跨語轉換與去敏</button>
       </div>
-      <label for="importMode">匯入模式</label>
+
+      <!-- Subpane A: 3-Mode AI Planner -->
+      <div id="subPanePlanner" class="subpane active">
+        <div class="ai-card" style="margin-block-start:0">
+          <div class="ai-head" data-i18n="studio.starterTitle">⚡ 免 AI 新手空夾模板（一鍵載入）</div>
+          <p class="ai-desc" data-i18n="studio.starterDesc">直接載入內建空收藏夾架構到「匯入整理」預覽（全程相容防幻覺守衛，不新增未訂閱頻道）。</p>
+          <div class="starter-grid" id="starterGrid"></div>
+          <div class="ai-status" id="starterStatus"></div>
+        </div>
+
+        <div class="ai-card">
+          <div class="ai-head" data-i18n="studio.formTitle">🧩 客製化 AI 分類規劃提示詞</div>
+          <label for="plannerMode" data-i18n="studio.subPlanner">規劃模式</label>
+          <select id="plannerMode">
+            <option value="blueprint" data-i18n="studio.modeBlueprint">冷啟動藍圖（0 訂閱／免登入）</option>
+            <option value="sparse" data-i18n="studio.modeSparse">混和擴充（1–15 訂閱）</option>
+            <option value="inbox_triage" data-i18n="studio.modeTriage">收件匣增量分類（日常整理）</option>
+          </select>
+          <div id="plannerLiveHint" class="tip warn" style="display:none"></div>
+
+          <div id="plannerFormFields">
+            <div class="grid2">
+              <div>
+                <label for="planProduct" data-i18n="studio.fieldProduct">目標聽力版本</label>
+                <select id="planProduct">
+                  <option value="en">en</option>
+                  <option value="es">es</option>
+                  <option value="fr">fr</option>
+                  <option value="de">de</option>
+                </select>
+              </div>
+              <div>
+                <label for="planFolderCount" data-i18n="studio.fieldFolderCount">預期收藏夾數量</label>
+                <input type="number" id="planFolderCount" class="ltr-iso" min="3" max="80" value="14">
+              </div>
+            </div>
+            <label for="planOutputLang" data-i18n="studio.fieldOutputLang">輸出收藏夾語言（支援 249 種語言）</label>
+            <div class="combo-wrap">
+              <input type="text" id="planLangSearch" data-i18n-ph="meta.uiLangSearch" placeholder="搜尋 249 種語言…">
+              <select id="planOutputLang"></select>
+            </div>
+            <div class="grid2">
+              <div>
+                <label for="planLevel" data-i18n="studio.fieldLevel">目前聽力程度</label>
+                <select id="planLevel">
+                  <option value="A1-A2">A1–A2 (Beginner)</option>
+                  <option value="B1-B2" selected>B1–B2 (Intermediate)</option>
+                  <option value="C1-C2">C1–C2 (Advanced)</option>
+                  <option value="Native">Native / Immersion</option>
+                  <option value="Mixed">Mixed</option>
+                </select>
+              </div>
+              <div>
+                <label for="planNaming" data-i18n="studio.fieldNaming">收藏夾命名風格</label>
+                <select id="planNaming">
+                  <option value="numbered" data-i18n="studio.namingNumbered">編號體系（如 1-1 新聞時事）</option>
+                  <option value="emoji" data-i18n="studio.namingEmoji">表情符號＋主題</option>
+                  <option value="clean" data-i18n="studio.namingClean">純文字主題</option>
+                  <option value="bilingual" data-i18n="studio.namingBilingual">雙語對照（目標語＋母語）</option>
+                </select>
+              </div>
+            </div>
+            <label for="planGoals" data-i18n="studio.fieldGoals">核心學習目標</label>
+            <input type="text" id="planGoals" dir="auto" data-i18n-ph="studio.fieldGoalsPh" placeholder="例如 雅思／托福備考、商務新聞、通勤磨耳朵">
+            <label for="planInterests" data-i18n="studio.fieldInterests">感興趣的主題領域</label>
+            <input type="text" id="planInterests" dir="auto" data-i18n-ph="studio.fieldInterestsPh" placeholder="例如 AI 科技、財經投資、歷史人文、深度訪談">
+            <label for="planNotes" data-i18n="studio.fieldNotes">額外限制與偏好</label>
+            <textarea id="planNotes" dir="auto" style="min-height:68px" data-i18n-ph="studio.fieldNotesPh" placeholder="例如 區分短篇（<15 分）與長篇深度訪談"></textarea>
+
+            <label data-i18n="studio.chipsLabel">快速靈感標籤（點擊加入）</label>
+            <div class="chips" id="plannerChips"></div>
+
+            <details class="ai-adv" id="plannerIdeasDetails">
+              <summary data-i18n="studio.ideasSummary">💡 修改靈感庫（點開取得常見微調指令）</summary>
+              <div class="idea-list" id="plannerIdeaList"></div>
+            </details>
+          </div>
+
+          <div class="dlrow">
+            <button id="copyPlannerPrompt" class="ai-primary" type="button" data-i18n="studio.copyPlannerBtn">📋 複製規劃提示詞</button>
+            <button id="dlPlannerPrompt" type="button" data-i18n="studio.dlPlannerBtn">⬇ 下載提示詞 (.txt)</button>
+          </div>
+          <div class="ai-status" id="plannerStatus"></div>
+
+          <div id="triageMergeBox" style="display:none;margin-block-start:12px;border-block-start:1px dashed #d5e0f5;padding-block-start:10px">
+            <label for="triageJsonInput" data-i18n="studio.triageInputLabel">貼上 AI 回覆的收件匣增量分類 JSON</label>
+            <textarea id="triageJsonInput" class="ltr-iso" data-i18n-ph="studio.triageInputPh" placeholder="貼上 AI 回覆的 assignments / collections…"></textarea>
+            <div class="dlrow">
+              <button id="applyTriageBtn" class="ai-primary" type="button" data-i18n="studio.triageApplyBtn">🔀 合併增量結果並載入匯入</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subpane B: Lossless AST Cross-Language Converter & Share Scrubbing -->
+      <div id="subPaneTranslate" class="subpane">
+        <div class="ai-card" style="margin-block-start:0">
+          <div class="dlrow" style="margin-block-start:0">
+            <button id="trFillExportBtn" type="button" data-i18n="studio.trFillExportBtn">帶入剛匯出的分類樹</button>
+            <button id="trCheckUploadsBtn" type="button" data-i18n="studio.trCheckUploadsBtn">🔍 檢查並剝離個人上傳頻道</button>
+          </div>
+          <div id="trUploadsStatus" class="tip warn" style="display:none"></div>
+          <label for="trSourceJson" data-i18n="studio.trSourceLabel">來源分類樹 JSON（貼上或由匯出帶入）</label>
+          <textarea id="trSourceJson" class="ltr-iso" data-i18n-ph="studio.trSourcePh" placeholder="貼上已匯出的 Protocol v2 JSON…"></textarea>
+
+          <label for="trMode" data-i18n="studio.trModeLabel">轉換模式</label>
+          <select id="trMode">
+            <option value="share" data-i18n="studio.trModeShare">公開分享去敏（移除帳號、夾 ID 與個人上傳頻道）</option>
+            <option value="in_place" data-i18n="studio.trModeInPlace">原地翻譯更新（保留夾 ID 並自動填入 rename_from）</option>
+            <option value="skeleton" data-i18n="studio.trModeSkeleton">跨語系空骨架（清空頻道、切換目標聽力版本）</option>
+          </select>
+
+          <div id="trTargetProductWrap" style="display:none">
+            <label for="trTargetProduct" data-i18n="studio.trTargetProductLabel">目標聽力版本（空骨架模式）</label>
+            <select id="trTargetProduct">
+              <option value="en">en</option>
+              <option value="es">es</option>
+              <option value="fr">fr</option>
+              <option value="de">de</option>
+            </select>
+          </div>
+
+          <label for="trTargetLang" data-i18n="studio.trTargetLangLabel">目標翻譯語言（支援 249 種語言）</label>
+          <div class="combo-wrap">
+            <input type="text" id="trLangSearch" data-i18n-ph="meta.uiLangSearch" placeholder="搜尋 249 種語言…">
+            <select id="trTargetLang"></select>
+          </div>
+
+          <div class="optbox">
+            <label class="chk"><input type="checkbox" id="trPreservePrefix" checked> <span data-i18n="studio.trPreservePrefix">保留夾名前綴編號／符號（如 1-1、0-2、🎧）</span></label>
+            <label class="chk"><input type="checkbox" id="trIncludeMeta"> <span data-i18n="studio.trIncludeMeta">同時提取頻道標題與簡介（僅供本地閱讀，不會寫回伺服器）</span></label>
+          </div>
+
+          <div class="dlrow">
+            <button id="trCopyL1Btn" class="ai-primary" type="button" data-i18n="studio.trCopyL1Btn">📋 L1 免費：複製 AST 翻譯提示詞</button>
+            <button id="trDlL1Btn" type="button" data-i18n="studio.trDlL1Btn">⬇ 下載翻譯提示詞</button>
+          </div>
+          <div class="dlrow" id="trBrowserRow">
+            <button id="trBrowserBtn" type="button" data-i18n="studio.trBrowserBtn">🌐 L2B：Chrome 內建 Translator 翻譯</button>
+          </div>
+
+          <details class="ai-adv" id="trByokDetails">
+            <summary data-i18n="studio.trByokSummary">🔑 L2A 選用：自帶 API Key 直連翻譯（瀏覽器直連，不經中繼）</summary>
+            <div class="tip" style="margin-block-start:8px" data-i18n="studio.trByokNote">API Key 僅暫存於本分頁 sessionStorage，由瀏覽器直連您指定的端點，絕不傳送至任何中繼站。</div>
+            <label for="trByokBaseUrl" data-i18n="studio.trByokBaseUrl">OpenAI 相容 Base URL</label>
+            <input type="text" id="trByokBaseUrl" class="ltr-iso" placeholder="https://api.openai.com/v1">
+            <div class="grid2">
+              <div>
+                <label for="trByokModel" data-i18n="studio.trByokModel">模型名稱</label>
+                <input type="text" id="trByokModel" class="ltr-iso" placeholder="gpt-4o-mini">
+              </div>
+              <div>
+                <label for="trByokKey" data-i18n="studio.trByokKey">API Key（僅存 sessionStorage）</label>
+                <input type="password" id="trByokKey" class="ltr-iso" placeholder="sk-...">
+              </div>
+            </div>
+            <div class="dlrow">
+              <button id="trByokRunBtn" type="button" data-i18n="studio.trByokRunBtn">⚡ 執行 BYOK 翻譯</button>
+            </div>
+          </details>
+
+          <label for="trTranslatedAst" data-i18n="studio.trPasteLabel">貼上翻譯後的 AST JSON（L1）或使用下方 L2 引擎</label>
+          <textarea id="trTranslatedAst" class="ltr-iso" data-i18n-ph="studio.trPastePh" placeholder="貼上 AI 回傳的翻譯 JSON 陣列或物件…"></textarea>
+          <div class="dlrow">
+            <button id="trApplyBtn" class="ai-primary" type="button" data-i18n="studio.trApplyBtn">✓ 驗證並合成轉換後 JSON</button>
+          </div>
+          <div class="ai-status" id="trStatus"></div>
+
+          <div id="trOutputWrap" style="display:none;margin-block-start:12px">
+            <label for="trOutputJson" data-i18n="studio.trOutputLabel">轉換完成的 Protocol v2 JSON</label>
+            <textarea id="trOutputJson" class="ltr-iso" readonly></textarea>
+            <div class="dlrow">
+              <button id="trLoadImportBtn" class="ai-primary" type="button" data-i18n="studio.trLoadImportBtn">→ 載入「匯入整理」</button>
+              <button id="trDlJsonBtn" type="button" data-i18n="export.dlJson">⬇ JSON (v2)</button>
+              <button id="trDlMdBtn" type="button" data-i18n="export.dlMd">⬇ Markdown</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Import / Reconcile Pane -->
+    <div id="paneImport" class="pane">
+      <label for="importFile" data-i18n="import.fileLabel">選擇目標分類樹檔案（JSON / AI 輸出文字）</label>
+      <input type="file" id="importFile" accept=".json,.txt,.md,application/json,text/plain">
+      <label for="importJson" data-i18n="import.jsonLabel">或直接貼上／編輯 JSON（支援直接貼入 AI 回覆的整段文字與簡化 UUID 清單）</label>
+      <textarea id="importJson" class="ltr-iso" data-i18n-ph="import.jsonPlaceholder" placeholder='可直接貼入完整 Protocol v2 JSON，或直接貼上 AI 回覆的 ```json ... ```（channels 可直接填 ["uuid1","uuid2"]）'></textarea>
+      <div class="dlrow" style="margin-block-start:8px">
+        <button id="stripExamplesBtn" type="button" data-i18n="studio.stripExamplesBtn">🧹 一鍵清除 AI 虛構範例頻道</button>
+      </div>
+      <div class="tip" data-i18n="import.tip">支援「一頻多夾」＋ 合併匯入 ＋ AI 容錯自動補全：同一跨領域頻道的 uuid 可同時列入多個收藏夾；貼入 AI 回覆時自動剝離 Markdown 並補全既有頻道的 item_type。切換為「合併匯入」可無損疊加分享清單（零刪除、零退訂）。</div>
+      <label for="importMode" data-i18n="import.modeLabel">匯入模式</label>
       <select id="importMode">
-        <option value="replace">完整整理（取代現有分類樹結構）</option>
-        <option value="merge">合併匯入（保留全部既有收藏夾與頻道，零刪除／零退訂）</option>
+        <option value="replace" data-i18n="import.modeReplace">完整整理（取代現有分類樹結構）</option>
+        <option value="merge" data-i18n="import.modeMerge">合併匯入（保留全部既有收藏夾與頻道，零刪除／零退訂）</option>
       </select>
       <div id="mergeStrategyWrap" style="display:none">
-        <label for="mergeStrategy">同名收藏夾衝突處理</label>
+        <label for="mergeStrategy" data-i18n="import.mergeStrategyLabel">同名收藏夾衝突處理</label>
         <select id="mergeStrategy">
-          <option value="merge">合併至現有同名收藏夾（自動去重）</option>
-          <option value="suffix">加上後綴另建新收藏夾 (Import)</option>
+          <option value="merge" data-i18n="import.mergeStrategyMerge">合併至現有同名收藏夾（自動去重）</option>
+          <option value="suffix" data-i18n="import.mergeStrategySuffix">加上後綴另建新收藏夾 (Import)</option>
         </select>
       </div>
       <div class="optbox">
-        <label class="chk"><input type="checkbox" id="noNewSubscribes"> 嚴格防幻覺守衛（禁止新增線上帳號尚未訂閱的新頻道 UUID）</label>
-        <label class="chk"><input type="checkbox" id="verifyNewChannels" checked> 寫入前遠端驗證新頻道 UUID（排除 404／型別／跨語言錯誤）</label>
-        <label class="chk"><input type="checkbox" id="renameDefault"> 允許同步更新預設收藏夾名稱／簡介（進階）</label>
+        <label class="chk"><input type="checkbox" id="noNewSubscribes"> <span data-i18n="import.optNoNew">嚴格防幻覺守衛（禁止新增線上帳號尚未訂閱的新頻道 UUID）</span></label>
+        <label class="chk"><input type="checkbox" id="verifyNewChannels" checked> <span data-i18n="import.optVerifyNew">寫入前遠端驗證新頻道 UUID（排除 404／型別／跨語言錯誤）</span></label>
+        <label class="chk"><input type="checkbox" id="renameDefault"> <span data-i18n="import.optRenameDefault">允許同步更新預設收藏夾名稱／簡介（進階）</span></label>
       </div>
       <div class="gate" id="unsubGate">
         <div id="unsubGateText"></div>
-        <label><input type="checkbox" id="allowUnsub"> 我已確認以上頻道確實要退訂，允許繼續執行</label>
+        <label><input type="checkbox" id="allowUnsub"> <span data-i18n="import.unsubConfirm">我已確認以上頻道確實要退訂，允許繼續執行</span></label>
       </div>
       <div class="btnrow">
-        <button id="previewDiff" type="button">🔍 預覽差異（Dry-Run）</button>
-        <button id="dlBackup" type="button" disabled>⬇ 下載事前備份</button>
+        <button id="previewDiff" type="button" data-i18n="import.previewBtn">🔍 預覽差異（Dry-Run）</button>
+        <button id="dlBackup" type="button" disabled data-i18n="import.backupBtn">⬇ 下載事前備份</button>
       </div>
-      <button class="main warn" id="applyDiff" type="button" disabled>🚀 正式套用（自動先備份）</button>
+      <button class="main warn" id="applyDiff" type="button" disabled data-i18n="import.applyBtn">🚀 正式套用（自動先備份）</button>
       <div class="result" id="importResult">
         <div class="chips" id="importChips"></div>
-        <div class="prev" id="diffSummary"></div>
+        <div class="prev" id="diffSummary" dir="auto"></div>
       </div>
     </div>
 
@@ -243,20 +474,25 @@
     <div class="stage" id="stage"></div>
     <div class="msg" id="msg"></div>
     <div class="detailbox" id="detailbox" style="display:none">
-      <div class="detailtitle">逐請求紀錄（最近 14 筆，僅存於本分頁工作階段）：</div>
-      <div class="prev" id="detail" style="max-height:180px"></div>
+      <div class="detailtitle" data-i18n="status.detailTitle">逐請求紀錄（最近 14 筆，僅存於本分頁工作階段）：</div>
+      <div class="prev ltr-iso" id="detail" style="max-height:180px"></div>
     </div>
-    <p class="note">帳號密碼僅存於目前瀏覽器分頁記憶體，絕不儲存或上傳至任何第三方代理；匯入前強制下載線上快照備份。</p>
+    <p class="note" data-i18n="meta.privacyNote">帳號密碼僅存於目前瀏覽器分頁記憶體，絕不儲存或上傳至任何第三方代理；匯入前強制下載線上快照備份。</p>
   </div>
-  <p class="foot">僅供個人備份與整理自己的訂閱資料 · 與任何第三方營運商無關</p>
+  <p class="foot" data-i18n="meta.footer">僅供個人備份與整理自己的訂閱資料 · 與任何第三方營運商無關</p>
 </div>
 <script>
 'use strict';
 /* __INJECT_SIGNER__ */
 /* __INJECT_PRODUCTS__ */
+/* __INJECT_LANGUAGES__ */
+/* __INJECT_CORE_LOCALES__ */
+/* __INJECT_I18N__ */
 /* __INJECT_PROTOCOL__ */
 /* __INJECT_AI_HELPER__ */
 /* __INJECT_RECONCILE__ */
+/* __INJECT_TRANSLATE__ */
+/* __INJECT_PLANNER__ */
 
 /* ══ transport (strict sequential failover, zero 3rd-party proxies) ══ */
 const _B = (s) => atob(s);
@@ -268,6 +504,24 @@ const UA_STAMP = _B('MjYuMTEuMQ==');
 const UA_DEV = '9f2c1a67-40d8-4e55-a1b3-8c6f22d90e14_mac_00:00:00:00:00:00';
 const STATION_RELAY = 'https://ting-export-relay-1.b921603.workers.dev/relay?';
 const LOCAL_BASE = 'http://127.0.0.1:8788';
+const LOCALE_BASE = /* __LOCALE_BASE__ */ 'locales';
+
+const $ = (id) => document.getElementById(id);
+let CURRENT_UI_LOCALE = 'zh-Hant';
+let LAST_DOC = null;
+let LAST_MD = null;
+let LAST_JS = null;
+let LIVE_BACKUP_DOC = null;
+let LAST_PLAN = null;
+let LAST_DESIRED = null;
+let ACTIVE_SESS = null;
+let LAST_UPLOAD_UUIDS = null;
+let LAST_UPLOADS_CHECKED = false;
+let LAST_TR_DOC = null;
+
+function tr(key, params) {
+  return TingI18n.t(CURRENT_UI_LOCALE, key, params);
+}
 
 function getSelectedLang() {
   const sel = $('lang').value;
@@ -308,7 +562,6 @@ function _isNoise(status, text, acceptEmpty, return5xx) {
     if (acceptEmpty && (status === 200 || (return5xx && status >= 500))) return false;
     return true;
   }
-  // Valid JSON payload is never noise even if channel text mentions common words
   if ((s[0] === '{' || s[0] === '[') && jp(s) !== null) return false;
   if (s.startsWith('<')) return true;
   if (status >= 500 || status === 429 || status === 403) {
@@ -343,17 +596,14 @@ async function resolveChannels() {
   const isHttp = loc && (loc.protocol === 'http:' || loc.protocol === 'https:');
   const isGhPages = loc && /github\.io$/i.test(loc.hostname || '');
 
-  // 1. Same-origin /relay (self-hosted server.cjs or Cloudflare Worker root)
   if (isHttp && !isGhPages) {
     const sameCaps = await _probeHealth(loc.origin + '/health', 600);
     if (sameCaps) list.push({ name: 'SAME', caps: sameCaps, wrap: (u) => loc.origin + '/relay?' + u });
   }
-  // 2. Local loopback relay (127.0.0.1:8788 — also works when opened via file://)
   const localCaps = await _probeHealth(LOCAL_BASE + '/health', 600);
   if (localCaps) {
     list.push({ name: 'LOCAL', caps: localCaps, wrap: (u) => LOCAL_BASE + '/relay?' + u });
   }
-  // 3. Dedicated station worker relay
   list.push({ name: 'S1', caps: null, wrap: (u) => STATION_RELAY + u });
   _cachedChannels = list;
   return list;
@@ -400,7 +650,6 @@ async function xmit(lang, cred, isVip, method, path, body, opts) {
   const channels = await resolveChannels();
   const portals = prod.portalIndex === 1 ? [PORTAL_ALT, PORTAL_PRIMARY] : [PORTAL_PRIMARY, PORTAL_ALT];
 
-  // Strict sequential failover across channels and retries (never blast credentials in parallel)
   for (let round = 0; round < 2; round++) {
     const portal = portals[round % portals.length];
     const timeoutMs = round === 0 ? 18000 : 26000;
@@ -410,14 +659,9 @@ async function xmit(lang, cred, isVip, method, path, body, opts) {
       }
       try {
         const res = await _one(ch, portal, headers, upperMethod, path, body, timeoutMs, acceptEmpty, return5xx);
-        if (res.code === 405) {
-          // Relay does not support this HTTP method (e.g. legacy local relay); fail over to next channel
-          continue;
-        }
+        if (res.code === 405) continue;
         if ((return5xx || res.code < 500) && res.code !== 429) return res;
-      } catch (_) {
-        // sequential fallback to next channel
-      }
+      } catch (_) {}
     }
     if (round < 1) await _sleep(700);
   }
@@ -434,16 +678,102 @@ function digKey(obj, key) {
   return null;
 }
 
-/* ══ UI helpers (XSS-safe DOM nodes, zero innerHTML on untrusted data) ══ */
-const $ = (id) => document.getElementById(id);
-let LAST_DOC = null;
-let LAST_MD = null;
-let LAST_JS = null;
-let LIVE_BACKUP_DOC = null;
-let LAST_PLAN = null;
-let LAST_DESIRED = null;
-let ACTIVE_SESS = null; // { lang, account, cred, isVip }
+/* ══ Reusable 249-Language Combobox & UI i18n/RTL Controller ══ */
+const PREFERRED_LANGS = ['zh-Hant', 'zh-Hans', 'en', 'es', 'fr', 'de', 'ja', 'ko', 'ar', 'pt'];
 
+function populateLanguageSelect(selectEl, query, selectedCode, preferred) {
+  if (!selectEl) return;
+  const list = TingLanguages.searchLanguages(query || '', preferred || PREFERRED_LANGS);
+  const current = selectedCode || selectEl.value || 'zh-Hant';
+  selectEl.textContent = '';
+  for (let i = 0; i < list.length; i++) {
+    const lang = list[i];
+    const opt = document.createElement('option');
+    opt.value = lang.code;
+    opt.textContent = lang.native + ' · ' + lang.en + ' (' + lang.code + ')';
+    selectEl.appendChild(opt);
+  }
+  if (list.some((x) => x.code === current)) {
+    selectEl.value = current;
+  } else if (list.length > 0) {
+    selectEl.value = list[0].code;
+  }
+}
+
+function bindLanguageCombobox(searchId, selectId, defaultCode, onChange) {
+  const searchEl = $(searchId);
+  const selectEl = $(selectId);
+  if (!selectEl) return;
+  populateLanguageSelect(selectEl, '', defaultCode, PREFERRED_LANGS);
+  if (searchEl) {
+    searchEl.addEventListener('input', () => {
+      const prev = selectEl.value;
+      populateLanguageSelect(selectEl, searchEl.value, prev, PREFERRED_LANGS);
+      if (typeof onChange === 'function' && selectEl.value && selectEl.value !== prev) {
+        onChange(selectEl.value);
+      }
+    });
+  }
+  selectEl.addEventListener('change', () => {
+    if (typeof onChange === 'function') onChange(selectEl.value);
+  });
+}
+
+function applyI18nToDom() {
+  const dir = TingLanguages.getLanguageDir(CURRENT_UI_LOCALE);
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = CURRENT_UI_LOCALE;
+    document.documentElement.dir = dir;
+  }
+  if (typeof document !== 'undefined' && typeof document.title === 'string') {
+    document.title = tr('meta.title');
+  }
+  if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+    const nodes = document.querySelectorAll('[data-i18n]');
+    for (let i = 0; i < nodes.length; i++) {
+      const k = nodes[i].getAttribute && nodes[i].getAttribute('data-i18n');
+      if (k) nodes[i].textContent = tr(k);
+    }
+    const phNodes = document.querySelectorAll('[data-i18n-ph]');
+    for (let i = 0; i < phNodes.length; i++) {
+      const k = phNodes[i].getAttribute && phNodes[i].getAttribute('data-i18n-ph');
+      if (k) phNodes[i].placeholder = tr(k);
+    }
+  } else {
+    // Headless harness fallback updates key labeled elements directly
+    if ($('appHeading')) $('appHeading').textContent = tr('meta.heading');
+    if ($('appSubtitle')) $('appSubtitle').textContent = tr('meta.subtitle');
+    if ($('tabExportBtn')) $('tabExportBtn').textContent = tr('tabs.export');
+    if ($('tabStudioBtn')) $('tabStudioBtn').textContent = tr('tabs.studio');
+    if ($('tabImportBtn')) $('tabImportBtn').textContent = tr('tabs.import');
+  }
+  renderStarterTemplates();
+  renderPlannerChipsAndIdeas();
+  syncPlannerModeUi();
+}
+
+async function setUiLocale(rawLocale) {
+  const canon = TingLanguages.canonicalizeLocale(rawLocale) || 'zh-Hant';
+  const res = await TingI18n.loadLocale(canon, LOCALE_BASE);
+  CURRENT_UI_LOCALE = canon;
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('ting_ui_lang', canon);
+  } catch (_) {}
+  const notice = $('uiLangNotice');
+  if (notice) {
+    if (res.fallback) {
+      notice.textContent = tr('meta.uiLangFallback', { code: canon, dir: res.dir.toUpperCase() });
+      notice.style.display = 'block';
+    } else {
+      notice.style.display = 'none';
+      notice.textContent = '';
+    }
+  }
+  applyI18nToDom();
+  return res;
+}
+
+/* ══ UI helpers (XSS-safe DOM nodes, zero innerHTML) ══ */
 function say(t, c) {
   const e = $('msg');
   e.className = 'msg ' + c;
@@ -478,9 +808,9 @@ function stage(t, done) {
 
 function showDetail() {
   const lines = REC.slice(-14).map((r) => {
-    const t = new Date(r.t || Date.now()).toLocaleTimeString('zh-TW', { hour12: false });
-    return t + '  ' + (r.p || '?') + '  通道=' + (r.via || '-') + '  ' + (r.e ? ('✗ ' + r.e) : ('HTTP ' + r.code)) + (r.ms ? '  ' + r.ms + 'ms' : '');
-  }).join('\n') || '（無紀錄）';
+    const t = TingI18n.formatTime(r.t || Date.now(), CURRENT_UI_LOCALE);
+    return t + '  ' + (r.p || '?') + '  via=' + (r.via || '-') + '  ' + (r.e ? ('✗ ' + r.e) : ('HTTP ' + r.code)) + (r.ms ? '  ' + r.ms + 'ms' : '');
+  }).join('\n') || tr('status.detailEmpty');
   $('detail').textContent = lines;
   $('detailbox').style.display = 'block';
 }
@@ -503,11 +833,25 @@ function maskAccount(account) {
 
 function setTab(which) {
   const isExp = which === 'export';
+  const isStu = which === 'studio';
+  const isImp = which === 'import';
   $('tabExportBtn').className = isExp ? 'active' : '';
-  $('tabImportBtn').className = isExp ? '' : 'active';
+  if ($('tabStudioBtn')) $('tabStudioBtn').className = isStu ? 'active' : '';
+  $('tabImportBtn').className = isImp ? 'active' : '';
   $('paneExport').className = 'pane' + (isExp ? ' active' : '');
-  $('paneImport').className = 'pane' + (isExp ? '' : ' active');
+  if ($('paneStudio')) $('paneStudio').className = 'pane' + (isStu ? ' active' : '');
+  $('paneImport').className = 'pane' + (isImp ? ' active' : '');
+  // Hide credential inputs in no-login Studio tab so cold-start visitors are never blocked!
+  if ($('authSection')) $('authSection').style.display = isStu ? 'none' : 'block';
   clearMsg();
+}
+
+function setStudioSubTab(which) {
+  const isPlan = which !== 'translate';
+  if ($('subPlannerBtn')) $('subPlannerBtn').className = isPlan ? 'active' : '';
+  if ($('subTranslateBtn')) $('subTranslateBtn').className = isPlan ? '' : 'active';
+  if ($('subPanePlanner')) $('subPanePlanner').className = 'subpane' + (isPlan ? ' active' : '');
+  if ($('subPaneTranslate')) $('subPaneTranslate').className = 'subpane' + (isPlan ? '' : ' active');
 }
 
 function toIntOrNull(v) {
@@ -528,7 +872,7 @@ async function ensureSession(lang, account, password) {
   if (ACTIVE_SESS && ACTIVE_SESS.lang === lang && ACTIVE_SESS.account === account && ACTIVE_SESS.fp === fp) {
     return ACTIVE_SESS;
   }
-  stage('登入中');
+  stage(tr('status.loggingIn'));
   const lg = await xmit(lang, {}, true, 'POST', '/api/v2/auth/authorize', {
     username: account,
     passhash: _E.pwd(password),
@@ -540,14 +884,13 @@ async function ensureSession(lang, account, password) {
     throw new Error('AUTH_FAILED');
   }
   const cred = { userid, token };
-  stage('登入成功', true);
+  stage(tr('status.loginOk'), true);
   prog(16);
 
-  // Dynamic isVip detection (never hardcode true)
   let isVip = false;
   let nickname = '';
   let ck = null;
-  stage('讀取帳號狀態');
+  stage(tr('status.readingProfile'));
   try {
     const pf = await xmit(lang, cred, false, 'GET', '/api/v2/auth/UserInfo');
     const pj = pf.code === 200 ? jp(pf.text) : null;
@@ -559,7 +902,7 @@ async function ensureSession(lang, account, password) {
     const cr = await xmit(lang, cred, isVip, 'GET', '/api/v3/user/checkin?timezone=8');
     if (cr.code === 200) ck = jp(cr.text);
   } catch (_) {}
-  stage('帳號狀態就緒', true);
+  stage(tr('status.profileOk'), true);
   ACTIVE_SESS = { lang, account, fp, cred, isVip, nickname, ck };
   return ACTIVE_SESS;
 }
@@ -594,8 +937,15 @@ async function fetchDetailWeb(sess, cid) {
   throw lastErr || new Error('detail fetch failed');
 }
 
+async function fetchUploadedUuidsWeb(sess) {
+  const r = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v4/ting/channel/uploads/0?page_size=9999');
+  if (r.code !== 200) throw new Error('HTTP ' + r.code);
+  const j = jp(r.text);
+  return TingTranslate.parseUploadsResponse(j);
+}
+
 async function exportLiveDoc(sess, progressBase, progressSpan) {
-  stage('讀取收藏夾清單');
+  stage(tr('status.readingCols'));
   const cresp = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/subscribecollections');
   const cj = jp(cresp.text);
   if (cresp.code !== 200 || !cj || !Array.isArray(cj.collections)) {
@@ -605,11 +955,9 @@ async function exportLiveDoc(sess, progressBase, progressSpan) {
   const prod = resolveActiveProduct(sess.lang) || TingProducts.PRODUCTS.en;
   if (prod.experimental) {
     const probe = TingProducts.verifyListeningProbe(cols, prod.id, cj.eicocategories);
-    if (!probe.ok) {
-      throw new Error('PROBE_FAILED:' + prod.id + ':' + probe.reason);
-    }
+    if (!probe.ok) throw new Error('PROBE_FAILED:' + prod.id + ':' + probe.reason);
   }
-  stage('清單就緒（' + cols.length + ' 個收藏夾）', true);
+  stage(tr('status.colsReady', { count: cols.length }), true);
 
   const collections = [];
   const childCountDrifts = [];
@@ -655,7 +1003,7 @@ async function exportLiveDoc(sess, progressBase, progressSpan) {
       description,
       channels,
     });
-    stage('讀取收藏夾 ' + (i + 1) + '/' + cols.length + '：' + name);
+    stage(tr('status.readingColN', { idx: i + 1, total: cols.length, name }));
     prog(progressBase + Math.round(progressSpan * (i + 1) / Math.max(cols.length, 1)));
   }
 
@@ -783,13 +1131,61 @@ function countMultiCollectionChannels(doc) {
   return TingProtocol.countMultiCollectionChannels((doc && doc.collections) || []);
 }
 
+function renderSmartShortcuts(doc) {
+  const row = $('smartShortcutRow');
+  if (!row || !doc) return;
+  row.textContent = '';
+  const unique = (doc.integrity && doc.integrity.unique_channels != null)
+    ? doc.integrity.unique_channels
+    : new Set((doc.collections || []).flatMap((c) => (c.channels || []).map((x) => x.uuid))).size;
+  const defCol = (doc.collections || []).find((c) => c.is_default || Number(c.collection_type) === 0);
+  const inboxCount = defCol && Array.isArray(defCol.channels) ? defCol.channels.length : 0;
+
+  const mkBtn = (label, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    row.appendChild(b);
+  };
+
+  if (unique === 0) {
+    mkBtn(tr('export.shortcutBlueprint'), () => {
+      if ($('plannerMode')) $('plannerMode').value = 'blueprint';
+      syncPlannerModeUi();
+      setStudioSubTab('planner');
+      setTab('studio');
+    });
+  } else if (unique <= 15) {
+    mkBtn(tr('export.shortcutSparse'), () => {
+      if ($('plannerMode')) $('plannerMode').value = 'sparse';
+      syncPlannerModeUi();
+      setStudioSubTab('planner');
+      setTab('studio');
+    });
+  } else if (inboxCount > 0) {
+    mkBtn(tr('export.shortcutTriage', { count: inboxCount }), () => {
+      if ($('plannerMode')) $('plannerMode').value = 'inbox_triage';
+      syncPlannerModeUi();
+      setStudioSubTab('planner');
+      setTab('studio');
+    });
+  }
+  mkBtn(tr('export.shortcutTranslate'), () => {
+    if ($('trSourceJson') && LAST_JS) $('trSourceJson').value = LAST_JS;
+    setStudioSubTab('translate');
+    setTab('studio');
+  });
+  row.style.display = 'flex';
+}
+
 async function runExport() {
   const account = $('account').value.trim();
   const password = $('password').value;
   const rawLang = getSelectedLang();
   const prod = resolveActiveProduct(rawLang);
-  if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
-  if (!prod) { say('請輸入合法的語言代碼（支援 en / es / fr / de 或 2–8 碼小寫實驗代碼）', 'err'); return; }
+  if (!account || !password) { say(tr('status.needCreds'), 'err'); return; }
+  if (!prod) { say(tr('status.invalidLang'), 'err'); return; }
   const lang = prod.id;
   _cachedChannels = null;
   $('go').disabled = true;
@@ -803,38 +1199,41 @@ async function runExport() {
     const sess = await ensureSession(lang, account, password);
     prog(24);
     const doc = await exportLiveDoc(sess, 26, 68);
-    stage('整理輸出');
+    stage(tr('status.formatting'));
 
     LAST_DOC = doc;
-    LAST_MD = TingProtocol.toMarkdown(doc);
+    LAST_MD = TingProtocol.toMarkdown(doc, { locale: CURRENT_UI_LOCALE });
     LAST_JS = JSON.stringify(doc, null, 2) + '\n';
 
     const integ = doc.integrity;
     const multiCount = countMultiCollectionChannels(doc);
     const chips = [
-      [integ.collections_total + ' 個收藏夾', ''],
-      [integ.unique_channels + ' 個頻道', ''],
-      ['跨夾頻道 ' + multiCount, multiCount > 0 ? 'g' : ''],
-      [integ.complete ? '完整性 ✓' : '完整性異常 ⚠', integ.complete ? 'g' : 'w'],
+      [tr('export.chipCollections', { count: integ.collections_total }), ''],
+      [tr('export.chipChannels', { count: integ.unique_channels }), ''],
+      [tr('export.chipMulti', { count: multiCount }), multiCount > 0 ? 'g' : ''],
+      [integ.complete ? tr('export.chipCompleteOk') : tr('export.chipCompleteWarn'), integ.complete ? 'g' : 'w'],
     ];
-    if (sess.ck && sess.ck.continuous !== undefined) chips.push(['連續簽到 ' + sess.ck.continuous + ' 天', 'g']);
+    if (sess.ck && sess.ck.continuous !== undefined) {
+      chips.push([tr('export.chipCheckin', { days: sess.ck.continuous }), 'g']);
+    }
     renderChips(chips);
+    renderSmartShortcuts(doc);
 
     const pv = LAST_MD.split('\n');
     $('prev').textContent = pv.slice(0, 28).join('\n') + (pv.length > 28 ? '\n…' : '');
     $('aiCopyStatus').textContent = '';
     $('result').style.display = 'block';
     prog(100);
-    stage('完成', true);
-    say(integ.complete ? '✓ 匯出完成（Protocol v2）' : '⚠ 匯出完成，但偵測到部分收藏夾異常或孤兒頻道', integ.complete ? 'ok' : 'warn');
+    stage(tr('status.done'), true);
+    say(integ.complete ? tr('export.doneOk') : tr('export.doneWarn'), integ.complete ? 'ok' : 'warn');
   } catch (e) {
-    stage('發生錯誤');
+    stage(tr('status.error'));
     const em = String(e && e.message);
-    if (em === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
-    else if (em.startsWith('PROBE_FAILED:')) say('實驗語言代碼探測未通過（' + em.slice('PROBE_FAILED:'.length) + '），伺服器不支援此聽力代碼。', 'err');
-    else if (em.startsWith('COLS_FAILED:')) say('收藏夾清單讀取失敗（HTTP ' + em.split(':')[1] + '）。', 'err');
-    else if (em.includes('BUSY')) say('連線多次未成功。請稍候再試，或啟動本地通道。', 'err');
-    else say('匯出沒有成功，請稍後再試。', 'err');
+    if (em === 'AUTH_FAILED') say(tr('status.authFailed'), 'err');
+    else if (em.startsWith('PROBE_FAILED:')) say(tr('status.probeFailed', { detail: em.slice('PROBE_FAILED:'.length) }), 'err');
+    else if (em.startsWith('COLS_FAILED:')) say(tr('status.colsFailed', { code: em.split(':')[1] }), 'err');
+    else if (em.includes('BUSY')) say(tr('status.busy'), 'err');
+    else say(tr('status.exportFailed'), 'err');
     showDetail();
   }
   $('go').disabled = false;
@@ -856,9 +1255,7 @@ async function copyTextSafe(text) {
     try {
       await navigator.clipboard.writeText(text);
       return true;
-    } catch (_) {
-      // Fall through to execCommand fallback on file://, LAN http://, or restricted clipboard contexts
-    }
+    } catch (_) {}
   }
   if (typeof document !== 'undefined' && typeof document.execCommand === 'function' && document.body) {
     let ta = null;
@@ -872,8 +1269,7 @@ async function copyTextSafe(text) {
       document.body.appendChild(ta);
       if (typeof ta.select === 'function') ta.select();
       if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(0, text.length);
-      const ok = Boolean(document.execCommand('copy'));
-      return ok;
+      return Boolean(document.execCommand('copy'));
     } catch (_) {
       return false;
     } finally {
@@ -885,36 +1281,371 @@ async function copyTextSafe(text) {
 
 async function handleCopyAiPrompt() {
   if (!LAST_DOC) {
-    say('請先匯出分類樹後再複製 AI 提示詞。', 'err');
+    say(tr('export.aiNeedExport'), 'err');
     return;
   }
   const tpl = $('aiTemplate') ? $('aiTemplate').value : '';
   const built = TingAiHelper.buildOrganizerPrompt(LAST_DOC, tpl);
-  const appendNote = built.appendedChannels ? '（未含 {{CHANNELS}}，已自動附於文末）' : '';
+  const note = built.appendedChannels ? tr('export.aiAppendNote') : '';
   try {
     const ok = await copyTextSafe(built.prompt);
-    if (ok) {
-      $('aiCopyStatus').textContent = '✓ 已複製 AI 整理提示詞（' + built.channelCount + ' 頻道，約 ' + built.charCount.toLocaleString() + ' 字）' + appendNote + '！請貼給 ChatGPT / Gemini / Claude。';
-    } else {
-      $('aiCopyStatus').textContent = '⚠ 目前瀏覽器未開放剪貼簿 API，請改按「下載提示詞 (.txt)」。';
-    }
+    $('aiCopyStatus').textContent = ok
+      ? tr('export.aiCopied', { count: built.channelCount, chars: TingI18n.formatNumber(built.charCount, CURRENT_UI_LOCALE), note })
+      : tr('export.aiCopyNoApi');
   } catch (_) {
-    $('aiCopyStatus').textContent = '⚠ 剪貼簿複製遭拒，請改按「下載提示詞 (.txt)」。';
+    $('aiCopyStatus').textContent = tr('export.aiCopyDenied');
   }
 }
 
 function handleDownloadAiPrompt() {
   if (!LAST_DOC) {
-    say('請先匯出分類樹後再下載 AI 提示詞。', 'err');
+    say(tr('export.aiNeedExport'), 'err');
     return;
   }
   const tpl = $('aiTemplate') ? $('aiTemplate').value : '';
   const built = TingAiHelper.buildOrganizerPrompt(LAST_DOC, tpl);
   const lang = (LAST_DOC && LAST_DOC.lang) || getSelectedLang() || 'en';
   saveFile('ting-ai-prompt-' + lang + '-' + new Date().toISOString().slice(0, 10) + '.txt', built.prompt, 'text/plain;charset=utf-8');
-  $('aiCopyStatus').textContent = '✓ 已下載 AI 整理提示詞（' + built.channelCount + ' 頻道，約 ' + built.charCount.toLocaleString() + ' 字）。';
+  $('aiCopyStatus').textContent = tr('export.aiDownloaded', { count: built.channelCount, chars: TingI18n.formatNumber(built.charCount, CURRENT_UI_LOCALE) });
 }
 
+/* ══ Studio Tab: 3-Mode AI Planner + Starter Templates + Strip Example Channels ══ */
+function renderStarterTemplates() {
+  const grid = $('starterGrid');
+  if (!grid || !TingPlanner) return;
+  const useZh = CURRENT_UI_LOCALE === 'zh-Hant' || CURRENT_UI_LOCALE === 'zh-Hans';
+  grid.textContent = '';
+  const list = TingPlanner.listStarterTemplates();
+  for (let i = 0; i < list.length; i++) {
+    const tpl = list[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'starter-btn';
+    btn.setAttribute('data-starter-id', tpl.id);
+    const strong = document.createElement('strong');
+    strong.textContent = useZh ? tpl.labelZh : tpl.labelEn;
+    const span = document.createElement('span');
+    span.textContent = useZh ? tpl.descZh : tpl.descEn;
+    btn.appendChild(strong);
+    btn.appendChild(span);
+    btn.addEventListener('click', () => loadStarterTemplate(tpl.id));
+    grid.appendChild(btn);
+  }
+}
+
+function loadStarterTemplate(templateId) {
+  const prodLang = ($('planProduct') && $('planProduct').value) || getSelectedLang() || 'en';
+  const doc = TingPlanner.getStarterTemplate(templateId, { lang: prodLang, uiLocale: CURRENT_UI_LOCALE });
+  if (!doc) return;
+  $('importJson').value = JSON.stringify(doc, null, 2) + '\n';
+  invalidatePreview();
+  $('unsubGate').style.display = 'none';
+  if ($('noNewSubscribes')) $('noNewSubscribes').checked = true;
+  const meta = TingPlanner.listStarterTemplates().find((x) => x.id === templateId);
+  const useZh = CURRENT_UI_LOCALE === 'zh-Hant' || CURRENT_UI_LOCALE === 'zh-Hans';
+  const msg = tr('studio.starterLoaded', { name: meta ? (useZh ? meta.labelZh : meta.labelEn) : templateId, count: doc.collections.length });
+  if ($('starterStatus')) $('starterStatus').textContent = msg;
+  setTab('import');
+  say(msg, 'ok');
+}
+
+function renderPlannerChipsAndIdeas() {
+  const useZh = CURRENT_UI_LOCALE === 'zh-Hant' || CURRENT_UI_LOCALE === 'zh-Hans';
+  const chipsBox = $('plannerChips');
+  if (chipsBox) {
+    chipsBox.textContent = '';
+    for (const ch of TingPlanner.INSPIRATION_CHIPS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip-btn';
+      b.textContent = useZh ? ch.labelZh : ch.labelEn;
+      b.addEventListener('click', () => {
+        const notes = $('planNotes');
+        if (!notes) return;
+        const add = useZh ? ch.textZh : ch.textEn;
+        if (!notes.value.includes(add)) {
+          notes.value = (notes.value.trim() ? notes.value.trim() + '\n' : '') + add;
+        }
+      });
+      chipsBox.appendChild(b);
+    }
+  }
+  const ideaList = $('plannerIdeaList');
+  if (ideaList) {
+    ideaList.textContent = '';
+    for (const idea of TingPlanner.MODIFICATION_IDEAS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'idea-item';
+      b.textContent = '+ ' + (useZh ? idea.titleZh : idea.titleEn) + ' — ' + (useZh ? idea.promptZh : idea.promptEn);
+      b.addEventListener('click', () => {
+        const notes = $('planNotes');
+        if (!notes) return;
+        const add = useZh ? idea.promptZh : idea.promptEn;
+        if (!notes.value.includes(add)) {
+          notes.value = (notes.value.trim() ? notes.value.trim() + '\n' : '') + add;
+        }
+      });
+      ideaList.appendChild(b);
+    }
+  }
+}
+
+function syncPlannerModeUi() {
+  const mode = ($('plannerMode') && $('plannerMode').value) || 'blueprint';
+  if ($('triageMergeBox')) $('triageMergeBox').style.display = mode === 'inbox_triage' ? 'block' : 'none';
+  if ($('plannerLiveHint')) {
+    const needLive = (mode === 'sparse' || mode === 'inbox_triage') && !LAST_DOC && !LIVE_BACKUP_DOC;
+    $('plannerLiveHint').style.display = needLive ? 'block' : 'none';
+    if (needLive) $('plannerLiveHint').textContent = tr('studio.needLiveForMode', { mode });
+  }
+}
+
+function buildCurrentPlannerPrompt() {
+  const mode = ($('plannerMode') && $('plannerMode').value) || 'blueprint';
+  const prefs = {
+    targetProduct: ($('planProduct') && $('planProduct').value) || 'en',
+    outputLanguage: ($('planOutputLang') && $('planOutputLang').value) || CURRENT_UI_LOCALE,
+    folderCount: ($('planFolderCount') && Number($('planFolderCount').value)) || 14,
+    level: ($('planLevel') && $('planLevel').value) || 'B1-B2',
+    goals: ($('planGoals') && $('planGoals').value) || '',
+    interests: ($('planInterests') && $('planInterests').value) || '',
+    namingStyle: ($('planNaming') && $('planNaming').value) || 'numbered',
+    extraNotes: ($('planNotes') && $('planNotes').value) || '',
+  };
+  const live = LAST_DOC || LIVE_BACKUP_DOC || null;
+  if (mode === 'sparse') return TingPlanner.buildSparsePrompt(live, prefs);
+  if (mode === 'inbox_triage') return TingPlanner.buildInboxTriagePrompt(live, prefs);
+  return TingPlanner.buildBlueprintPrompt(prefs);
+}
+
+async function handleCopyPlannerPrompt() {
+  const built = buildCurrentPlannerPrompt();
+  const ok = await copyTextSafe(built.prompt);
+  if ($('plannerStatus')) {
+    $('plannerStatus').textContent = ok
+      ? tr('studio.plannerCopied', { mode: built.mode, chars: TingI18n.formatNumber(built.charCount, CURRENT_UI_LOCALE) })
+      : tr('export.aiCopyNoApi');
+  }
+}
+
+function handleDownloadPlannerPrompt() {
+  const built = buildCurrentPlannerPrompt();
+  saveFile('ting-planner-' + built.mode + '-' + new Date().toISOString().slice(0, 10) + '.txt', built.prompt, 'text/plain;charset=utf-8');
+  if ($('plannerStatus')) {
+    $('plannerStatus').textContent = tr('studio.plannerDownloaded', { mode: built.mode, chars: TingI18n.formatNumber(built.charCount, CURRENT_UI_LOCALE) });
+  }
+}
+
+function handleApplyTriage() {
+  const live = LAST_DOC || LIVE_BACKUP_DOC;
+  if (!live) {
+    say(tr('studio.needLiveForMode', { mode: 'inbox_triage' }), 'warn');
+    return;
+  }
+  const raw = ($('triageJsonInput') && $('triageJsonInput').value) || '';
+  const res = TingPlanner.applyInboxTriageResult(live, raw);
+  if (!res.ok) {
+    say(res.errors.join('; '), 'err');
+    return;
+  }
+  $('importJson').value = JSON.stringify(res.doc, null, 2) + '\n';
+  invalidatePreview();
+  const msg = tr('studio.triageMerged', { placed: res.placedCount, multi: res.multiPlacedCount, kept: res.keptInInboxCount });
+  if ($('plannerStatus')) $('plannerStatus').textContent = msg;
+  setTab('import');
+  say(msg, 'ok');
+}
+
+function handleStripExampleChannels() {
+  const raw = ($('importJson') && $('importJson').value) || '';
+  if (!raw.trim()) {
+    say(tr('status.needImportJson'), 'err');
+    return;
+  }
+  const live = LIVE_BACKUP_DOC || LAST_DOC || null;
+  const res = TingPlanner.stripExampleChannels(raw, live);
+  if (!res.ok) {
+    say(res.errors.join('; '), 'err');
+    return;
+  }
+  $('importJson').value = JSON.stringify(res.doc, null, 2) + '\n';
+  invalidatePreview();
+  say(res.strippedCount > 0 ? tr('studio.stripExamplesDone', { count: res.strippedCount }) : tr('studio.stripExamplesNone'), 'ok');
+}
+
+/* ══ Studio Tab: Lossless AST Cross-Language Converter (L1 / L2A / L2B) + Share Scrubbing ══ */
+const BYOK_KEY_STORE = 'ting_byok_key';
+const BYOK_URL_STORE = 'ting_byok_url';
+const BYOK_MODEL_STORE = 'ting_byok_model';
+
+function initByokFields() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      if ($('trByokBaseUrl')) $('trByokBaseUrl').value = sessionStorage.getItem(BYOK_URL_STORE) || '';
+      if ($('trByokModel')) $('trByokModel').value = sessionStorage.getItem(BYOK_MODEL_STORE) || '';
+      if ($('trByokKey')) $('trByokKey').value = sessionStorage.getItem(BYOK_KEY_STORE) || '';
+    }
+  } catch (_) {}
+}
+
+function getTranslateSourceDoc() {
+  const raw = ($('trSourceJson') && $('trSourceJson').value.trim()) || '';
+  if (!raw) return { ok: false, error: tr('status.needImportJson') };
+  const ext = TingAiHelper.extractJsonText(raw);
+  if (!ext.ok) return { ok: false, error: tr('status.jsonParseErr', { err: ext.error }) };
+  if (!Array.isArray(ext.data.collections)) return { ok: false, error: tr('status.missingCollections') };
+  return { ok: true, doc: ext.data };
+}
+
+function syncTranslateModeUi() {
+  const mode = ($('trMode') && $('trMode').value) || 'share';
+  if ($('trTargetProductWrap')) $('trTargetProductWrap').style.display = mode === 'skeleton' ? 'block' : 'none';
+  if ($('trUploadsStatus')) {
+    if (mode === 'share' && !LAST_UPLOADS_CHECKED) {
+      $('trUploadsStatus').textContent = tr('studio.trUploadsOffline');
+      $('trUploadsStatus').style.display = 'block';
+    } else if (mode === 'share' && LAST_UPLOADS_CHECKED) {
+      $('trUploadsStatus').textContent = tr('studio.trUploadsOnline', { count: LAST_UPLOAD_UUIDS ? LAST_UPLOAD_UUIDS.size : 0 });
+      $('trUploadsStatus').style.display = 'block';
+    } else {
+      $('trUploadsStatus').style.display = 'none';
+    }
+  }
+}
+
+async function handleCheckUploads() {
+  if (!ACTIVE_SESS) {
+    const account = $('account').value.trim();
+    const password = $('password').value;
+    const prod = resolveActiveProduct(getSelectedLang());
+    if (!account || !password || !prod) {
+      LAST_UPLOADS_CHECKED = false;
+      syncTranslateModeUi();
+      say(tr('studio.trUploadsOffline'), 'warn');
+      return;
+    }
+    try {
+      await ensureSession(prod.id, account, password);
+    } catch (_) {
+      LAST_UPLOADS_CHECKED = false;
+      syncTranslateModeUi();
+      say(tr('status.authFailed'), 'err');
+      return;
+    }
+  }
+  try {
+    LAST_UPLOAD_UUIDS = await fetchUploadedUuidsWeb(ACTIVE_SESS);
+    LAST_UPLOADS_CHECKED = true;
+    syncTranslateModeUi();
+    say(tr('studio.trUploadsOnline', { count: LAST_UPLOAD_UUIDS.size }), 'ok');
+  } catch (_) {
+    LAST_UPLOADS_CHECKED = false;
+    syncTranslateModeUi();
+    say(tr('studio.trUploadsOffline'), 'warn');
+  }
+}
+
+async function handleCopyTranslateL1(downloadOnly) {
+  const src = getTranslateSourceDoc();
+  if (!src.ok) { say(src.error, 'err'); return; }
+  const preservePrefix = $('trPreservePrefix') ? Boolean($('trPreservePrefix').checked) : true;
+  const includeChannelMeta = $('trIncludeMeta') ? Boolean($('trIncludeMeta').checked) : false;
+  const targetCode = ($('trTargetLang') && $('trTargetLang').value) || 'en';
+  const ast = TingTranslate.extractTranslationAst(src.doc, { preservePrefix, includeChannelMeta });
+  const built = TingTranslate.buildTranslationPrompt(ast, targetCode);
+  if (downloadOnly) {
+    saveFile('ting-translate-' + built.targetLang.code + '-' + new Date().toISOString().slice(0, 10) + '.txt', built.prompt, 'text/plain;charset=utf-8');
+    if ($('trStatus')) $('trStatus').textContent = tr('studio.trL1Copied', { count: built.itemCount, lang: built.targetLang.code });
+    return;
+  }
+  const ok = await copyTextSafe(built.prompt);
+  if ($('trStatus')) {
+    $('trStatus').textContent = ok
+      ? tr('studio.trL1Copied', { count: built.itemCount, lang: built.targetLang.code })
+      : tr('export.aiCopyNoApi');
+  }
+}
+
+function handleApplyTranslationAst(overrideTranslatedItems) {
+  const src = getTranslateSourceDoc();
+  if (!src.ok) { say(src.error, 'err'); return; }
+  const mode = ($('trMode') && $('trMode').value) || 'share';
+  const preservePrefix = $('trPreservePrefix') ? Boolean($('trPreservePrefix').checked) : true;
+  const includeChannelMeta = $('trIncludeMeta') ? Boolean($('trIncludeMeta').checked) : false;
+  const targetLang = ($('trTargetLang') && $('trTargetLang').value) || 'en';
+  const targetProduct = ($('trTargetProduct') && $('trTargetProduct').value) || 'en';
+  const rawTr = overrideTranslatedItems !== undefined ? overrideTranslatedItems : (($('trTranslatedAst') && $('trTranslatedAst').value) || '');
+
+  let res;
+  if (typeof rawTr === 'string' && !rawTr.trim()) {
+    // Allow zero-translation share scrubbing or skeleton extraction directly!
+    res = TingTranslate.prepareDocumentMode(src.doc, {
+      mode,
+      targetLang,
+      targetProduct,
+      uploadedUuids: LAST_UPLOAD_UUIDS,
+      uploadsChecked: LAST_UPLOADS_CHECKED,
+    });
+  } else {
+    res = TingTranslate.applyTranslationAst(src.doc, rawTr, {
+      mode,
+      targetLang,
+      targetProduct,
+      preservePrefix,
+      includeChannelMeta,
+      uploadedUuids: LAST_UPLOAD_UUIDS,
+      uploadsChecked: LAST_UPLOADS_CHECKED,
+    });
+  }
+
+  if (!res.ok) {
+    say(res.errors.join('\n'), 'err');
+    return;
+  }
+  LAST_TR_DOC = res.doc;
+  if ($('trOutputJson')) $('trOutputJson').value = JSON.stringify(res.doc, null, 2) + '\n';
+  if ($('trOutputWrap')) $('trOutputWrap').style.display = 'block';
+  const msg = tr('studio.trDone', { mode: res.mode, cols: res.doc.collections.length, stripped: res.strippedUploadsCount || 0 });
+  if ($('trStatus')) $('trStatus').textContent = msg + (res.warnings.length ? ' — ' + res.warnings.join(' | ') : '');
+  say(msg, res.warnings.length ? 'warn' : 'ok');
+}
+
+async function handleByokTranslate() {
+  const src = getTranslateSourceDoc();
+  if (!src.ok) { say(src.error, 'err'); return; }
+  const preservePrefix = $('trPreservePrefix') ? Boolean($('trPreservePrefix').checked) : true;
+  const includeChannelMeta = $('trIncludeMeta') ? Boolean($('trIncludeMeta').checked) : false;
+  const targetLang = ($('trTargetLang') && $('trTargetLang').value) || 'en';
+  const ast = TingTranslate.extractTranslationAst(src.doc, { preservePrefix, includeChannelMeta });
+  const r = await TingTranslate.translateViaByok(ast, targetLang, {
+    baseUrl: $('trByokBaseUrl') ? $('trByokBaseUrl').value : '',
+    model: $('trByokModel') ? $('trByokModel').value : '',
+    apiKey: $('trByokKey') ? $('trByokKey').value : '',
+  });
+  if (!r.ok) { say(r.error, 'err'); return; }
+  if ($('trTranslatedAst')) $('trTranslatedAst').value = JSON.stringify(r.items, null, 2);
+  handleApplyTranslationAst(r.items);
+}
+
+async function handleBrowserTranslate() {
+  if (!TingTranslate.isBrowserTranslatorSupported()) {
+    say(tr('studio.trBrowserUnavailable'), 'warn');
+    return;
+  }
+  const src = getTranslateSourceDoc();
+  if (!src.ok) { say(src.error, 'err'); return; }
+  const preservePrefix = $('trPreservePrefix') ? Boolean($('trPreservePrefix').checked) : true;
+  const includeChannelMeta = $('trIncludeMeta') ? Boolean($('trIncludeMeta').checked) : false;
+  const targetLang = ($('trTargetLang') && $('trTargetLang').value) || 'en';
+  const ast = TingTranslate.extractTranslationAst(src.doc, { preservePrefix, includeChannelMeta });
+  const r = await TingTranslate.translateViaBrowserApi(ast, CURRENT_UI_LOCALE, targetLang);
+  if (!r.ok) { say(r.error, 'warn'); return; }
+  if ($('trTranslatedAst')) $('trTranslatedAst').value = JSON.stringify(r.items, null, 2);
+  handleApplyTranslationAst(r.items);
+}
+
+/* ══ Import / Reconcile Pane ══ */
 function readImportOptions() {
   const modeEl = $('importMode');
   const stratEl = $('mergeStrategy');
@@ -937,21 +1668,14 @@ async function runPreviewDiff() {
   const rawLang = getSelectedLang();
   const prod = resolveActiveProduct(rawLang);
   const rawText = $('importJson').value.trim();
-  if (!account || !password) { say('請填寫帳號與密碼', 'err'); return; }
-  if (!prod) { say('請輸入合法的語言代碼（支援 en / es / fr / de 或 2–8 碼小寫實驗代碼）', 'err'); return; }
+  if (!account || !password) { say(tr('status.needCreds'), 'err'); return; }
+  if (!prod) { say(tr('status.invalidLang'), 'err'); return; }
   const lang = prod.id;
-  if (!rawText) { say('請先上傳或貼上目標分類樹 JSON（或 AI 回覆內容）', 'err'); return; }
+  if (!rawText) { say(tr('status.needImportJson'), 'err'); return; }
 
-  // Fast local JSON extraction check before hitting the network
   const fastCheck = TingAiHelper.extractJsonText(rawText);
-  if (!fastCheck.ok) {
-    say('目標 JSON 格式錯誤：' + fastCheck.error, 'err');
-    return;
-  }
-  if (!Array.isArray(fastCheck.data.collections)) {
-    say('目標檔驗證失敗：缺少 collections 陣列', 'err');
-    return;
-  }
+  if (!fastCheck.ok) { say(tr('status.jsonParseErr', { err: fastCheck.error }), 'err'); return; }
+  if (!Array.isArray(fastCheck.data.collections)) { say(tr('status.missingCollections'), 'err'); return; }
 
   const impOpts = readImportOptions();
   _cachedChannels = null;
@@ -979,12 +1703,12 @@ async function runPreviewDiff() {
     });
     if (!hydrated.ok) {
       const isHallucinationBlocked = hydrated.blocked_code === 'NEW_SUBSCRIBES_BLOCKED';
-      renderChips([[isHallucinationBlocked ? '防幻覺守衛攔截 🛑' : '驗證失敗 ✗', 'w']], 'importChips');
-      $('diffSummary').textContent = (isHallucinationBlocked ? '🛑 防幻覺守衛攔截（禁止新增未訂閱頻道）：\n  - ' : '✗ 目標檔驗證失敗：\n  - ') + hydrated.errors.join('\n  - ');
+      renderChips([[isHallucinationBlocked ? tr('import.chipHallucinationBlocked') : tr('import.chipValidateFail'), 'w']], 'importChips');
+      $('diffSummary').textContent = hydrated.errors.join('\n  - ');
       $('importResult').style.display = 'block';
       prog(100);
-      stage(isHallucinationBlocked ? '防幻覺守衛攔截' : '目標檔驗證未通過');
-      say(isHallucinationBlocked ? '已由防幻覺守衛攔截未知新頻道（未執行寫入）。' : '目標檔驗證未通過，請檢視下方細節。', isHallucinationBlocked ? 'warn' : 'err');
+      stage(isHallucinationBlocked ? tr('import.chipHallucinationBlocked') : tr('import.chipValidateFail'));
+      say(isHallucinationBlocked ? tr('status.hallucinationBlocked') : tr('status.validationFailed'), isHallucinationBlocked ? 'warn' : 'err');
       $('previewDiff').disabled = false;
       return;
     }
@@ -1004,70 +1728,70 @@ async function runPreviewDiff() {
     const targetCols = (effectiveDesired && Array.isArray(effectiveDesired.collections)) ? effectiveDesired.collections.length : 0;
     const targetMulti = plan.ok ? (plan.multi_collection_count || 0) : countMultiCollectionChannels(effectiveDesired);
     const importChips = [
-      [impOpts.mode === 'merge' ? '合併匯入模式' : '完整整理模式', impOpts.mode === 'merge' ? 'g' : ''],
-      ['目標 ' + targetCols + ' 夾', ''],
-      ['跨夾頻道 ' + targetMulti, targetMulti > 0 ? 'g' : ''],
+      [impOpts.mode === 'merge' ? tr('import.chipModeMerge') : tr('import.chipModeReplace'), impOpts.mode === 'merge' ? 'g' : ''],
+      [tr('import.chipTargetCols', { count: targetCols }), ''],
+      [tr('export.chipMulti', { count: targetMulti }), targetMulti > 0 ? 'g' : ''],
     ];
     if (hydrated.stats.strippedProse || hydrated.stats.repairedJson || hydrated.stats.hydratedChannels > 0 || hydrated.stats.defaultedInbox || hydrated.stats.deduplicatedInCol > 0) {
-      importChips.push(['AI 容錯補全 ✓', 'g']);
+      importChips.push([tr('import.chipHydrated'), 'g']);
     }
     if (plan.ok) {
-      importChips.push(['保留 ' + (plan.surviving_uuids ? plan.surviving_uuids.length : 0) + ' 頻道', '']);
+      importChips.push([tr('import.chipSurviving', { count: plan.surviving_uuids ? plan.surviving_uuids.length : 0 }), '']);
       if (plan.unsubscribes && plan.unsubscribes.length > 0) {
-        importChips.push(['退訂風險 ' + plan.unsubscribes.length, 'w']);
+        importChips.push([tr('import.chipUnsubRisk', { count: plan.unsubscribes.length }), 'w']);
       }
       if (plan.new_subscribes && plan.new_subscribes.length > 0) {
-        importChips.push(['新頻道 ' + plan.new_subscribes.length, plan.blocked_code === 'NEW_SUBSCRIBES_BLOCKED' ? 'w' : '']);
+        importChips.push([tr('import.chipNewCh', { count: plan.new_subscribes.length }), plan.blocked_code === 'NEW_SUBSCRIBES_BLOCKED' ? 'w' : '']);
       }
     }
 
     let verifyPrefix = '';
     let verifyFailed = false;
     if (plan.ok && !plan.blocked && impOpts.verifyNewChannels && plan.new_subscribes && plan.new_subscribes.length > 0) {
-      stage('遠端驗證 ' + plan.new_subscribes.length + ' 個新頻道 UUID');
+      stage('Verify ' + plan.new_subscribes.length + ' UUID(s)');
       const vres = await TingReconcile.verifyNewChannels(createWebAdapter(sess), plan, liveDoc.lang);
       if (!vres.ok) {
         verifyFailed = true;
-        importChips.push(['遠端驗證失敗 ✗', 'w']);
-        verifyPrefix = '🛑 寫入前遠端驗證失敗（已阻擋無效／不相容新頻道）：\n' +
-          vres.rejected.map((r) => '  - ' + r.uuid + ' [' + r.reason + ']：' + r.message).join('\n') + '\n\n';
+        importChips.push([tr('import.chipVerifyFail'), 'w']);
+        verifyPrefix = '🛑 ' + tr('import.chipVerifyFail') + ':\n' +
+          vres.rejected.map((r) => '  - ' + r.uuid + ' [' + r.reason + ']: ' + r.message).join('\n') + '\n\n';
       } else {
-        importChips.push(['新頻道驗證 ✓', 'g']);
-        verifyPrefix = '✓ 寫入前遠端驗證通過：' + vres.verified.length + ' 個新頻道皆存在且語言／型別相容。\n\n';
+        importChips.push([tr('import.chipVerifyOk'), 'g']);
+        verifyPrefix = '✓ ' + tr('import.chipVerifyOk') + ' (' + vres.verified.length + ')\n\n';
       }
     }
 
     renderChips(importChips, 'importChips');
     const hydPrefix = hydrated.warnings.length
-      ? '✨ 容錯補全提示：\n' + hydrated.warnings.map((w) => '  - ' + w).join('\n') + '\n\n'
+      ? '✨\n' + hydrated.warnings.map((w) => '  - ' + w).join('\n') + '\n\n'
       : '';
     $('diffSummary').textContent = verifyPrefix + hydPrefix + TingReconcile.formatPlanSummary(plan);
     $('importResult').style.display = 'block';
     prog(100);
-    stage(verifyFailed ? '遠端驗證未通過' : 'Dry-Run 差異計算完成', !verifyFailed);
+    stage(verifyFailed ? tr('import.chipVerifyFail') : tr('status.done'), !verifyFailed);
 
     if (!plan.ok) {
-      say('對帳驗證未通過，請檢視下方細節。', 'err');
+      say(tr('status.reconcileInvalid'), 'err');
     } else if (plan.blocked && plan.blocked_code === 'NEW_SUBSCRIBES_BLOCKED') {
-      say('已由防幻覺守衛攔截未知新頻道（未執行寫入）。', 'warn');
+      say(tr('status.hallucinationBlocked'), 'warn');
     } else if (plan.unsubscribes && plan.unsubscribes.length > 0 && !impOpts.allowUnsubscribe) {
-      $('unsubGateText').textContent = '⚠ 偵測到 ' + plan.unsubscribes.length + ' 個既有頻道不在目標分類樹中，套用後將會永久退訂。請補回目標檔，或勾選確認後重新預覽：';
+      $('unsubGateText').textContent = tr('status.unsubPrompt', { count: plan.unsubscribes.length });
       $('unsubGate').style.display = 'block';
-      say('已由安全閘門攔截退訂風險（未執行寫入）。', 'warn');
+      say(tr('status.unsubBlocked'), 'warn');
     } else if (verifyFailed) {
-      say('寫入前遠端驗證失敗，已阻擋無效或不相容的新頻道 UUID。', 'err');
+      say(tr('status.verifyFailed'), 'err');
     } else if (!plan.hasChanges) {
-      say('✓ 線上狀態與目標完全一致，無需寫入。', 'ok');
+      say(tr('status.noChanges'), 'ok');
     } else {
       $('applyDiff').disabled = false;
-      say('✓ Dry-Run 預覽完成！請確認差異無誤後再按「正式套用」。', 'ok');
+      say(tr('status.previewOk'), 'ok');
     }
   } catch (e) {
-    stage('預覽失敗');
+    stage(tr('status.error'));
     const em = String(e && e.message);
-    if (em === 'AUTH_FAILED') say('登入沒有成功，請確認帳號與密碼。', 'err');
-    else if (em.startsWith('PROBE_FAILED:')) say('實驗語言代碼探測未通過（' + em.slice('PROBE_FAILED:'.length) + '），伺服器不支援此聽力代碼。', 'err');
-    else say('預覽差異失敗：' + (e && e.message ? e.message : '未知錯誤'), 'err');
+    if (em === 'AUTH_FAILED') say(tr('status.authFailed'), 'err');
+    else if (em.startsWith('PROBE_FAILED:')) say(tr('status.probeFailed', { detail: em.slice('PROBE_FAILED:'.length) }), 'err');
+    else say(tr('status.previewFailed', { err: e && e.message ? e.message : 'unknown' }), 'err');
     showDetail();
   }
   $('previewDiff').disabled = false;
@@ -1075,16 +1799,16 @@ async function runPreviewDiff() {
 
 async function runApplyDiff() {
   if (!ACTIVE_SESS || !LIVE_BACKUP_DOC || !LAST_DESIRED || !LAST_PLAN || !LAST_PLAN.ok || !LAST_PLAN.hasChanges) {
-    say('請先執行「預覽差異（Dry-Run）」並確認有待套用變更。', 'err');
+    say(tr('status.needPreview'), 'err');
     return;
   }
   const impOpts = readImportOptions();
   if (LAST_PLAN.unsubscribes && LAST_PLAN.unsubscribes.length > 0 && !impOpts.allowUnsubscribe) {
-    say('退訂安全閘門未解鎖，已取消套用。', 'err');
+    say(tr('status.unsubNotUnlocked'), 'err');
     return;
   }
   if (LAST_PLAN.blocked_code === 'NEW_SUBSCRIBES_BLOCKED') {
-    say('防幻覺守衛已攔截未知新頻道，無法套用。', 'err');
+    say(tr('status.hallucinationBlocked'), 'err');
     return;
   }
 
@@ -1096,10 +1820,9 @@ async function runApplyDiff() {
   STAGES.length = 0;
 
   try {
-    // Mandatory automatic pre-flight backup download BEFORE any write!
     const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     saveFile('ting-backup-' + ACTIVE_SESS.lang + '-' + ts + '.v2.json', JSON.stringify(LIVE_BACKUP_DOC, null, 2) + '\n', 'application/json');
-    stage('已自動下載事前線上快照備份', true);
+    stage(tr('status.autoBackupDone'), true);
     prog(18);
 
     const adapter = createWebAdapter(ACTIVE_SESS);
@@ -1126,37 +1849,28 @@ async function runApplyDiff() {
       $('unsubGate').style.display = 'none';
       const afterMulti = countMultiCollectionChannels(res.after);
       renderChips([
-        [res.after.integrity.collections_total + ' 個收藏夾', ''],
-        [res.after.integrity.unique_channels + ' 個頻道', ''],
-        ['跨夾頻道 ' + afterMulti, afterMulti > 0 ? 'g' : ''],
-        ['差異歸零 ✓', 'g'],
+        [tr('export.chipCollections', { count: res.after.integrity.collections_total }), ''],
+        [tr('export.chipChannels', { count: res.after.integrity.unique_channels }), ''],
+        [tr('export.chipMulti', { count: afterMulti }), afterMulti > 0 ? 'g' : ''],
+        [tr('import.chipZeroDiff'), 'g'],
       ], 'importChips');
-      $('diffSummary').textContent = '✓✓ 套用完成並通過最終零差異驗證！\n收藏夾：' + res.after.integrity.collections_total + ' / 頻道：' + res.after.integrity.unique_channels + ' / 跨夾頻道：' + afterMulti;
-      say('✓✓ 正式套用完成，最終驗證差異為 0！', 'ok');
+      $('diffSummary').textContent = tr('status.applyZeroDiff') + '\n' +
+        tr('export.chipCollections', { count: res.after.integrity.collections_total }) + ' / ' +
+        tr('export.chipChannels', { count: res.after.integrity.unique_channels }) + ' / ' +
+        tr('export.chipMulti', { count: afterMulti });
+      say(tr('status.applyZeroDiff'), 'ok');
     } else {
       $('diffSummary').textContent = TingReconcile.formatPlanSummary(res.remaining_diff);
-      say('⚠ 套用完成但最終驗證仍有殘餘差異，請檢視細節。', 'warn');
+      say(tr('status.applyResidual'), 'warn');
     }
   } catch (e) {
-    stage('套用中止');
-    say('✗ 套用中止：' + (e && e.message ? e.message : '未知錯誤'), 'err');
+    stage(tr('status.error'));
+    say(tr('status.applyAborted', { err: e && e.message ? e.message : 'unknown' }), 'err');
     showDetail();
   }
   $('previewDiff').disabled = false;
 }
 
-$('tabExportBtn').addEventListener('click', () => setTab('export'));
-$('tabImportBtn').addEventListener('click', () => setTab('import'));
-$('go').addEventListener('click', runExport);
-$('password').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && $('paneExport').className.includes('active')) runExport();
-});
-$('dlmd').addEventListener('click', () => {
-  if (LAST_MD) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || getSelectedLang() || 'en') + '-' + new Date().toISOString().slice(0, 10) + '.md', LAST_MD, 'text/markdown;charset=utf-8');
-});
-$('dljson').addEventListener('click', () => {
-  if (LAST_JS) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || getSelectedLang() || 'en') + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', LAST_JS, 'application/json');
-});
 function invalidatePreview() {
   LAST_PLAN = null;
   LAST_DESIRED = null;
@@ -1167,6 +1881,8 @@ function invalidatePreview() {
 function invalidateSession() {
   ACTIVE_SESS = null;
   LIVE_BACKUP_DOC = null;
+  LAST_UPLOAD_UUIDS = null;
+  LAST_UPLOADS_CHECKED = false;
   $('dlBackup').disabled = true;
   invalidatePreview();
 }
@@ -1179,6 +1895,26 @@ function syncImportModeUi() {
   const modeEl = $('importMode');
   if (wrap && modeEl) wrap.style.display = modeEl.value === 'merge' ? 'block' : 'none';
 }
+
+/* ══ Wiring ══ */
+$('tabExportBtn').addEventListener('click', () => setTab('export'));
+if ($('tabStudioBtn')) $('tabStudioBtn').addEventListener('click', () => setTab('studio'));
+$('tabImportBtn').addEventListener('click', () => setTab('import'));
+if ($('subPlannerBtn')) $('subPlannerBtn').addEventListener('click', () => setStudioSubTab('planner'));
+if ($('subTranslateBtn')) $('subTranslateBtn').addEventListener('click', () => setStudioSubTab('translate'));
+$('go').addEventListener('click', runExport);
+$('password').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && $('paneExport').className.includes('active')) runExport();
+});
+$('dlmd').addEventListener('click', () => {
+  if (LAST_DOC) {
+    const md = TingProtocol.toMarkdown(LAST_DOC, { locale: CURRENT_UI_LOCALE });
+    saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || getSelectedLang() || 'en') + '-' + new Date().toISOString().slice(0, 10) + '.md', md, 'text/markdown;charset=utf-8');
+  }
+});
+$('dljson').addEventListener('click', () => {
+  if (LAST_JS) saveFile('ting-tree-' + ((LAST_DOC && LAST_DOC.lang) || getSelectedLang() || 'en') + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', LAST_JS, 'application/json');
+});
 $('importJson').addEventListener('input', invalidatePreview);
 $('lang').addEventListener('change', () => { syncLangCustomUi(); invalidateSession(); });
 if ($('customLang')) $('customLang').addEventListener('input', invalidateSession);
@@ -1189,15 +1925,13 @@ if ($('verifyNewChannels')) $('verifyNewChannels').addEventListener('change', in
 if ($('renameDefault')) $('renameDefault').addEventListener('change', invalidatePreview);
 $('account').addEventListener('input', invalidateSession);
 $('password').addEventListener('input', invalidateSession);
-syncLangCustomUi();
-syncImportModeUi();
 $('toImport').addEventListener('click', () => {
   if (LAST_JS) {
     $('importJson').value = LAST_JS;
     invalidatePreview();
     $('unsubGate').style.display = 'none';
     setTab('import');
-    say('已載入剛匯出的 Protocol v2 JSON，編輯後按「預覽差異」即可整理。', 'ok');
+    say(tr('import.loadedFromExport'), 'ok');
   }
 });
 $('importFile').addEventListener('change', (e) => {
@@ -1212,9 +1946,7 @@ $('importFile').addEventListener('change', (e) => {
   };
   reader.readAsText(f, 'utf-8');
 });
-$('allowUnsub').addEventListener('change', () => {
-  invalidatePreview();
-});
+$('allowUnsub').addEventListener('change', invalidatePreview);
 $('previewDiff').addEventListener('click', runPreviewDiff);
 $('dlBackup').addEventListener('click', () => {
   if (LIVE_BACKUP_DOC) {
@@ -1223,6 +1955,9 @@ $('dlBackup').addEventListener('click', () => {
   }
 });
 $('applyDiff').addEventListener('click', runApplyDiff);
+if ($('stripExamplesBtn')) $('stripExamplesBtn').addEventListener('click', handleStripExampleChannels);
+
+// AI Export card
 initAiTemplate();
 $('copyAiPrompt').addEventListener('click', handleCopyAiPrompt);
 $('copyAiPromptAdv').addEventListener('click', handleCopyAiPrompt);
@@ -1235,14 +1970,86 @@ $('aiTemplate').addEventListener('input', () => {
 $('resetAiTemplate').addEventListener('click', () => {
   $('aiTemplate').value = TingAiHelper.DEFAULT_PROMPT_TEMPLATE;
   try {
-    if (typeof sessionStorage !== 'undefined' && typeof sessionStorage.removeItem === 'function') {
-      sessionStorage.removeItem(AI_TPL_KEY);
-    } else if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem(AI_TPL_KEY, '');
+    if (typeof sessionStorage !== 'undefined' && typeof sessionStorage.removeItem === 'function') sessionStorage.removeItem(AI_TPL_KEY);
+    else if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(AI_TPL_KEY, '');
+  } catch (_) {}
+  $('aiCopyStatus').textContent = tr('export.aiResetDone');
+});
+
+// Studio Planner & Translator events
+if ($('plannerMode')) $('plannerMode').addEventListener('change', syncPlannerModeUi);
+if ($('copyPlannerPrompt')) $('copyPlannerPrompt').addEventListener('click', handleCopyPlannerPrompt);
+if ($('dlPlannerPrompt')) $('dlPlannerPrompt').addEventListener('click', handleDownloadPlannerPrompt);
+if ($('applyTriageBtn')) $('applyTriageBtn').addEventListener('click', handleApplyTriage);
+
+if ($('trFillExportBtn')) $('trFillExportBtn').addEventListener('click', () => {
+  if (LAST_JS && $('trSourceJson')) $('trSourceJson').value = LAST_JS;
+});
+if ($('trCheckUploadsBtn')) $('trCheckUploadsBtn').addEventListener('click', handleCheckUploads);
+if ($('trMode')) $('trMode').addEventListener('change', syncTranslateModeUi);
+if ($('trCopyL1Btn')) $('trCopyL1Btn').addEventListener('click', () => handleCopyTranslateL1(false));
+if ($('trDlL1Btn')) $('trDlL1Btn').addEventListener('click', () => handleCopyTranslateL1(true));
+if ($('trApplyBtn')) $('trApplyBtn').addEventListener('click', () => handleApplyTranslationAst());
+if ($('trByokRunBtn')) $('trByokRunBtn').addEventListener('click', handleByokTranslate);
+if ($('trBrowserBtn')) $('trBrowserBtn').addEventListener('click', handleBrowserTranslate);
+if ($('trLoadImportBtn')) $('trLoadImportBtn').addEventListener('click', () => {
+  if (LAST_TR_DOC) {
+    $('importJson').value = JSON.stringify(LAST_TR_DOC, null, 2) + '\n';
+    invalidatePreview();
+    setTab('import');
+    say(tr('import.loadedFromExport'), 'ok');
+  }
+});
+if ($('trDlJsonBtn')) $('trDlJsonBtn').addEventListener('click', () => {
+  if (LAST_TR_DOC) {
+    saveFile('ting-converted-' + (LAST_TR_DOC.lang || 'en') + '-' + new Date().toISOString().slice(0, 10) + '.v2.json', JSON.stringify(LAST_TR_DOC, null, 2) + '\n', 'application/json');
+  }
+});
+if ($('trDlMdBtn')) $('trDlMdBtn').addEventListener('click', () => {
+  if (LAST_TR_DOC) {
+    const tgtLoc = ($('trTargetLang') && $('trTargetLang').value) || CURRENT_UI_LOCALE;
+    saveFile('ting-converted-' + (LAST_TR_DOC.lang || 'en') + '-' + new Date().toISOString().slice(0, 10) + '.md', TingProtocol.toMarkdown(LAST_TR_DOC, { locale: tgtLoc }), 'text/markdown;charset=utf-8');
+  }
+});
+
+// Persist BYOK config in sessionStorage ONLY (never localStorage)
+if ($('trByokBaseUrl')) $('trByokBaseUrl').addEventListener('input', () => {
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(BYOK_URL_STORE, $('trByokBaseUrl').value); } catch (_) {}
+});
+if ($('trByokModel')) $('trByokModel').addEventListener('input', () => {
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(BYOK_MODEL_STORE, $('trByokModel').value); } catch (_) {}
+});
+if ($('trByokKey')) $('trByokKey').addEventListener('input', () => {
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(BYOK_KEY_STORE, $('trByokKey').value); } catch (_) {}
+});
+
+// Initialize UI language, comboboxes, starter templates, and feature states
+const initialUiLocale = (() => {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const s = sessionStorage.getItem('ting_ui_lang');
+      if (s) return TingLanguages.canonicalizeLocale(s) || 'zh-Hant';
     }
   } catch (_) {}
-  $('aiCopyStatus').textContent = '✓ 已還原為預設 AI 整理提示詞模板。';
-});
+  if (typeof navigator !== 'undefined' && navigator.language) {
+    const det = TingLanguages.canonicalizeLocale(navigator.language);
+    if (det && TingI18n.isLocaleLoaded(det)) return det;
+  }
+  return 'zh-Hant';
+})();
+
+CURRENT_UI_LOCALE = initialUiLocale;
+bindLanguageCombobox('uiLangSearch', 'uiLangSelect', initialUiLocale, (code) => { setUiLocale(code); });
+bindLanguageCombobox('planLangSearch', 'planOutputLang', initialUiLocale);
+bindLanguageCombobox('trLangSearch', 'trTargetLang', 'en');
+initByokFields();
+syncLangCustomUi();
+syncImportModeUi();
+syncTranslateModeUi();
+applyI18nToDom();
+if ($('trBrowserRow') && !TingTranslate.isBrowserTranslatorSupported()) {
+  $('trBrowserRow').style.display = 'none';
+}
 </script>
 </body>
 </html>

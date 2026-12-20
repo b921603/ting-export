@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const relayVersion = "2.2.0"
+const relayVersion = "2.3.0"
 
 var httpClient = &http.Client{
 	Timeout: 60 * time.Second,

@@ -4,6 +4,9 @@
 
 把你追蹤的**頻道**、**收藏夾分類樹**完整匯出成 Markdown／Protocol v2 JSON 備份，並支援以**宣告式對帳（Reconcile）**與**合併匯入（Merge Import）**安全批次整理收藏夾結構與排序。
 
+- **249 語全球架構與 6 核＋243 延遲載入介面（v2.3）**：內建完整 249 語註冊表與 RTL/BiDi 排版（涵蓋 `ar` / `he` / `fa` / `ur` 等 16 個 RTL 語系），內嵌 6 核心介面語言（`en` / `zh-Hant` / `zh-Hans` / `es` / `fr` / `de`）＋ 243 語系延遲載入管線與品質閘門（`scripts/i18n-check.cjs` / `scripts/i18n-translate.cjs`）
+- **無損 AST 跨語轉換與去敏分享（v2.3）**：支援 `share`（自動移除帳號、夾 ID 與個人上傳頻道防止 `author_info` 去匿名化）、`in_place`（保留夾 ID 並自動帶入 `rename_from`）、`skeleton`（清空頻道跨聽力產品複製分類骨架），提供 L1 免費 AI 提示詞、L2A 選用 BYOK（`sessionStorage` 直連）與 L2B Chrome 內建 `Translator` API
+- **三模式免登入 AI 規劃器（v2.3）**：未登入即可進入「🌱 AI 規劃與跨語轉換」分頁，內建 4 套免 AI 新手空夾模板（10 / 14 / 18 / 36 夾）、`blueprint`（0 訂閱冷啟動）、`sparse`（1–15 訂閱混和擴充）、`inbox_triage`（收件匣增量分類）與一鍵清除 AI 虛構範例頻道
 - **四語聽力原生支援（v2.2）**：統一支援**英語（`en`）、西語（`es`）、法語（`fr`）、德語（`de`）**，並支援實驗性自訂聽力代碼與自動探測驗證
 - **無損合併匯入（Merge Import，v2.2）**：匯入分享清單或增量分類時可保留全部既有收藏夾與頻道（零刪除、零退訂），同名夾支援「合併頻道」或「加後綴 `(Import)` 另建」
 - **AI 防幻覺守衛＋寫入前遠端驗證（v2.2）**：可一鍵禁止新增線上未訂閱的新頻道 UUID，並於寫入前以唯讀查詢驗證每個新頻道是否存在、型別與語言是否相容
@@ -88,20 +91,25 @@
 git clone https://github.com/b921603/ting-export.git
 cd ting-export
 
-# 1. 匯出備份（唯讀，支援 en / es / fr / de，預設同時輸出 .md 與 .v2.json）
-node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l en
+# 1. 匯出備份（唯讀，支援 en / es / fr / de，預設同時輸出 .md 與 .v2.json，可用 --ui-lang 指定 Markdown 語言）
+node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l en --ui-lang en
 node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l es
 node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l fr
 node ting-export.cjs export -u 你的帳號 -p 你的密碼 -l de
 node ting-export.cjs export -u 帳號 -p 密碼 -o 我的清單.md --json 我的清單.v2.json
 
-# 2. 宣告式整理：先 Dry-Run 預覽差異（預設不寫入，並自動備份線上快照）
+# 2. 無損 AST 跨語轉換與去敏分享（支援 share / in_place / skeleton）
+node ting-export.cjs convert -i 我的清單.v2.json --to en --ast-out ast.json --prompt-out translate-prompt.txt
+node ting-export.cjs convert -i 我的清單.v2.json --to en --mode share --apply-ast translated.json --strip-uploads -u 帳號 -p 密碼 -o share-en.v2.json
+node ting-export.cjs convert -i 我的清單.v2.json --to es --mode skeleton --target-product es --apply-ast translated-es.json -o skeleton-es.v2.json
+
+# 3. 宣告式整理：先 Dry-Run 預覽差異（預設不寫入，並自動備份線上快照）
 node ting-export.cjs reconcile -i target.v2.json -u 你的帳號 -p 你的密碼 --no-new-subscribes
 
-# 3. 確認差異無誤後正式套用（6 階段安全寫入 + 最終零差異驗證）
+# 4. 確認差異無誤後正式套用（6 階段安全寫入 + 最終零差異驗證）
 node ting-export.cjs reconcile -i target.v2.json -u 你的帳號 -p 你的密碼 --apply
 
-# 4. 無損合併匯入（保留既有結構、寫入前遠端驗證新頻道、零刪除／零退訂）
+# 5. 無損合併匯入（保留既有結構、寫入前遠端驗證新頻道、零刪除／零退訂）
 node ting-export.cjs reconcile -i friend-pack.v2.json -l en --mode merge --merge-strategy merge --apply
 ```
 
@@ -150,10 +158,11 @@ node server.cjs
 ```
 
 ### 重新建置網頁與 Worker（開發者）
-網頁核心邏輯與 CLI 共用 `lib/{signer,products,protocol,ai-helper,reconcile}.cjs` 單一來源：
+網頁核心邏輯與 CLI 共用 `lib/{signer,products,languages,i18n,protocol,ai-helper,reconcile,translate,planner}.cjs` 單一來源：
 ```bash
-npm run build   # 建置 docs/index.html 與 worker/relay.js
-npm test        # 執行全套自動化測試
+npm run build       # 建置 docs/index.html、docs/locales/*.json 與 worker/relay.js
+npm run i18n:check  # 驗證所有語系檔鍵值對齊、佔位符、XSS 與禁字檢查
+npm test            # 執行全套自動化測試（含 i18n-check、Web E2E 與單元測試）
 ```
 
 ### GitHub Actions 定時／手動備份（建議用於私有 fork）

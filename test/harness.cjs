@@ -24,13 +24,15 @@ function el(id) {
     children: [],
     firstElementChild: { style: {} },
     _handlers: {},
+    _attrs: {},
     get textContent() { return this._text; },
     set textContent(v) {
       this._text = String(v);
       if (this._text === '') this.children = [];
     },
     addEventListener(ev, fn) { this._handlers[ev] = fn; },
-    setAttribute() {},
+    setAttribute(k, v) { this._attrs[k] = String(v); },
+    getAttribute(k) { return this._attrs[k] || null; },
     appendChild(child) {
       this.children.push(child);
       this._text += (this._text ? '\n' : '') + (child.textContent || '');
@@ -44,7 +46,18 @@ function el(id) {
 
 const els = {};
 const ids = [
-  'tabExportBtn', 'tabImportBtn', 'paneExport', 'paneImport',
+  'tabExportBtn', 'tabStudioBtn', 'tabImportBtn', 'authSection', 'paneExport', 'paneStudio', 'paneImport',
+  'uiLangSearch', 'uiLangSelect', 'uiLangNotice', 'appHeading', 'appSubtitle',
+  'subPlannerBtn', 'subTranslateBtn', 'subPanePlanner', 'subPaneTranslate',
+  'starterGrid', 'starterStatus', 'plannerMode', 'plannerLiveHint', 'planProduct', 'planFolderCount',
+  'planLangSearch', 'planOutputLang', 'planLevel', 'planNaming', 'planGoals', 'planInterests', 'planNotes',
+  'plannerChips', 'plannerIdeaList', 'copyPlannerPrompt', 'dlPlannerPrompt', 'plannerStatus',
+  'triageMergeBox', 'triageJsonInput', 'applyTriageBtn',
+  'trFillExportBtn', 'trCheckUploadsBtn', 'trUploadsStatus', 'trSourceJson', 'trMode', 'trTargetProductWrap',
+  'trTargetProduct', 'trLangSearch', 'trTargetLang', 'trPreservePrefix', 'trIncludeMeta',
+  'trCopyL1Btn', 'trDlL1Btn', 'trBrowserRow', 'trBrowserBtn', 'trByokBaseUrl', 'trByokModel', 'trByokKey',
+  'trByokRunBtn', 'trTranslatedAst', 'trApplyBtn', 'trStatus', 'trOutputWrap', 'trOutputJson',
+  'trLoadImportBtn', 'trDlJsonBtn', 'trDlMdBtn', 'stripExamplesBtn', 'smartShortcutRow',
   'lang', 'customLangWrap', 'customLang', 'account', 'password', 'go', 'bar', 'msg', 'result',
   'chips', 'prev', 'dlmd', 'dljson', 'toImport',
   'aiCard', 'copyAiPrompt', 'dlAiPrompt', 'aiCopyStatus', 'aiAdvDetails', 'aiTemplate', 'resetAiTemplate', 'copyAiPromptAdv',
@@ -60,6 +73,11 @@ els.lang.value = 'en';
 els.importMode.value = 'replace';
 els.mergeStrategy.value = 'merge';
 els.verifyNewChannels.checked = true;
+els.trPreservePrefix.checked = true;
+els.trMode.value = 'share';
+els.plannerMode.value = 'blueprint';
+els.planProduct.value = 'en';
+els.planFolderCount.value = '14';
 els.account.value = 'tester@example.com';
 els.password.value = 'hunter2';
 
@@ -147,6 +165,12 @@ async function fetchStub(url, opts) {
   }
   if (p === '/api/v5/ting/subscribes' && method === 'GET') {
     return { status: 200, text: async () => JSON.stringify(allSubs()) };
+  }
+  if (p === '/api/v4/ting/channel/uploads/0' && method === 'GET') {
+    return {
+      status: 200,
+      text: async () => JSON.stringify({ data: [{ uuid: 'ch-2', item_type: 7, HasAudited: false, title: '頻道乙' }] }),
+    };
   }
   if (p.startsWith('/api/v5/ting/channelgroup/') && method === 'GET') {
     const cid = decodeURIComponent(p.slice('/api/v5/ting/channelgroup/'.length));
@@ -244,6 +268,8 @@ const sandbox = {
   localStorage: { setItem() { throw new Error('localStorage must not be used for flight recorder'); } },
   location: { protocol: 'https:', hostname: 'b921603.github.io', origin: 'https://b921603.github.io' },
   document: {
+    documentElement: { lang: 'zh-Hant', dir: 'ltr' },
+    title: '',
     getElementById: (id) => els[id] || (els[id] = el(id)),
     createElement: (tag) => {
       const node = el('_' + tag);
@@ -566,5 +592,87 @@ try {
     if (!hasTag) fail(`${testLang} 匯出未使用 ting_${testLang} UA 標頭`);
   }
   console.log('✓ Web 四語聽力（fr / de）UA 標頭與匯出流程測試通過');
+
+  // 7. Test 6-core UI locale switching, RTL (ar) BiDi direction, and 249-language searchable combobox
+  for (const [loc, expectedTab] of [['en', 'Export Backup'], ['es', 'Exportar copia'], ['fr', 'Exporter'], ['de', 'Backup exportieren'], ['zh-Hans', '导出备份']]) {
+    els.uiLangSelect.value = loc;
+    els.uiLangSelect._handlers.change();
+    await new Promise((r) => setTimeout(r, 20));
+    if (sandbox.document.documentElement.lang !== loc) fail(`UI lang 未切換為 ${loc}`);
+    if (sandbox.document.documentElement.dir !== 'ltr') fail(`${loc} 排版方向應為 ltr`);
+    if (!els.tabExportBtn.textContent.includes(expectedTab)) fail(`${loc} 分頁標題未更新: ${els.tabExportBtn.textContent}`);
+  }
+  // Test RTL Arabic (ungenerated lazy locale -> falls back to en text while setting dir="rtl")
+  els.uiLangSearch.value = 'العربية';
+  els.uiLangSearch._handlers.input();
+  await new Promise((r) => setTimeout(r, 20));
+  if (els.uiLangSelect.value !== 'ar') fail('249 語搜尋框未能命中阿拉伯語 ar: ' + els.uiLangSelect.value);
+  if (sandbox.document.documentElement.dir !== 'rtl' || sandbox.document.documentElement.lang !== 'ar') {
+    fail(`RTL ar 切換異常: lang=${sandbox.document.documentElement.lang}, dir=${sandbox.document.documentElement.dir}`);
+  }
+  if (els.uiLangNotice.style.display !== 'block') fail('未翻譯語系未顯示 fallback 提示');
+  // Switch back to zh-Hant
+  els.uiLangSearch.value = '';
+  els.uiLangSearch._handlers.input();
+  els.uiLangSelect.value = 'zh-Hant';
+  els.uiLangSelect._handlers.change();
+  await new Promise((r) => setTimeout(r, 20));
+  if (sandbox.document.documentElement.dir !== 'ltr') fail('切回 zh-Hant 後 dir 未還原 ltr');
+  console.log('✓ Web 6 語系切換 + RTL (ar) 排版方向 + 249 語搜尋下拉選單測試通過');
+
+  // 8. Test No-Login Studio Tab: Starter Template + Blueprint Prompt + Strip Example Channels
+  els.tabStudioBtn._handlers.click();
+  if (els.authSection.style.display !== 'none') fail('免登入 Studio 分頁未隱藏帳密輸入區');
+  const firstStarterBtn = els.starterGrid.children.find((b) => b.getAttribute('data-starter-id') === 'starter_minimal_10');
+  if (!firstStarterBtn || !firstStarterBtn._handlers.click) fail('新手空夾模板按鈕未渲染');
+  firstStarterBtn._handlers.click();
+  const starterDoc = JSON.parse(els.importJson.value);
+  if (starterDoc.collections.length !== 10 || !els.noNewSubscribes.checked) {
+    fail('載入 starter_minimal_10 模板結果不符預期');
+  }
+  // Inject fabricated example channel and verify one-click stripExampleChannels
+  starterDoc.collections[1].channels.push({ uuid: 'ai-fake-show-1', item_type: 7, title: 'Hallucinated' });
+  els.importJson.value = JSON.stringify(starterDoc);
+  els.stripExamplesBtn._handlers.click();
+  const strippedDoc = JSON.parse(els.importJson.value);
+  if (strippedDoc.collections[1].channels.length !== 0) fail('stripExamplesBtn 未清除虛構範例頻道');
+  console.log('✓ Web 免登入 Studio 分頁（新手模板 + 一鍵清除虛構範例頻道）測試通過');
+
+  // 9. Test AST L1 Cross-Language Translation + Live Upload Scrubbing (strips ch-2 personal upload!)
+  els.tabStudioBtn._handlers.click();
+  els.subTranslateBtn._handlers.click();
+  els.trFillExportBtn._handlers.click();
+  await els.trCheckUploadsBtn._handlers.click();
+  if (!els.trUploadsStatus.textContent.includes('1')) fail('線上個人上傳檢查未偵測到 1 筆上傳 UUID: ' + els.trUploadsStatus.textContent);
+  els.trTargetLang.value = 'en';
+  els.trMode.value = 'share';
+  const srcForTr = JSON.parse(els.trSourceJson.value);
+  const trItems = srcForTr.collections.map((c, idx) => ({ idx, kind: 'col', name: 'EN Folder ' + idx, description: 'EN Desc ' + idx }));
+  els.trTranslatedAst.value = JSON.stringify(trItems);
+  els.trApplyBtn._handlers.click();
+  const converted = JSON.parse(els.trOutputJson.value);
+  if (converted.account !== undefined || converted.integrity !== undefined) fail('share 模式未清除 account / integrity');
+  if (converted.collections.some((c) => c.channels.some((ch) => ch.uuid === 'ch-2'))) {
+    fail('share 模式未剝離個人上傳頻道 ch-2');
+  }
+  console.log('✓ Web AST 跨語轉換 + 線上個人上傳去敏剝離測試通過');
+
+  // 10. Test Inbox Triage incremental merge
+  els.subPlannerBtn._handlers.click();
+  els.plannerMode.value = 'inbox_triage';
+  els.plannerMode._handlers.change();
+  const currentExport = JSON.parse(els.trSourceJson.value);
+  const targetFolderName = currentExport.collections.find((c) => !c.is_default).name;
+  els.triageJsonInput.value = JSON.stringify({
+    assignments: [{ uuid: 'ch-0', folders: [targetFolderName] }],
+    keep_in_inbox: [],
+  });
+  els.applyTriageBtn._handlers.click();
+  const triagedDoc = JSON.parse(els.importJson.value);
+  const triagedDef = triagedDoc.collections.find((c) => c.is_default);
+  const triagedTarget = triagedDoc.collections.find((c) => c.name === targetFolderName);
+  if (triagedDef.channels.some((ch) => ch.uuid === 'ch-0')) fail('inbox_triage 未將已分類頻道移出收件匣');
+  if (!triagedTarget.channels.some((ch) => ch.uuid === 'ch-0')) fail('inbox_triage 未將頻道放入目標夾');
+  console.log('✓ Web 收件匣增量分類（inbox_triage）合併測試通過');
   console.log('✓✓✓ 全站端到端測試全綠');
 })().catch((e) => { console.error('✗ 例外:', e); process.exit(1); });

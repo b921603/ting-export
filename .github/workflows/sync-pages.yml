@@ -19,6 +19,11 @@ jobs:
           rm -f gp/index.html
           cp docs/index.html gp/index.html
           cp docs/icon-*.png docs/favicon.ico gp/
+          rm -rf gp/locales
+          if [ -d docs/locales ]; then
+            mkdir -p gp/locales
+            cp docs/locales/*.json gp/locales/
+          fi
           cd gp
           if [ -n "$(git status --porcelain)" ]; then
             git add -A && git commit -m "sync: docs from main ${GITHUB_SHA::7}" && git push origin HEAD:gh-pages

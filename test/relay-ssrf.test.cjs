@@ -59,6 +59,7 @@ test('Built worker/relay.js validateTarget blocks all SSRF vectors identically &
   const src = fs.readFileSync(path.join(__dirname, '..', 'worker', 'relay.js'), 'utf8');
   assert.ok(!src.includes('href="favicon.ico"'), 'worker/relay.js must rewrite favicon.ico to absolute URL');
   assert.ok(src.includes('b921603.github.io/ting-export/favicon.ico'));
+  assert.ok(src.includes('b921603.github.io/ting-export/locales'), 'worker/relay.js must inject GitHub Pages LOCALE_BASE');
 
   const fnMatch = src.match(/function validateTarget\(rawQuery\) \{[\s\S]*?\n\}/);
   assert.ok(fnMatch, 'validateTarget missing in worker/relay.js');
@@ -102,7 +103,7 @@ test('relay-cli.cjs live HTTP server enforces CORS methods/headers and rejects S
     const hj = JSON.parse(health.body);
     assert.equal(hj.ok, true);
     assert.equal(hj.mode, 'local');
-    assert.equal(hj.version, '2.2.0');
+    assert.equal(hj.version, '2.3.0');
     assert.deepEqual(hj.methods, ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']);
     assert.equal(hj.hosts_count, 2);
 
@@ -126,17 +127,33 @@ test('server.cjs serves docs/index.html + favicon.ico + SSRF-safe /relay', async
   try {
     const idx = await httpReq(port, 'GET', '/?v=1');
     assert.equal(idx.status, 200);
-    assert.ok(idx.body.includes('site v7'));
+    assert.ok(idx.body.includes('site v8'));
 
     const fav = await httpReq(port, 'GET', '/favicon.ico?v=1');
     assert.equal(fav.status, 200);
+
+    const locEn = await httpReq(port, 'GET', '/locales/en.json');
+    assert.equal(locEn.status, 200);
+    assert.ok(JSON.parse(locEn.body)['tabs.export']);
+
+    const locZh = await httpReq(port, 'GET', '/locales/zh-Hant.json');
+    assert.equal(locZh.status, 200);
+    assert.ok(JSON.parse(locZh.body)['tabs.export']);
+
+    const loc404 = await httpReq(port, 'GET', '/locales/zz.json');
+    assert.equal(loc404.status, 404);
+
+    for (const trav of ['/locales/../package.json', '/locales/%2e%2e/package.json', '/locales/en%2f..%2fpackage.json', '/locales/bad$code.json']) {
+      const r = await httpReq(port, 'GET', trav);
+      assert.ok(r.status === 403 || r.status === 404, `expected 403/404 for ${trav}, got ${r.status}`);
+    }
 
     const health = await httpReq(port, 'GET', '/health');
     assert.equal(health.status, 200);
     const hj = JSON.parse(health.body);
     assert.equal(hj.ok, true);
     assert.equal(hj.mode, 'server');
-    assert.equal(hj.version, '2.2.0');
+    assert.equal(hj.version, '2.3.0');
     assert.deepEqual(hj.methods, ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']);
     assert.equal(hj.hosts_count, 2);
 
@@ -169,14 +186,14 @@ test('bin.cjs relay and ting-export.cjs relay actually start the local relay ser
       assert.equal(health.status, 200);
       const hj = JSON.parse(health.body);
       assert.equal(hj.ok, true);
-      assert.equal(hj.version, '2.2.0');
+      assert.equal(hj.version, '2.3.0');
     } finally {
       child.kill();
     }
   }
 });
 
-test('3-way relay parity: relay-guard.cjs, worker/relay.js, and localrelay/relay.go enforce identical hosts, methods & v2.2.0 health', () => {
+test('3-way relay parity: relay-guard.cjs, worker/relay.js, and localrelay/relay.go enforce identical hosts, methods & v2.3.0 health', () => {
   const workerSrc = fs.readFileSync(path.join(__dirname, '..', 'worker', 'relay.js'), 'utf8');
   const goSrc = fs.readFileSync(path.join(__dirname, '..', 'localrelay', 'relay.go'), 'utf8');
 
@@ -191,7 +208,7 @@ test('3-way relay parity: relay-guard.cjs, worker/relay.js, and localrelay/relay
   assert.ok(wDefault && wAlt && wMethods && wVersion, 'worker/relay.js missing host/method/version constants');
   assert.deepEqual([B(wDefault[1]), B(wAlt[1])].sort(), expectedHosts);
   assert.deepEqual(wMethods[1].split(/,\s*/), expectedMethods);
-  assert.equal(wVersion[1], '2.2.0');
+  assert.equal(wVersion[1], '2.3.0');
   assert.ok(workerSrc.includes('hosts_count: ALLOWED_HOSTS.size'));
 
   // Extract Go relay hosts, methods & version
@@ -202,7 +219,7 @@ test('3-way relay parity: relay-guard.cjs, worker/relay.js, and localrelay/relay
   assert.ok(gDefault && gAlt && gMethods && gVersion, 'localrelay/relay.go missing host/method/version constants');
   assert.deepEqual([B(gDefault[1]), B(gAlt[1])].sort(), expectedHosts);
   assert.deepEqual(gMethods[1].split(/,\s*/), expectedMethods);
-  assert.equal(gVersion[1], '2.2.0');
+  assert.equal(gVersion[1], '2.3.0');
   assert.ok(goSrc.includes('"hosts_count":2'));
 
   // Verify redirect-blocking SSRF defense parity across all 3 relay implementations

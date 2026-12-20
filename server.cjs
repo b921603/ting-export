@@ -14,7 +14,7 @@ const {
   pickForwardHeaders,
 } = require('./lib/relay-guard.cjs');
 
-const RELAY_VERSION = '2.2.0';
+const RELAY_VERSION = '2.3.0';
 const HEALTH_BODY = JSON.stringify({
   ok: true,
   mode: 'server',
@@ -31,6 +31,8 @@ const RATE = { windowMs: 3600 * 1000, max: 10 };
 const hits = new Map();
 
 const DOCS_DIR = path.join(__dirname, 'docs');
+const LOCALES_DIR = path.join(DOCS_DIR, 'locales');
+const LOCALE_BCP47_RE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 const STATIC_ASSETS = {
   '/favicon.ico': { file: 'favicon.ico', type: 'image/x-icon' },
   '/icon-180.png': { file: 'icon-180.png', type: 'image/png' },
@@ -94,6 +96,31 @@ function createServer() {
         });
       } catch (_) {
         return send(res, 404, 'text/plain', 'not found');
+      }
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/locales/')) {
+      const rawTail = (req.url || '').split('?')[0].slice('/locales/'.length);
+      if (rawTail.includes('..') || /%2e|%2f|%5c|\\/i.test(rawTail)) {
+        return send(res, 403, 'text/plain', 'forbidden', cors);
+      }
+      if (!rawTail.endsWith('.json')) {
+        return send(res, 404, 'text/plain', 'not found', cors);
+      }
+      const code = rawTail.slice(0, -5);
+      if (!LOCALE_BCP47_RE.test(code)) {
+        return send(res, 403, 'text/plain', 'forbidden', cors);
+      }
+      const targetPath = path.resolve(LOCALES_DIR, code + '.json');
+      if (!targetPath.startsWith(path.resolve(LOCALES_DIR) + path.sep)) {
+        return send(res, 403, 'text/plain', 'forbidden', cors);
+      }
+      try {
+        return send(res, 200, 'application/json; charset=utf-8', fs.readFileSync(targetPath), Object.assign({
+          'Cache-Control': 'public, max-age=3600',
+        }, cors));
+      } catch (_) {
+        return send(res, 404, 'text/plain', 'not found', cors);
       }
     }
 

@@ -11,7 +11,7 @@ const {
   pickForwardHeaders,
 } = require('./lib/relay-guard.cjs');
 
-const RELAY_VERSION = '2.2.0';
+const RELAY_VERSION = '2.3.0';
 const HEALTH_BODY = JSON.stringify({
   ok: true,
   mode: 'local',

@@ -1,7 +1,7 @@
 {
   "name": "ting-export",
-  "version": "2.2.0",
-  "description": "四語聽力（英／西／法／德）訂閱與收藏夾分類樹 匯出備份與整理工具（網頁版 + CLI）",
+  "version": "2.3.0",
+  "description": "四語聽力（英／西／法／德）訂閱與收藏夾分類樹 匯出備份、249 語跨語轉換、AI 規劃與宣告式整理工具（網頁版 + CLI）",
   "main": "ting-export.cjs",
   "bin": {
     "ting-export": "./bin.cjs"
@@ -10,9 +10,12 @@
     "start": "node server.cjs",
     "export": "node ting-export.cjs export",
     "reconcile": "node ting-export.cjs reconcile",
+    "convert": "node ting-export.cjs convert",
     "relay": "node relay-cli.cjs",
+    "i18n:check": "node scripts/i18n-check.cjs",
+    "i18n:translate": "node scripts/i18n-translate.cjs",
     "build": "node scripts/build-web.cjs && node scripts/build-worker.cjs",
-    "test": "node test/harness.cjs && node --test test/products.test.cjs test/protocol.test.cjs test/ai-helper.test.cjs test/relay-ssrf.test.cjs test/reconcile.test.cjs"
+    "test": "node scripts/i18n-check.cjs && node test/harness.cjs && node --test test/languages.test.cjs test/i18n.test.cjs test/translate.test.cjs test/planner.test.cjs test/products.test.cjs test/protocol.test.cjs test/ai-helper.test.cjs test/relay-ssrf.test.cjs test/reconcile.test.cjs"
   },
   "engines": {
     "node": ">=18"

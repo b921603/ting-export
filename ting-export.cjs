@@ -10,10 +10,12 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const Products = require('./lib/products.cjs');
+const Langs = require('./lib/languages.cjs');
 const X = require('./lib/client.cjs');
 const P = require('./lib/protocol.cjs');
 const AI = require('./lib/ai-helper.cjs');
 const R = require('./lib/reconcile.cjs');
+const Tr = require('./lib/translate.cjs');
 
 const VALUE_FLAGS = new Set([
   '-u', '--user',
@@ -27,6 +29,12 @@ const VALUE_FLAGS = new Set([
   '--mode',
   '--merge-strategy',
   '--suffix-label',
+  '--ui-lang',
+  '--to',
+  '--target-product',
+  '--ast-out',
+  '--prompt-out',
+  '--apply-ast',
 ]);
 
 function parseArgs(argv) {
@@ -70,11 +78,16 @@ function getOpt(opts, longName, shortName) {
 
 function printHelp() {
   console.log([
-    'ting-export v2.2 — 四語聽力（英／西／法／德）訂閱與收藏夾分類樹 匯出備份與整理工具',
+    'ting-export v2.3 — 四語聽力（英／西／法／德）訂閱與收藏夾分類樹 匯出備份、AI 規劃、跨語轉換與整理工具',
     '',
     '用法：',
     '  匯出（唯讀）：',
-    '    node ting-export.cjs [export] -u <帳號> -p <密碼> [-l en|es|fr|de|<實驗代碼>] [-o <檔.md>] [--json <檔.json>] [--no-cache]',
+    '    node ting-export.cjs [export] -u <帳號> -p <密碼> [-l en|es|fr|de|<實驗代碼>] [--ui-lang <bcp47>] [-o <檔.md>] [--json <檔.json>] [--no-cache]',
+    '',
+    '  跨語轉換與去敏分享：',
+    '    node ting-export.cjs convert -i <來源.v2.json> [--to <bcp47>] [--mode share|in_place|skeleton]',
+    '        [--target-product en|es|fr|de] [--ast-out <ast.json>] [--prompt-out <prompt.txt>]',
+    '        [--apply-ast <translated.json>] [--strip-uploads -u <帳號> -p <密碼>] [-o <輸出.v2.json>]',
     '',
     '  匯入／對帳整理（預設 Dry-Run 預覽，需加 --apply 才正式寫入）：',
     '    node ting-export.cjs reconcile -i <目標.v2.json> [-u <帳號> -p <密碼>] [-l en|es|fr|de]',
@@ -108,6 +121,8 @@ async function runExport(opts) {
   const prod = Products.resolveProduct(rawLang);
   const outArg = getOpt(opts, 'out', 'o');
   const jsonArg = getOpt(opts, 'json');
+  const uiLangRaw = getOpt(opts, 'ui-lang');
+  const uiLang = uiLangRaw ? (Langs.canonicalizeLocale(uiLangRaw) || 'zh-Hant') : 'zh-Hant';
   const noCache = Boolean(opts['--no-cache']);
 
   if (!user || !pass) {
@@ -149,7 +164,7 @@ async function runExport(opts) {
   const written = [];
   if (mdOut) {
     ensureDir(mdOut);
-    fs.writeFileSync(mdOut, X.toMarkdown(doc), 'utf8');
+    fs.writeFileSync(mdOut, X.toMarkdown(doc, { locale: uiLang }), 'utf8');
     written.push(mdOut);
   }
   if (jsonOut) {
@@ -337,6 +352,138 @@ async function runReconcile(opts) {
   process.exit(4);
 }
 
+async function runConvert(opts) {
+  const inputFile = getOpt(opts, 'input', 'i');
+  const toLangRaw = getOpt(opts, 'to') || 'en';
+  const mode = String(getOpt(opts, 'mode') || 'share').trim().toLowerCase();
+  const targetProduct = getOpt(opts, 'target-product') || undefined;
+  const astOut = getOpt(opts, 'ast-out');
+  const promptOut = getOpt(opts, 'prompt-out');
+  const applyAstFile = getOpt(opts, 'apply-ast');
+  const stripUploads = Boolean(opts['--strip-uploads']);
+  const preservePrefix = !Boolean(opts['--no-preserve-prefix']);
+  const includeChannelMeta = Boolean(opts['--include-channel-meta']);
+  const outArg = getOpt(opts, 'out', 'o');
+
+  if (!inputFile) {
+    console.error('用法：node ting-export.cjs convert -i <來源.v2.json> [--to <bcp47>] [--mode share|in_place|skeleton] [--target-product en|es|fr|de] [--ast-out <ast.json>] [--apply-ast <translated.json>] [--strip-uploads] [-o <輸出.v2.json>]');
+    process.exit(2);
+  }
+  if (!fs.existsSync(inputFile)) {
+    console.error('✗ 找不到來源檔案：' + inputFile);
+    process.exit(2);
+  }
+  if (!Tr.VALID_MODES.has(mode)) {
+    console.error('✗ --mode 僅接受 share / in_place / skeleton');
+    process.exit(2);
+  }
+  const targetLangObj = Langs.resolveLanguage(toLangRaw);
+  if (!targetLangObj) {
+    console.error('✗ 不支援的目標語言代碼：' + toLangRaw);
+    process.exit(2);
+  }
+
+  const rawText = fs.readFileSync(inputFile, 'utf8');
+  const extracted = AI.extractJsonText(rawText);
+  if (!extracted.ok || !Array.isArray(extracted.data.collections)) {
+    console.error('✗ 來源檔不是合法的 Protocol v2 JSON：' + (extracted.error || '缺少 collections'));
+    process.exit(2);
+  }
+  const srcDoc = extracted.data;
+
+  // Step A: AST extraction and/or L1 translation prompt export
+  if (astOut || promptOut) {
+    const ast = Tr.extractTranslationAst(srcDoc, { preservePrefix, includeChannelMeta });
+    if (!ast.ok) {
+      console.error('✗ AST 提取失敗：' + ast.errors.join('; '));
+      process.exit(2);
+    }
+    if (astOut) {
+      ensureDir(astOut);
+      fs.writeFileSync(astOut, JSON.stringify(ast.items, null, 2) + '\n', 'utf8');
+      console.log(`✓ AST 已輸出（${ast.count} 筆）→ ${astOut}`);
+    }
+    if (promptOut) {
+      const built = Tr.buildTranslationPrompt(ast, targetLangObj);
+      ensureDir(promptOut);
+      fs.writeFileSync(promptOut, built.prompt + '\n', 'utf8');
+      console.log(`✓ L1 翻譯提示詞已輸出（${built.itemCount} 筆 → ${targetLangObj.code}）→ ${promptOut}`);
+    }
+    if (!applyAstFile && !outArg) return;
+  }
+
+  // Step B: Optional live upload list fetch for --strip-uploads
+  let uploadedUuids = null;
+  let uploadsChecked = false;
+  if (stripUploads) {
+    const user = getOpt(opts, 'user', 'u') || process.env.TING_ACCOUNT;
+    const pass = getOpt(opts, 'pass', 'p') || process.env.TING_PASSWORD;
+    const rawLang = String(getOpt(opts, 'lang', 'l') || srcDoc.lang || 'en').trim().toLowerCase();
+    const prod = Products.resolveProduct(rawLang);
+    if (!user || !pass) {
+      console.error('✗ 使用 --strip-uploads 需提供 -u/-p 或 TING_ACCOUNT / TING_PASSWORD');
+      process.exit(2);
+    }
+    if (!prod) {
+      console.error('✗ 不支援的語言代碼：' + rawLang);
+      process.exit(2);
+    }
+    const noCache = Boolean(opts['--no-cache']);
+    const cacheFile = noCache ? null : path.join(os.homedir(), '.ting-export', `token-${prod.id}-${X.accountKey(user)}.json`);
+    const sess = await X.openSession(prod.id, user, pass, cacheFile, (m) => console.log('  ' + m));
+    if (sess.error) { console.error('✗ ' + sess.error); process.exit(1); }
+    const up = await X.getUploadedChannels(sess);
+    if (!up.ok) { console.error('✗ 讀取個人上傳清單失敗：' + up.error); process.exit(1); }
+    uploadedUuids = new Set(up.uuids);
+    uploadsChecked = true;
+    console.log(`✓ 已取得個人上傳清單：${uploadedUuids.size} 筆私有上傳 UUID`);
+  }
+
+  let res;
+  if (applyAstFile) {
+    if (!fs.existsSync(applyAstFile)) {
+      console.error('✗ 找不到翻譯 AST 檔案：' + applyAstFile);
+      process.exit(2);
+    }
+    const translatedRaw = fs.readFileSync(applyAstFile, 'utf8');
+    res = Tr.applyTranslationAst(srcDoc, translatedRaw, {
+      mode,
+      targetLang: targetLangObj.code,
+      targetProduct,
+      preservePrefix,
+      includeChannelMeta,
+      uploadedUuids,
+      uploadsChecked,
+    });
+  } else {
+    res = Tr.prepareDocumentMode(srcDoc, {
+      mode,
+      targetLang: targetLangObj.code,
+      targetProduct,
+      uploadedUuids,
+      uploadsChecked,
+    });
+  }
+
+  if (!res.ok) {
+    console.error('✗ 轉換失敗：\n  - ' + res.errors.join('\n  - '));
+    process.exit(2);
+  }
+  for (const w of res.warnings) console.warn('⚠ ' + w);
+
+  const dest = outArg || path.join(
+    process.cwd(),
+    `ting-converted-${res.doc.lang || 'en'}-${mode}-${targetLangObj.code}.v2.json`
+  );
+  ensureDir(dest);
+  if (dest.toLowerCase().endsWith('.md')) {
+    fs.writeFileSync(dest, X.toMarkdown(res.doc, { locale: targetLangObj.code }), 'utf8');
+  } else {
+    fs.writeFileSync(dest, JSON.stringify(res.doc, null, 2) + '\n', 'utf8');
+  }
+  console.log(`✓ 轉換完成（mode=${res.mode}, lang=${res.doc.lang}, cols=${res.doc.collections.length}, stripped_uploads=${res.strippedUploadsCount}）→ ${dest}`);
+}
+
 async function main(argv) {
   const { opts, positional } = parseArgs(argv);
   if (opts['--help'] || opts['-h']) {
@@ -346,6 +493,7 @@ async function main(argv) {
   const cmd = positional[0] || 'export';
   if (cmd === 'export') return runExport(opts);
   if (cmd === 'reconcile' || cmd === 'import') return runReconcile(opts);
+  if (cmd === 'convert' || cmd === 'translate') return runConvert(opts);
   if (cmd === 'relay' || cmd === 'channel') {
     require('./relay-cli.cjs').startServer();
     return;
