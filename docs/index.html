@@ -1398,6 +1398,7 @@ return { g, head, pwd, selfOk };
     const { byUuid, liveDefault } = indexLiveChannels(liveDoc);
     const warnings = [];
     const errors = [];
+    const blockedNewChannels = [];
     let hydratedChannels = 0;
     let deduplicatedInCol = 0;
 
@@ -1471,6 +1472,7 @@ return { g, head, pwd, selfOk };
 
         const liveMeta = byUuid.get(uuid) || null;
         if (!liveMeta && opts.allowNewSubscribes === false) {
+          blockedNewChannels.push({ uuid, item_type: explicitType !== undefined ? P.parseItemType(explicitType) : null, title });
           errors.push(
             `collections[${i}].channels[${j}]（${uuid}）不在目前線上訂閱中（已啟用防幻覺守衛，禁止新增未訂閱頻道）`
           );
@@ -1563,13 +1565,19 @@ return { g, head, pwd, selfOk };
     };
 
     if (errors.length > 0) {
-      return {
+      const resErr = {
         ok: false,
         doc: null,
         errors,
         warnings,
         stats,
       };
+      if (blockedNewChannels.length > 0) {
+        resErr.blocked = true;
+        resErr.blocked_code = 'NEW_SUBSCRIBES_BLOCKED';
+        resErr.blocked_channels = blockedNewChannels;
+      }
+      return resErr;
     }
 
     const rawLangNorm = rawObj.lang !== undefined && rawObj.lang !== null
@@ -1722,15 +1730,26 @@ return { g, head, pwd, selfOk };
     function allocUniqueName(baseName) {
       const maxLen = P.NAME_MAX_LEN || 200;
       const makeCandidate = (suffix) => {
-        const trimmedBase = baseName.length + suffix.length > maxLen
-          ? baseName.slice(0, Math.max(1, maxLen - suffix.length)).trimEnd()
+        const cleanSuffix = suffix.length >= maxLen
+          ? suffix.slice(0, Math.max(1, maxLen - 1))
+          : suffix;
+        const avail = Math.max(1, maxLen - cleanSuffix.length);
+        const trimmedBase = baseName.length > avail
+          ? baseName.slice(0, avail).trimEnd()
           : baseName;
-        return P.normalizeTitle(trimmedBase + suffix);
+        let combined = P.normalizeTitle(trimmedBase + cleanSuffix);
+        if (combined.length > maxLen) {
+          combined = P.normalizeTitle(combined.slice(0, maxLen));
+        }
+        return combined;
       };
       let cand = makeCandidate(suffixLabel);
       let n = 2;
       while (usedNames.has(cand)) {
-        cand = makeCandidate(suffixLabel + ' ' + n);
+        const numTag = ' ' + n;
+        const maxSfx = Math.max(1, maxLen - 1 - numTag.length);
+        const boundedSfx = suffixLabel.length > maxSfx ? suffixLabel.slice(0, maxSfx).trimEnd() : suffixLabel;
+        cand = makeCandidate(boundedSfx + numTag);
         n++;
       }
       usedNames.add(cand);
@@ -2684,10 +2703,10 @@ function jp(t) {
   try { return JSON.parse(t); } catch (_) { return null; }
 }
 
-function _isNoise(status, text, acceptEmpty) {
+function _isNoise(status, text, acceptEmpty, return5xx) {
   const s = String(text == null ? '' : text).trim();
   if (!s) {
-    if (acceptEmpty && status === 200) return false;
+    if (acceptEmpty && (status === 200 || (return5xx && status >= 500))) return false;
     return true;
   }
   // Valid JSON payload is never noise even if channel text mentions common words
@@ -2703,11 +2722,18 @@ let _cachedChannels = null;
 async function _probeHealth(url, timeoutMs) {
   try {
     const r = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) });
-    if (!r || r.status !== 200) return false;
+    if (!r || r.status !== 200) return null;
     const j = jp(await r.text());
-    return Boolean(j && j.ok === true);
+    if (!j || j.ok !== true) return null;
+    return {
+      ok: true,
+      mode: typeof j.mode === 'string' ? j.mode : '',
+      version: typeof j.version === 'string' ? j.version : '',
+      methods: Array.isArray(j.methods) ? j.methods.map((m) => String(m).toUpperCase()) : null,
+      hosts_count: typeof j.hosts_count === 'number' ? j.hosts_count : null,
+    };
   } catch (_) {
-    return false;
+    return null;
   }
 }
 
@@ -2719,20 +2745,22 @@ async function resolveChannels() {
   const isGhPages = loc && /github\.io$/i.test(loc.hostname || '');
 
   // 1. Same-origin /relay (self-hosted server.cjs or Cloudflare Worker root)
-  if (isHttp && !isGhPages && await _probeHealth(loc.origin + '/health', 600)) {
-    list.push({ name: 'SAME', wrap: (u) => loc.origin + '/relay?' + u });
+  if (isHttp && !isGhPages) {
+    const sameCaps = await _probeHealth(loc.origin + '/health', 600);
+    if (sameCaps) list.push({ name: 'SAME', caps: sameCaps, wrap: (u) => loc.origin + '/relay?' + u });
   }
   // 2. Local loopback relay (127.0.0.1:8788 — also works when opened via file://)
-  if (await _probeHealth(LOCAL_BASE + '/health', 600)) {
-    list.push({ name: 'LOCAL', wrap: (u) => LOCAL_BASE + '/relay?' + u });
+  const localCaps = await _probeHealth(LOCAL_BASE + '/health', 600);
+  if (localCaps) {
+    list.push({ name: 'LOCAL', caps: localCaps, wrap: (u) => LOCAL_BASE + '/relay?' + u });
   }
   // 3. Dedicated station worker relay
-  list.push({ name: 'S1', wrap: (u) => STATION_RELAY + u });
+  list.push({ name: 'S1', caps: null, wrap: (u) => STATION_RELAY + u });
   _cachedChannels = list;
   return list;
 }
 
-async function _one(ch, portal, headers, method, path, body, timeoutMs, acceptEmpty) {
+async function _one(ch, portal, headers, method, path, body, timeoutMs, acceptEmpty, return5xx) {
   const t0 = Date.now();
   try {
     const r = await fetch(ch.wrap(portal + path), {
@@ -2743,7 +2771,7 @@ async function _one(ch, portal, headers, method, path, body, timeoutMs, acceptEm
     });
     const t = await r.text();
     const ms = Date.now() - t0;
-    if (_isNoise(r.status, t, acceptEmpty)) {
+    if (_isNoise(r.status, t, acceptEmpty, return5xx)) {
       rec({ p: path.slice(1, 40), via: ch.name, code: r.status, ms, e: 'noise' });
       throw new Error(ch.name + ':noise');
     }
@@ -2760,6 +2788,8 @@ async function _one(ch, portal, headers, method, path, body, timeoutMs, acceptEm
 async function xmit(lang, cred, isVip, method, path, body, opts) {
   const o = opts || {};
   const acceptEmpty = Boolean(o.acceptEmpty);
+  const return5xx = Boolean(o.return5xx);
+  const upperMethod = String(method || 'GET').toUpperCase();
   const prod = resolveActiveProduct(lang) || TingProducts.PRODUCTS.en;
   const headers = {
     Authorization: _E.head(path, cred.token || '', cred.userid || '', !!isVip, { vipKey: prod.vipKey }),
@@ -2776,9 +2806,16 @@ async function xmit(lang, cred, isVip, method, path, body, opts) {
     const portal = portals[round % portals.length];
     const timeoutMs = round === 0 ? 18000 : 26000;
     for (const ch of channels) {
+      if (ch.caps && Array.isArray(ch.caps.methods) && !ch.caps.methods.includes(upperMethod)) {
+        continue;
+      }
       try {
-        const res = await _one(ch, portal, headers, method, path, body, timeoutMs, acceptEmpty);
-        if (res.code < 500 && res.code !== 429) return res;
+        const res = await _one(ch, portal, headers, upperMethod, path, body, timeoutMs, acceptEmpty, return5xx);
+        if (res.code === 405) {
+          // Relay does not support this HTTP method (e.g. legacy local relay); fail over to next channel
+          continue;
+        }
+        if ((return5xx || res.code < 500) && res.code !== 429) return res;
       } catch (_) {
         // sequential fallback to next channel
       }
@@ -3049,7 +3086,15 @@ async function fetchChannelGroupWeb(sess, uuid) {
   const cleanUuid = String(uuid || '').trim();
   if (!cleanUuid) return { ok: false, exists: false, status: 400, uuid: '', error: 'empty_uuid' };
   try {
-    const r = await xmit(sess.lang, sess.cred, sess.isVip, 'GET', '/api/v5/ting/channelgroup/' + encodeURIComponent(cleanUuid));
+    const r = await xmit(
+      sess.lang,
+      sess.cred,
+      sess.isVip,
+      'GET',
+      '/api/v5/ting/channelgroup/' + encodeURIComponent(cleanUuid),
+      null,
+      { acceptEmpty: true, return5xx: true }
+    );
     if (r.code !== 200) return { ok: false, exists: false, status: r.code, uuid: cleanUuid, error: 'HTTP ' + r.code };
     const j = jp(r.text);
     if (!j || typeof j !== 'object') return { ok: false, exists: false, status: r.code, uuid: cleanUuid, error: 'invalid_json' };
@@ -3334,12 +3379,13 @@ async function runPreviewDiff() {
       omitDefaultInbox: impOpts.mode === 'merge',
     });
     if (!hydrated.ok) {
-      renderChips([['驗證失敗 ✗', 'w']], 'importChips');
-      $('diffSummary').textContent = '✗ 目標檔驗證失敗：\n  - ' + hydrated.errors.join('\n  - ');
+      const isHallucinationBlocked = hydrated.blocked_code === 'NEW_SUBSCRIBES_BLOCKED';
+      renderChips([[isHallucinationBlocked ? '防幻覺守衛攔截 🛑' : '驗證失敗 ✗', 'w']], 'importChips');
+      $('diffSummary').textContent = (isHallucinationBlocked ? '🛑 防幻覺守衛攔截（禁止新增未訂閱頻道）：\n  - ' : '✗ 目標檔驗證失敗：\n  - ') + hydrated.errors.join('\n  - ');
       $('importResult').style.display = 'block';
       prog(100);
-      stage('目標檔驗證未通過');
-      say('目標檔驗證未通過，請檢視下方細節。', 'err');
+      stage(isHallucinationBlocked ? '防幻覺守衛攔截' : '目標檔驗證未通過');
+      say(isHallucinationBlocked ? '已由防幻覺守衛攔截未知新頻道（未執行寫入）。' : '目標檔驗證未通過，請檢視下方細節。', isHallucinationBlocked ? 'warn' : 'err');
       $('previewDiff').disabled = false;
       return;
     }

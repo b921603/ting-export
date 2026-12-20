@@ -41,6 +41,7 @@ const VALID_TARGETS = [
   `https://${HOST_B}/api/v5/ting/subscribecollections`,
   '/api/v5/ting/subscribes',
   encodeURIComponent(`https://${HOST_A}/api/v4/ting/subscribesorder`),
+  `https:%2F%2F${HOST_A}%2Fapi%2Fv5%2Fting%2Fsubscribes`,
   `https://${HOST_A}/api/v3/user/checkin?timezone=8`,
 ];
 
@@ -96,7 +97,7 @@ test('relay-cli.cjs live HTTP server enforces CORS methods/headers and rejects S
     assert.equal(opt.headers['access-control-allow-methods'], 'GET, POST, PUT, DELETE, OPTIONS');
     assert.equal(opt.headers['access-control-allow-headers'], `Content-Type, ${HDR_AUTH}, ${HDR_TZ}, ${HDR_UA}`);
 
-    const health = await httpReq(port, 'GET', '/health');
+    const health = await httpReq(port, 'GET', '/health?t=123');
     assert.equal(health.status, 200);
     const hj = JSON.parse(health.body);
     assert.equal(hj.ok, true);
@@ -104,6 +105,9 @@ test('relay-cli.cjs live HTTP server enforces CORS methods/headers and rejects S
     assert.equal(hj.version, '2.2.0');
     assert.deepEqual(hj.methods, ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']);
     assert.equal(hj.hosts_count, 2);
+
+    const postHealth = await httpReq(port, 'POST', '/health');
+    assert.equal(postHealth.status, 404);
 
     const ssrf = await httpReq(port, 'GET', `/relay?https://${HOST_A}@evil.example/api/v5/ting/subscribes`);
     assert.equal(ssrf.status, 403);
@@ -200,4 +204,12 @@ test('3-way relay parity: relay-guard.cjs, worker/relay.js, and localrelay/relay
   assert.deepEqual(gMethods[1].split(/,\s*/), expectedMethods);
   assert.equal(gVersion[1], '2.2.0');
   assert.ok(goSrc.includes('"hosts_count":2'));
+
+  // Verify redirect-blocking SSRF defense parity across all 3 relay implementations
+  const relayCliSrc = fs.readFileSync(path.join(__dirname, '..', 'relay-cli.cjs'), 'utf8');
+  const serverSrc = fs.readFileSync(path.join(__dirname, '..', 'server.cjs'), 'utf8');
+  assert.ok(workerSrc.includes("redirect: 'manual'"), 'worker/relay.js must disable redirects');
+  assert.ok(relayCliSrc.includes("redirect: 'manual'"), 'relay-cli.cjs must disable redirects');
+  assert.ok(serverSrc.includes("redirect: 'manual'"), 'server.cjs must disable redirects');
+  assert.ok(goSrc.includes('http.ErrUseLastResponse'), 'localrelay/relay.go must disable redirects');
 });

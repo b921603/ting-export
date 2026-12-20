@@ -52,7 +52,7 @@ function throttled(ip, cap) {
 function validateTarget(rawQuery) {
   if (typeof rawQuery !== 'string' || !rawQuery.trim()) return null;
   let cand = rawQuery.trim();
-  if (/^https%3a%2f%2f/i.test(cand) || /^%2f/i.test(cand)) {
+  if (/^https%3a%2f%2f/i.test(cand) || /^https:%2f%2f/i.test(cand) || /^%2f/i.test(cand)) {
     try { cand = decodeURIComponent(cand); } catch (_) { return null; }
   }
   if (/[\\r\\n\\t\\\\]/.test(cand)) return null;
@@ -116,7 +116,7 @@ export default {
       }
 
       try {
-        const r = await fetch(target, { method: req.method, headers: h, body: bodyBuf });
+        const r = await fetch(target, { method: req.method, headers: h, body: bodyBuf, redirect: 'manual' });
         const o = new Headers(r.headers);
         o.set('Access-Control-Allow-Origin', '*');
         return new Response(r.body, { status: r.status, headers: o });

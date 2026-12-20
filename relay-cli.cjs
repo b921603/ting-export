@@ -35,15 +35,25 @@ function createServer() {
       res.writeHead(405, cors);
       return res.end('method not allowed');
     }
-    if (req.url === '/health') {
+    let pathname = '/';
+    let rawSearch = '';
+    try {
+      const parsedReq = new URL(req.url || '/', 'http://127.0.0.1');
+      pathname = parsedReq.pathname;
+      rawSearch = parsedReq.search ? parsedReq.search.slice(1) : '';
+    } catch (_) {
+      res.writeHead(400, cors);
+      return res.end('bad request');
+    }
+    if (req.method === 'GET' && pathname === '/health') {
       res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, cors));
       return res.end(HEALTH_BODY);
     }
-    if (!req.url || !req.url.startsWith('/relay?')) {
+    if (pathname !== '/relay' || !rawSearch) {
       res.writeHead(404, cors);
       return res.end('not found');
     }
-    const target = validateRelayTarget(req.url.slice('/relay?'.length));
+    const target = validateRelayTarget(rawSearch);
     if (!target) {
       res.writeHead(403, cors);
       return res.end('forbidden');
@@ -73,6 +83,7 @@ function createServer() {
           method: req.method,
           headers: fwd,
           body: sendBody ? body : undefined,
+          redirect: 'manual',
           signal: AbortSignal.timeout(60000),
         });
         const buf = Buffer.from(await r.arrayBuffer());

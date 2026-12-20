@@ -132,6 +132,7 @@ function createServer() {
             method: req.method,
             headers: fwd,
             body: sendBody ? body : undefined,
+            redirect: 'manual',
             signal: AbortSignal.timeout(60000),
           });
           const buf = Buffer.from(await r.arrayBuffer());

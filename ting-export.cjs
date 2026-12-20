@@ -260,6 +260,10 @@ async function runReconcile(opts) {
     omitDefaultInbox: mode === 'merge',
   });
   if (!hydrated.ok) {
+    if (hydrated.blocked_code === 'NEW_SUBSCRIBES_BLOCKED') {
+      console.error('🛑 防幻覺守衛攔截（禁止新增未訂閱頻道，未執行任何寫入）：\n  - ' + hydrated.errors.join('\n  - '));
+      process.exit(3);
+    }
     console.error('✗ 目標檔驗證失敗：\n  - ' + hydrated.errors.join('\n  - '));
     process.exit(2);
   }
@@ -289,7 +293,10 @@ async function runReconcile(opts) {
   if (!plan.ok) process.exit(2);
   if (plan.blocked) process.exit(3);
 
-  const adapter = X.createAdapter(sess, (m) => console.log('  ' + m), { accountMasked: masked });
+  const adapter = X.createAdapter(sess, (m) => console.log('  ' + m), {
+    accountMasked: masked,
+    forceExperimental: Boolean(opts['--force-experimental']),
+  });
   if (verifyNewChannels && plan.new_subscribes.length > 0) {
     console.log(`  [Pre-Write] 遠端驗證 ${plan.new_subscribes.length} 個新頻道 UUID…`);
     const vres = await R.verifyNewChannels(adapter, plan, liveDoc.lang);

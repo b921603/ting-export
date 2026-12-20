@@ -105,6 +105,19 @@ async function fetchStub(url, opts) {
   const body = opts && opts.body;
   fetchLog.push({ url, method, body, headers: opts && opts.headers });
 
+  // Simulate optional local relay /health capability handshake testing
+  if (url === 'http://127.0.0.1:8788/health') {
+    if (sandbox._localHealthPayload) {
+      return { status: 200, text: async () => JSON.stringify(sandbox._localHealthPayload) };
+    }
+    throw new Error('ECONNREFUSED');
+  }
+  if (url.startsWith('http://127.0.0.1:8788/relay?')) {
+    if (sandbox._localRejectWriteMethods && (method === 'PUT' || method === 'DELETE')) {
+      return { status: 405, text: async () => 'method not allowed' };
+    }
+  }
+
   // Extract target path from relay URL
   const qIdx = url.indexOf('/relay?');
   const target = qIdx >= 0 ? url.slice(qIdx + '/relay?'.length) : url;
@@ -139,6 +152,10 @@ async function fetchStub(url, opts) {
     const cid = decodeURIComponent(p.slice('/api/v5/ting/channelgroup/'.length));
     if (cid === 'ch-merge-valid') {
       return { status: 200, text: async () => JSON.stringify({ uuid: cid, item_type: 7, language: 'en', title: 'Valid Shared Show' }) };
+    }
+    if (cid === 'bogus-500-empty') {
+      // Real upstream behavior for non-existent UUID: HTTP 500 with empty body ""!
+      return { status: 500, text: async () => '' };
     }
     return { status: 404, text: async () => JSON.stringify({ code: 404, msg: 'not found' }) };
   }
@@ -469,32 +486,41 @@ try {
   els.importJson.value = JSON.stringify(fabricatedPayload);
   els.previewDiff._handlers.click();
   await new Promise((r) => setTimeout(r, 250));
-  if (!els.applyDiff.disabled || !els.diffSummary.textContent.includes('fake-hallucinated-999')) {
-    fail('Web 防幻覺守衛未攔截偽造新頻道: ' + els.diffSummary.textContent);
+  if (!els.applyDiff.disabled || !els.diffSummary.textContent.includes('fake-hallucinated-999') || !els.importChips.textContent.includes('防幻覺守衛攔截')) {
+    fail('Web 防幻覺守衛未攔截偽造新頻道或未顯示防幻覺 chip: ' + els.importChips.textContent + ' | ' + els.diffSummary.textContent);
   }
+  if (!els.msg.className.includes('warn')) fail('Web 防幻覺守衛訊息樣式應為 warn: ' + els.msg.className);
   els.noNewSubscribes.checked = false;
   els.noNewSubscribes._handlers.change();
   console.log('✓ Web 防幻覺守衛（allowNewSubscribes=false）攔截偽造 UUID 測試通過');
 
-  // 5. Test Web Merge Import mode + pre-write remote verification (bogus rejected, valid merged with 0 removals/deletes)
+  // 5. Test Web Merge Import mode + pre-write remote verification (real HTTP 500 empty body rejected cleanly, valid merged with 0 removals/deletes)
   els.importMode.value = 'merge';
   els.importMode._handlers.change();
   els.mergeStrategy.value = 'merge';
   els.verifyNewChannels.checked = true;
 
-  // 5a. Bogus new UUID rejected by pre-write remote verification
+  // 5a. Bogus new UUID returning real upstream HTTP 500 empty body "" must report HTTP 500 (NOT BUSY!) and NOT retry across portals
+  const beforeBogusLen = fetchLog.length;
   els.importJson.value = JSON.stringify({
     schema: 'ting-tree/v2',
     lang: 'en',
-    collections: [{ name: '朋友推薦', channels: [{ uuid: 'bogus-404-uuid', item_type: 7 }] }],
+    collections: [{ name: '朋友推薦', channels: [{ uuid: 'bogus-500-empty', item_type: 7 }] }],
   });
   els.previewDiff._handlers.click();
   await new Promise((r) => setTimeout(r, 300));
-  if (!els.applyDiff.disabled || !els.diffSummary.textContent.includes('bogus-404-uuid')) {
-    fail('Web 寫入前遠端驗證未攔截 404 無效新頻道: ' + els.diffSummary.textContent);
+  const bogusCalls = fetchLog.slice(beforeBogusLen).filter((f) => f.url.includes('/api/v5/ting/channelgroup/bogus-500-empty'));
+  if (!els.applyDiff.disabled || !els.diffSummary.textContent.includes('HTTP 500') || els.diffSummary.textContent.includes('BUSY')) {
+    fail('Web 寫入前遠端驗證未正確回報 HTTP 500 空回應: ' + els.diffSummary.textContent);
+  }
+  if (bogusCalls.length !== 1) {
+    fail('HTTP 500 空回應不應在多通道/多入口反覆重試: calls=' + bogusCalls.length);
   }
 
-  // 5b. Valid new UUID merges cleanly into existing folder + creates new folder with zero removals/deletes
+  // 5b. Valid new UUID merges cleanly EVEN WHEN local relay advertises legacy GET/POST-only capabilities (must fail over PUT to S1!)
+  sandbox._localHealthPayload = { ok: true, mode: 'local', version: '1.9.0', methods: ['GET', 'POST'], hosts_count: 2 };
+  sandbox._localRejectWriteMethods = true;
+  const beforeMergeLen = fetchLog.length;
   els.importJson.value = JSON.stringify({
     schema: 'ting-tree/v2',
     lang: 'en',
@@ -508,6 +534,12 @@ try {
   if (els.applyDiff.disabled) fail('Web 合併匯入合法預覽後 applyDiff 未啟用: ' + els.msg.textContent + ' | ' + els.diffSummary.textContent);
   els.applyDiff._handlers.click();
   await new Promise((r) => setTimeout(r, 500));
+  sandbox._localHealthPayload = null;
+  sandbox._localRejectWriteMethods = false;
+  const mergePutCalls = fetchLog.slice(beforeMergeLen).filter((f) => f.method === 'PUT');
+  if (mergePutCalls.some((f) => f.url.startsWith('http://127.0.0.1:8788/'))) {
+    fail('Web 能力握手未跳過不支援 PUT 的本地通道: ' + JSON.stringify(mergePutCalls.map((x) => x.url)));
+  }
   if (!els.msg.className.includes('ok') || !els.msg.textContent.includes('0')) {
     fail('Web 合併匯入套用未達零差異: ' + els.msg.textContent);
   }
@@ -518,7 +550,7 @@ try {
   if (!state.collections.some((c) => c.title === '朋友分享夾')) {
     fail('Web 合併匯入未建立新收藏夾');
   }
-  console.log('✓ Web 合併匯入（Merge Mode + 寫入前遠端驗證 + 零刪除零退訂 + 零差異）測試通過');
+  console.log('✓ Web 合併匯入（Merge Mode + HTTP 500 遠端驗證 + /health 能力握手故障轉移 + 零差異）測試通過');
 
   // 6. Test 4-language listening (fr & de) exports use proper ting_fr / ting_de UA headers
   const UA_HDR = B('RXVkaWNVc2VyQWdlbnQ=');

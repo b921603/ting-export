@@ -356,6 +356,15 @@ test('merge mode (conflictStrategy=merge & suffix) preserves all live folders/ch
   assert.equal(appliedSuffix.plan.deletes.length, 0);
   assert.equal(adapter2.state.collections.some((c) => c.name === 'Old A' && c.channels.length === 1), true);
   assert.equal(adapter2.state.collections.some((c) => c.name === 'Old A (Import)' && c.channels.length === 2), true);
+
+  // Overly long suffixLabel (>200 chars) must clamp cleanly within NAME_MAX_LEN without failing validation
+  const longSuffixPlan = R.planReconcile(live2, incoming, {
+    mode: 'merge',
+    conflictStrategy: 'suffix',
+    suffixLabel: ' ' + 'X'.repeat(220),
+  });
+  assert.equal(longSuffixPlan.ok, true, (longSuffixPlan.errors || []).join('; '));
+  assert.ok(longSuffixPlan.creates.every((c) => c.name.length <= P.NAME_MAX_LEN));
 });
 
 test('anti-hallucination guard (allowNewSubscribes=false) hard-blocks unknown UUIDs with NEW_SUBSCRIBES_BLOCKED and 0 writes', async () => {

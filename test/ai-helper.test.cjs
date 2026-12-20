@@ -314,6 +314,10 @@ test('hydrateDesiredDocument enforces allowNewSubscribes=false even when AI fabr
   });
   const blocked = AI.hydrateDesiredDocument(fabricated, LIVE_DOC, { allowNewSubscribes: false });
   assert.equal(blocked.ok, false);
+  assert.equal(blocked.blocked, true);
+  assert.equal(blocked.blocked_code, 'NEW_SUBSCRIBES_BLOCKED');
+  assert.equal(blocked.blocked_channels.length, 1);
+  assert.equal(blocked.blocked_channels[0].uuid, 'fake-hallucinated-uuid');
   assert.ok(blocked.errors.some((e) => e.includes('fake-hallucinated-uuid') && e.includes('防幻覺')));
 });
 
