@@ -96,7 +96,7 @@ border:1.5px solid #dfe5f0; background:#fff; color:#34558f; cursor:pointer; }
 .tip { margin-block-start:10px; padding-block:10px; padding-inline:12px; border-radius:11px; background:#f2f6ff; border:1px solid #dce6fb; color:#34558f; font-size:.8rem; line-height:1.55; text-align:start; border-inline-start:3px solid #4f8cff; }
 .tip.warn { background:#fff7e6; border-color:#f2d8a7; border-inline-start-color:#d9822b; color:#8f5700; }
 .tip strong { color:#22438a; }
-.tip code { background:rgba(79,140,255,.12); padding-block:1px; padding-inline:5px; border-radius:5px; font-size:.76rem; }
+.tip code { background:rgba(79,140,255,.12); padding-block:1px; padding-inline:5px; border-radius:5px; font-size:.76rem; direction:ltr; unicode-bidi:isolate; display:inline-block; }
 .ai-card { margin-block-start:14px; padding:14px; border-radius:14px; background:#f7f9ff; border:1.5px solid #dce6fb; text-align:start; }
 .ai-head { font-size:.91rem; font-weight:700; color:#22438a; }
 .ai-desc { font-size:.8rem; color:#4c5872; margin-block-start:4px; line-height:1.55; }
@@ -263,10 +263,10 @@ input:focus, select:focus, textarea:focus { background:#1a2133; }
 <div>
 <label for="planProduct" data-i18n="studio.fieldProduct">目標聽力版本</label>
 <select id="planProduct">
-<option value="en">en</option>
-<option value="es">es</option>
-<option value="fr">fr</option>
-<option value="de">de</option>
+<option value="en" data-i18n="auth.productEn">英語聽力（en）</option>
+<option value="es" data-i18n="auth.productEs">西語聽力（es）</option>
+<option value="fr" data-i18n="auth.productFr">法語聽力（fr）</option>
+<option value="de" data-i18n="auth.productDe">德語聽力（de）</option>
 </select>
 </div>
 <div>
@@ -320,7 +320,7 @@ input:focus, select:focus, textarea:focus { background:#1a2133; }
 <div class="ai-status" id="plannerStatus"></div>
 <div id="triageMergeBox" style="display:none;margin-block-start:12px;border-block-start:1px dashed #d5e0f5;padding-block-start:10px">
 <label for="triageJsonInput" data-i18n="studio.triageInputLabel">貼上 AI 回覆的收件匣增量分類 JSON</label>
-<textarea id="triageJsonInput" class="ltr-iso" data-i18n-ph="studio.triageInputPh" placeholder="貼上 AI 回覆的 assignments / collections…"></textarea>
+<textarea id="triageJsonInput" class="ltr-iso" dir="ltr" data-i18n-ph="studio.triageInputPh" placeholder="貼上 AI 回覆的 assignments / collections…"></textarea>
 <div class="dlrow">
 <button id="applyTriageBtn" class="ai-primary" type="button" data-i18n="studio.triageApplyBtn">🔀 合併增量結果並載入匯入</button>
 </div>
@@ -335,7 +335,7 @@ input:focus, select:focus, textarea:focus { background:#1a2133; }
 </div>
 <div id="trUploadsStatus" class="tip warn" style="display:none"></div>
 <label for="trSourceJson" data-i18n="studio.trSourceLabel">來源分類樹 JSON（貼上或由匯出帶入）</label>
-<textarea id="trSourceJson" class="ltr-iso" data-i18n-ph="studio.trSourcePh" placeholder="貼上已匯出的 Protocol v2 JSON…"></textarea>
+<textarea id="trSourceJson" class="ltr-iso" dir="ltr" data-i18n-ph="studio.trSourcePh" placeholder="貼上已匯出的 Protocol v2 JSON…"></textarea>
 <label for="trMode" data-i18n="studio.trModeLabel">轉換模式</label>
 <select id="trMode">
 <option value="share" data-i18n="studio.trModeShare">公開分享去敏（移除帳號、夾 ID 與個人上傳頻道）</option>
@@ -345,10 +345,10 @@ input:focus, select:focus, textarea:focus { background:#1a2133; }
 <div id="trTargetProductWrap" style="display:none">
 <label for="trTargetProduct" data-i18n="studio.trTargetProductLabel">目標聽力版本（空骨架模式）</label>
 <select id="trTargetProduct">
-<option value="en">en</option>
-<option value="es">es</option>
-<option value="fr">fr</option>
-<option value="de">de</option>
+<option value="en" data-i18n="auth.productEn">英語聽力（en）</option>
+<option value="es" data-i18n="auth.productEs">西語聽力（es）</option>
+<option value="fr" data-i18n="auth.productFr">法語聽力（fr）</option>
+<option value="de" data-i18n="auth.productDe">德語聽力（de）</option>
 </select>
 </div>
 <label for="trTargetLang" data-i18n="studio.trTargetLangLabel">目標翻譯語言（支援 249 種語言）</label>
@@ -387,14 +387,14 @@ input:focus, select:focus, textarea:focus { background:#1a2133; }
 </div>
 </details>
 <label for="trTranslatedAst" data-i18n="studio.trPasteLabel">貼上翻譯後的 AST JSON（L1）或使用下方 L2 引擎</label>
-<textarea id="trTranslatedAst" class="ltr-iso" data-i18n-ph="studio.trPastePh" placeholder="貼上 AI 回傳的翻譯 JSON 陣列或物件…"></textarea>
+<textarea id="trTranslatedAst" class="ltr-iso" dir="ltr" data-i18n-ph="studio.trPastePh" placeholder="貼上 AI 回傳的翻譯 JSON 陣列或物件…"></textarea>
 <div class="dlrow">
 <button id="trApplyBtn" class="ai-primary" type="button" data-i18n="studio.trApplyBtn">✓ 驗證並合成轉換後 JSON</button>
 </div>
 <div class="ai-status" id="trStatus"></div>
 <div id="trOutputWrap" style="display:none;margin-block-start:12px">
 <label for="trOutputJson" data-i18n="studio.trOutputLabel">轉換完成的 Protocol v2 JSON</label>
-<textarea id="trOutputJson" class="ltr-iso" readonly></textarea>
+<textarea id="trOutputJson" class="ltr-iso" dir="ltr" readonly></textarea>
 <div class="dlrow">
 <button id="trLoadImportBtn" class="ai-primary" type="button" data-i18n="studio.trLoadImportBtn">→ 載入「匯入整理」</button>
 <button id="trDlJsonBtn" type="button" data-i18n="export.dlJson">⬇ JSON (v2)</button>
@@ -408,7 +408,7 @@ input:focus, select:focus, textarea:focus { background:#1a2133; }
 <label for="importFile" data-i18n="import.fileLabel">選擇目標分類樹檔案（JSON / AI 輸出文字）</label>
 <input type="file" id="importFile" accept=".json,.txt,.md,application/json,text/plain">
 <label for="importJson" data-i18n="import.jsonLabel">或直接貼上／編輯 JSON（支援直接貼入 AI 回覆的整段文字與簡化 UUID 清單）</label>
-<textarea id="importJson" class="ltr-iso" data-i18n-ph="import.jsonPlaceholder" placeholder='可直接貼入完整 Protocol v2 JSON，或直接貼上 AI 回覆的 ```json ... ```（channels 可直接填 ["uuid1","uuid2"]）'></textarea>
+<textarea id="importJson" class="ltr-iso" dir="ltr" data-i18n-ph="import.jsonPlaceholder" placeholder='可直接貼入完整 Protocol v2 JSON，或直接貼上 AI 回覆的 ```json ... ```（channels 可直接填 ["uuid1","uuid2"]）'></textarea>
 <div class="dlrow" style="margin-block-start:8px">
 <button id="stripExamplesBtn" type="button" data-i18n="studio.stripExamplesBtn">🧹 一鍵清除 AI 虛構範例頻道</button>
 </div>
@@ -449,7 +449,7 @@ input:focus, select:focus, textarea:focus { background:#1a2133; }
 <div class="msg" id="msg"></div>
 <div class="detailbox" id="detailbox" style="display:none">
 <div class="detailtitle" data-i18n="status.detailTitle">逐請求紀錄（最近 14 筆，僅存於本分頁工作階段）：</div>
-<div class="prev ltr-iso" id="detail" style="max-height:180px"></div>
+<div class="prev ltr-iso" id="detail" dir="ltr" style="max-height:180px"></div>
 </div>
 <p class="note" data-i18n="meta.privacyNote">帳號密碼僅存於目前瀏覽器分頁記憶體，絕不儲存或上傳至任何第三方代理；匯入前強制下載線上快照備份。</p>
 </div>
@@ -1211,7 +1211,9 @@ for (const k of Object.keys(dict)) {
 if (typeof dict[k] === 'string') clean[k] = dict[k];
 }
 _cache[c] = Object.freeze(clean);
-_misses.delete(c);
+for (const mk of Array.from(_misses)) {
+if (mk.endsWith('|' + c)) _misses.delete(mk);
+}
 return true;
 }
 function isLocaleLoaded(locale) {
@@ -1274,7 +1276,8 @@ for (const cand of candidates) {
 if (_cache[cand]) {
 return { locale: c, loaded: true, fallback: false, dir, messages: _cache[cand] };
 }
-if (_misses.has(cand) || !BCP47_FILE_RE.test(cand)) continue;
+const missKey = base + '|' + cand;
+if (_misses.has(missKey) || !BCP47_FILE_RE.test(cand)) continue;
 try {
 const res = await fetcher(base + '/' + encodeURIComponent(cand) + '.json', { method: 'GET' });
 if (res && res.status === 200) {
@@ -1285,9 +1288,10 @@ registerLocale(cand, parsed);
 return { locale: c, loaded: true, fallback: false, dir, messages: _cache[cand] };
 }
 }
-_misses.add(cand);
+if (res && (res.status === 404 || res.status === 410)) {
+_misses.add(missKey);
+}
 } catch (_) {
-_misses.add(cand);
 }
 }
 return {
@@ -1678,7 +1682,10 @@ const prodKeyMap = { en: 'auth.productEn', es: 'auth.productEs', fr: 'auth.produ
 const localizedDefaultLabel = prodKeyMap[resolvedProd.id] && I18n && o.locale
 ? tr(prodKeyMap[resolvedProd.id])
 : resolvedProd.label;
-const label = (doc && doc.label) || localizedDefaultLabel;
+const rawDocLabel = doc && doc.label ? String(doc.label).trim() : '';
+const isDefaultProdLabel = !rawDocLabel || rawDocLabel === resolvedProd.label;
+const label = (o.locale && isDefaultProdLabel) ? localizedDefaultLabel : (rawDocLabel || localizedDefaultLabel);
+const isCjkLocale = !o.locale || /^zh(?:-|$)/i.test(String(locale));
 const integ = (doc && doc.integrity) || {};
 const cols = (doc && doc.collections) || [];
 const totalMemberships = cols.reduce((a, c) => a + (c.channels ? c.channels.length : 0), 0);
@@ -1726,7 +1733,9 @@ lines.push('');
 }
 for (const ch of chs) {
 const chTitle = normalizeTitle(ch.title || ch.name || ch.uuid);
-const tg = ch.tags && ch.tags.length ? `　〔${ch.tags.join('、')}〕` : '';
+const tg = ch.tags && ch.tags.length
+? (isCjkLocale ? `　〔${ch.tags.join('、')}〕` : ` [${ch.tags.join(', ')}]`)
+: '';
 lines.push(`- **${chTitle}**${tg}`);
 const ex = normalizeExcerpt(ch.excerpt || ch.desc || '');
 if (ex) {
@@ -3316,7 +3325,9 @@ root.TingI18n
 }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (P, Products, Langs, AI, I18n) {
 const VALID_MODES = new Set(['share', 'in_place', 'skeleton']);
-const PREFIX_RE = /^((?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*)*(?:(?:\d{1,3}(?:[-._/]\d{1,3}){0,2}|[A-Za-z]\d{1,2})\s*[.)、:：-]?\s*)?)/u;
+const EMOJI_ATOM = '(?:[#*0-9]\\uFE0F?\\u20E3|[\\u{1F1E6}-\\u{1F1FF}]{2}|\\p{Extended_Pictographic}[\\u{1F3FB}-\\u{1F3FF}]?(?:\\uFE0F|\\u200D\\p{Extended_Pictographic}[\\u{1F3FB}-\\u{1F3FF}]?)*)';
+const NUM_ATOM = '(?:(?:\\d{1,3}(?:[-._/]\\d{1,3}){1,2}|[A-Za-z]\\d{1,2})(?:\\s*[.)、:：]\\s*|\\s+)|\\d{1,3}(?:\\s*[.)、:：]\\s*|\\s+))';
+const PREFIX_RE = new RegExp(`^((?:${EMOJI_ATOM}\\s*)*(?:${NUM_ATOM})?)`, 'u');
 function splitLeadingPrefix(rawName) {
 const clean = P.normalizeTitle(rawName || '');
 if (!clean) return { prefix: '', body: '' };
@@ -3702,7 +3713,7 @@ if (arr) candidates.push({ len: inner.length, items: arr, repaired: p.repaired }
 }
 }
 for (const arrMatch of scanBalancedArrays(clean)) {
-if (arrMatch.data.every((x) => x && typeof x === 'object' && x.idx !== undefined)) {
+if (arrMatch.data.length > 0 && arrMatch.data.every((x) => x && typeof x === 'object' && x.idx !== undefined)) {
 candidates.push({ len: arrMatch.text.length, items: arrMatch.data, repaired: arrMatch.repaired });
 }
 }
@@ -3769,7 +3780,8 @@ if (!it || typeof it !== 'object') {
 errors.push(`translated[${i}] must be an object`);
 continue;
 }
-const idx = Number(it.idx);
+const validIdxType = typeof it.idx === 'number' || (typeof it.idx === 'string' && /^\d+$/.test(it.idx.trim()));
+const idx = validIdxType ? Number(it.idx) : NaN;
 if (!Number.isInteger(idx) || !expectedByIdx.has(idx)) {
 errors.push(`translated[${i}] has unknown or invalid idx: ${it.idx}`);
 continue;
@@ -3814,7 +3826,12 @@ const rawTrName = P.normalizeTitle(tr.name != null ? tr.name : item.name);
 let finalName = rawTrName;
 if (opts.preservePrefix && item.prefix) {
 const prefTrim = item.prefix.trim();
-if (rawTrName.startsWith(item.prefix) || (prefTrim && rawTrName.startsWith(prefTrim + ' '))) {
+const hasPrefAlready = rawTrName.startsWith(item.prefix) ||
+(prefTrim && rawTrName.startsWith(prefTrim) && (
+rawTrName.length === prefTrim.length ||
+!/[A-Za-z0-9]/.test(rawTrName[prefTrim.length])
+));
+if (hasPrefAlready) {
 finalName = rawTrName;
 } else {
 finalName = P.normalizeTitle(item.prefix + rawTrName);
@@ -3941,6 +3958,22 @@ return { ok: true, items: parsed.items, raw: content, error: null };
 return { ok: false, items: null, error: String(e && e.message ? e.message : e) };
 }
 }
+function detectAstSourceLanguage(astOrItems, fallbackLang) {
+const items = Array.isArray(astOrItems) ? astOrItems : ((astOrItems && astOrItems.items) || []);
+const sample = items.map((it) => [it.name, it.description, it.title, it.excerpt].filter(Boolean).join(' ')).join(' ');
+if (/[\u3040-\u30FF]/.test(sample)) return 'ja';
+if (/[\uAC00-\uD7AF]/.test(sample)) return 'ko';
+if (/[\u0600-\u06FF]/.test(sample)) return 'ar';
+if (/[\u0590-\u05FF]/.test(sample)) return 'he';
+if (/[\u0400-\u04FF]/.test(sample)) return 'ru';
+const cjkCount = (sample.match(/[\u4E00-\u9FFF]/g) || []).length;
+const latinCount = (sample.match(/[A-Za-z]/g) || []).length;
+if (cjkCount >= 2 && cjkCount * 2 >= latinCount) {
+return /[繁體訂閱夾頻說匯]/.test(sample) ? 'zh-Hant' : 'zh-Hans';
+}
+const fb = fallbackLang && Langs ? Langs.canonicalizeLocale(fallbackLang) : String(fallbackLang || 'en');
+return fb || 'en';
+}
 function isBrowserTranslatorSupported(globalObj) {
 const g = globalObj || (typeof globalThis !== 'undefined' ? globalThis : null);
 return Boolean(g && 'Translator' in g && g.Translator && typeof g.Translator.create === 'function');
@@ -3952,6 +3985,7 @@ if (typeof g.Translator.availability !== 'function') return 'available';
 try {
 const src = Langs ? Langs.canonicalizeLocale(sourceLang || 'en') : String(sourceLang || 'en');
 const tgt = Langs ? Langs.canonicalizeLocale(targetLang || 'en') : String(targetLang || 'en');
+if (src === tgt) return 'unavailable';
 return await g.Translator.availability({ sourceLanguage: src, targetLanguage: tgt });
 } catch (_) {
 return 'unavailable';
@@ -3962,8 +3996,12 @@ const g = globalObj || (typeof globalThis !== 'undefined' ? globalThis : null);
 if (!isBrowserTranslatorSupported(g)) {
 return { ok: false, items: null, error: 'Chrome Built-in Translator API is not supported in this browser' };
 }
-const src = Langs ? Langs.canonicalizeLocale(sourceLang || 'en') : String(sourceLang || 'en');
 const tgt = Langs ? Langs.canonicalizeLocale(targetLang || 'en') : String(targetLang || 'en');
+const rawSrc = sourceLang ? (Langs ? Langs.canonicalizeLocale(sourceLang) : String(sourceLang)) : detectAstSourceLanguage(astOrItems, 'en');
+const src = rawSrc === tgt ? detectAstSourceLanguage(astOrItems, tgt === 'en' ? 'zh-Hant' : 'en') : rawSrc;
+if (src === tgt) {
+return { ok: false, items: null, error: `Source and target language are both "${tgt}"` };
+}
 const avail = await checkBrowserTranslatorAvailability(src, tgt, g);
 if (avail === 'unavailable') {
 return { ok: false, items: null, error: `Browser Translator pair ${src} -> ${tgt} is unavailable` };
@@ -3999,6 +4037,7 @@ extractTranslationAst,
 buildTranslationPrompt,
 parseTranslationResponse,
 applyTranslationAst,
+detectAstSourceLanguage,
 translateViaByok,
 isBrowserTranslatorSupported,
 checkBrowserTranslatorAvailability,
@@ -4016,17 +4055,19 @@ module.exports = factory(
 require('./protocol.cjs'),
 require('./products.cjs'),
 require('./languages.cjs'),
-require('./ai-helper.cjs')
+require('./ai-helper.cjs'),
+require('./i18n.cjs')
 );
 } else {
 root.TingPlanner = factory(
 root.TingProtocol,
 root.TingProducts,
 root.TingLanguages,
-root.TingAiHelper
+root.TingAiHelper,
+root.TingI18n
 );
 }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (P, Products, Langs, AI) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P, Products, Langs, AI, I18n) {
 function mkCol(name, description, isDefault) {
 return {
 name,
@@ -4044,15 +4085,15 @@ labelEn: 'Minimal Everyday (10)',
 descZh: '適合初次建立分類：收件匣＋9 個日常核心主題。',
 descEn: 'Clean starter architecture: Inbox + 9 everyday listening buckets.',
 folders: [
-['1-1 每日新聞與國際時事', '1-1 Daily News & World', 'Include: 每日國際新聞、時事摘要、早晚間播報。Exclude: 深度專題紀錄片。Future examples: BBC Global News, NPR News Now, DW News.', 'Include: daily world news, headlines, morning/evening briefings. Exclude: long documentaries. Future examples: BBC Global News, NPR News Now, DW News.'],
-['1-2 科技趨勢與 AI', '1-2 Tech & AI', 'Include: 人工智慧、軟體工程、數位產品與矽谷動態。Exclude: 純金融財報分析。Future examples: Hard Fork, Vergecast, Lex Fridman.', 'Include: AI, software engineering, consumer tech, product trends. Exclude: pure stock analysis. Future examples: Hard Fork, Vergecast, Lex Fridman.'],
-['1-3 商業財經與職場', '1-3 Business & Career', 'Include: 商業案例、市場經濟、個人理財與職涯管理。Exclude: 單純新聞快訊。Future examples: Planet Money, HBR IdeaCast, Acquired.', 'Include: business cases, markets, personal finance, management. Exclude: breaking headlines. Future examples: Planet Money, HBR IdeaCast, Acquired.'],
-['2-1 深度訪談與人物', '2-1 Deep Interviews', 'Include: 長篇人物對談、創作者訪談、跨領域思辨。Exclude: 短於 10 分鐘快評。Future examples: Tim Ferriss, Huberman Lab, Diary of a CEO.', 'Include: long-form interviews, creator stories, cross-domain conversations. Exclude: <10m clips. Future examples: Tim Ferriss, Huberman Lab, Diary of a CEO.'],
-['2-2 科學科普與健康', '2-2 Science & Health', 'Include: 自然科學、心理學、醫學健康、冷知識科普。Exclude: 商業行銷內容。Future examples: Science Vs, Radiolab, Hidden Brain.', 'Include: natural science, psychology, health, explainers. Exclude: business marketing. Future examples: Science Vs, Radiolab, Hidden Brain.'],
-['2-3 歷史人文與社會', '2-3 History & Society', 'Include: 歷史故事、社會觀察、哲學與文化評論。Exclude: 即時政治新聞。Future examples: Throughline, 99% Invisible, Freakonomics.', 'Include: history, culture, philosophy, social essays. Exclude: breaking politics. Future examples: Throughline, 99% Invisible, Freakonomics.'],
-['3-1 語言學習與精聽', '3-1 Language & Intensive Study', 'Include: 分級聽力課、慢速新聞、詞彙與發音解析。Exclude: 母語高速閒聊。Future examples: 6 Minute English, Coffee Break, Easy German.', 'Include: graded listening, slow news, vocabulary & pronunciation drills. Exclude: fast native banter. Future examples: 6 Minute English, Coffee Break, Easy German.'],
-['3-2 故事劇集與有聲書', '3-2 Stories & Audiobooks', 'Include: 敘事型播客、短篇小說、廣播劇、有聲書節選。Exclude: 訪談節目。Future examples: This American Life, The Moth, Sherlock Holmes.', 'Include: narrative podcasts, short fiction, audio drama, audiobooks. Exclude: chat shows. Future examples: This American Life, The Moth, Sherlock Holmes.'],
-['3-3 輕鬆閒聊與生活', '3-3 Lifestyle & Relax', 'Include: 生活風格、旅行美食、影視音樂、幽默脫口秀。Exclude: 嚴肅考試教材。Future examples: Conan Needs a Friend, SmartLess, Travel.', 'Include: lifestyle, travel, food, film, comedy chat. Exclude: exam drills. Future examples: Conan Needs a Friend, SmartLess, Travel.'],
+['1-1 每日新聞與國際時事', '1-1 Daily News & World', 'Include: 每日國際新聞、時事摘要、早晚間播報。Exclude: 深度專題紀錄片。', 'Include: daily world news, headlines, morning/evening briefings. Exclude: long documentaries.', 'BBC Global News, NPR News Now, DW News.'],
+['1-2 科技趨勢與 AI', '1-2 Tech & AI', 'Include: 人工智慧、軟體工程、數位產品與矽谷動態。Exclude: 純金融財報分析。', 'Include: AI, software engineering, consumer tech, product trends. Exclude: pure stock analysis.', 'Hard Fork, Vergecast, Lex Fridman.'],
+['1-3 商業財經與職場', '1-3 Business & Career', 'Include: 商業案例、市場經濟、個人理財與職涯管理。Exclude: 單純新聞快訊。', 'Include: business cases, markets, personal finance, management. Exclude: breaking headlines.', 'Planet Money, HBR IdeaCast, Acquired.'],
+['2-1 深度訪談與人物', '2-1 Deep Interviews', 'Include: 長篇人物對談、創作者訪談、跨領域思辨。Exclude: 短於 10 分鐘快評。', 'Include: long-form interviews, creator stories, cross-domain conversations. Exclude: <10m clips.', 'Tim Ferriss, Huberman Lab, Diary of a CEO.'],
+['2-2 科學科普與健康', '2-2 Science & Health', 'Include: 自然科學、心理學、醫學健康、冷知識科普。Exclude: 商業行銷內容。', 'Include: natural science, psychology, health, explainers. Exclude: business marketing.', 'Science Vs, Radiolab, Hidden Brain.'],
+['2-3 歷史人文與社會', '2-3 History & Society', 'Include: 歷史故事、社會觀察、哲學與文化評論。Exclude: 即時政治新聞。', 'Include: history, culture, philosophy, social essays. Exclude: breaking politics.', 'Throughline, 99% Invisible, Freakonomics.'],
+['3-1 語言學習與精聽', '3-1 Language & Intensive Study', 'Include: 分級聽力課、慢速新聞、詞彙與發音解析。Exclude: 母語高速閒聊。', 'Include: graded listening, slow news, vocabulary & pronunciation drills. Exclude: fast native banter.', '6 Minute English, Coffee Break, Easy German.'],
+['3-2 故事劇集與有聲書', '3-2 Stories & Audiobooks', 'Include: 敘事型播客、短篇小說、廣播劇、有聲書節選。Exclude: 訪談節目。', 'Include: narrative podcasts, short fiction, audio drama, audiobooks. Exclude: chat shows.', 'This American Life, The Moth, Sherlock Holmes.'],
+['3-3 輕鬆閒聊與生活', '3-3 Lifestyle & Relax', 'Include: 生活風格、旅行美食、影視音樂、幽默脫口秀。Exclude: 嚴肅考試教材。', 'Include: lifestyle, travel, food, film, comedy chat. Exclude: exam drills.', 'Conan Needs a Friend, SmartLess, Travel.'],
 ],
 },
 starter_exam_14: {
@@ -4062,19 +4103,19 @@ labelEn: 'Exam & Study Prep (14)',
 descZh: '針對 IELTS / TOEFL / DELE / DELF / Goethe 系統聽力訓練設計。',
 descEn: 'Structured for IELTS / TOEFL / DELE / DELF / Goethe exam listening drills.',
 folders: [
-['0-1 每日精聽與聽寫', '0-1 Daily Intensive & Dictation', 'Include: 3–8 分鐘適合逐句精聽與聽寫的高品質短素材。Exclude: 超過 30 分鐘泛聽。Future examples: BBC 6 Minute, VOA Special, RFI Journal facile.', 'Include: 3–8 min audio ideal for dictation and intensive listening. Exclude: >30m casual chat. Future examples: BBC 6 Minute, VOA Special, RFI Journal facile.'],
-['0-2 跟讀模仿（Shadowing）', '0-2 Shadowing & Pronunciation', 'Include: 發音清晰、語速穩定、帶逐字稿適合跟讀的節目。Exclude: 多人插話雜音節目。Future examples: Rachel\'s English, Luke\'s English, Easy Languages.', 'Include: clear articulation, steady pace, transcript-friendly shadowing audio. Exclude: noisy panels. Future examples: Rachel\'s English, Luke\'s English, Easy Languages.'],
-['1-1 真題與模擬聽力', '1-1 Official & Mock Tests', 'Include: 各類檢定真題音檔、模擬題組、官方示範題。Exclude: 非考試日常播客。Future examples: Cambridge IELTS, TOEFL TPO, DELE/DELF/Goethe.', 'Include: official exam audio, mock tests, practice sections. Exclude: general podcasts. Future examples: Cambridge IELTS, TOEFL TPO, DELE/DELF/Goethe.'],
-['1-2 校園與生活對話', '1-2 Campus & Everyday Dialogues', 'Include: 租屋、圖書館、選課、旅遊與日常事務雙人對話。Exclude: 學術長講座。Future examples: IELTS Section 1-2, Campus Dialogues.', 'Include: housing, library, registration, travel dialogues. Exclude: academic lectures. Future examples: IELTS Section 1-2, Campus Dialogues.'],
-['1-3 學術講座與課堂', '1-3 Academic Lectures', 'Include: 大學公開課、科普演講、學術專題解析（對應考題後半段）。Exclude: 輕鬆閒聊。Future examples: TED Talks, Yale Open Courses, IELTS Section 4.', 'Include: university lectures, TED talks, academic seminars. Exclude: casual banter. Future examples: TED Talks, Yale Open Courses, IELTS Section 4.'],
-['2-1 常速國際新聞', '2-1 Standard Speed News', 'Include: 每日標準語速新聞播報，訓練抓主旨與轉折詞。Exclude: 慢速教學版。Future examples: BBC World Service, NPR Up First, France Info, Tagesschau.', 'Include: native-speed news briefings to train gist & signposting. Exclude: slow learner editions. Future examples: BBC World Service, NPR Up First, France Info, Tagesschau.'],
-['2-2 深度評論與社論', '2-2 Essays & Commentary', 'Include: 雜誌評論、觀點專欄、辯論型節目（強化寫作／口說論點）。Exclude: 純娛樂八卦。Future examples: The Economist, The Daily, El País, Deutschlandfunk.', 'Include: magazine audio essays, op-eds, debates for writing/speaking ideas. Exclude: celebrity gossip. Future examples: The Economist, The Daily, El País, Deutschlandfunk.'],
-['3-1 環境科學與地理', '3-1 Environment & Science', 'Include: 氣候變遷、生態、天文、生物等高頻考題領域。Exclude: 金融市場。Future examples: Nature Podcast, Science Friday, Quirks & Quarks.', 'Include: climate, ecology, biology, astronomy high-frequency exam topics. Exclude: finance. Future examples: Nature Podcast, Science Friday, Quirks & Quarks.'],
-['3-2 社會心理與教育', '3-2 Psychology & Education', 'Include: 行為心理、學習方法、城市規劃與社會研究。Exclude: 純醫療臨床。Future examples: Hidden Brain, Freakonomics, Speaking of Psychology.', 'Include: behavioral psychology, education, urban studies. Exclude: clinical medicine. Future examples: Hidden Brain, Freakonomics, Speaking of Psychology.'],
-['3-3 經濟商業與科技', '3-3 Economy & Technology', 'Include: 產業變革、消費行為、人工智慧與職場趨勢。Exclude: 股票報牌。Future examples: Planet Money, WSJ Tech News Briefing, Marketplace.', 'Include: industry shifts, consumer behavior, AI & workplace trends. Exclude: stock tips. Future examples: Planet Money, WSJ Tech News Briefing, Marketplace.'],
-['3-4 歷史藝術與文化', '3-4 History, Arts & Culture', 'Include: 歷史事件、建築、博物館、文學與文化比較。Exclude: 即時新聞。Future examples: In Our Time, 99% Invisible, History Extra.', 'Include: history, architecture, arts, literature, cultural comparisons. Exclude: breaking news. Future examples: In Our Time, 99% Invisible, History Extra.'],
-['4-1 核心詞彙與慣用語', '4-1 Vocabulary & Idioms', 'Include: 主題詞彙精講、同義替換、片語與語境例句。Exclude: 整本有聲書。Future examples: All Ears English, English We Speak, Español Automático.', 'Include: topic vocabulary, paraphrasing, idioms in context. Exclude: full audiobooks. Future examples: All Ears English, English We Speak, Español Automático.'],
-['4-2 通勤泛聽與磨耳朵', '4-2 Commute Extensive Listening', 'Include: 輕鬆不費力、適合通勤與運動背景播放的沉浸節目。Exclude: 需盯文本的精聽課。Future examples: Stuff You Should Know, This American Life.', 'Include: engaging extensive audio for commute/workout immersion. Exclude: textbook drills. Future examples: Stuff You Should Know, This American Life.'],
+['0-1 每日精聽與聽寫', '0-1 Daily Intensive & Dictation', 'Include: 3–8 分鐘適合逐句精聽與聽寫的高品質短素材。Exclude: 超過 30 分鐘泛聽。', 'Include: 3–8 min audio ideal for dictation and intensive listening. Exclude: >30m casual chat.', 'BBC 6 Minute, VOA Special, RFI Journal facile.'],
+['0-2 跟讀模仿（Shadowing）', '0-2 Shadowing & Pronunciation', 'Include: 發音清晰、語速穩定、帶逐字稿適合跟讀的節目。Exclude: 多人插話雜音節目。', 'Include: clear articulation, steady pace, transcript-friendly shadowing audio. Exclude: noisy panels.', 'Rachel\'s English, Luke\'s English, Easy Languages.'],
+['1-1 真題與模擬聽力', '1-1 Official & Mock Tests', 'Include: 各類檢定真題音檔、模擬題組、官方示範題。Exclude: 非考試日常播客。', 'Include: official exam audio, mock tests, practice sections. Exclude: general podcasts.', 'Cambridge IELTS, TOEFL TPO, DELE/DELF/Goethe.'],
+['1-2 校園與生活對話', '1-2 Campus & Everyday Dialogues', 'Include: 租屋、圖書館、選課、旅遊與日常事務雙人對話。Exclude: 學術長講座。', 'Include: housing, library, registration, travel dialogues. Exclude: academic lectures.', 'IELTS Section 1-2, Campus Dialogues.'],
+['1-3 學術講座與課堂', '1-3 Academic Lectures', 'Include: 大學公開課、科普演講、學術專題解析（對應考題後半段）。Exclude: 輕鬆閒聊。', 'Include: university lectures, TED talks, academic seminars. Exclude: casual banter.', 'TED Talks, Yale Open Courses, IELTS Section 4.'],
+['2-1 常速國際新聞', '2-1 Standard Speed News', 'Include: 每日標準語速新聞播報，訓練抓主旨與轉折詞。Exclude: 慢速教學版。', 'Include: native-speed news briefings to train gist & signposting. Exclude: slow learner editions.', 'BBC World Service, NPR Up First, France Info, Tagesschau.'],
+['2-2 深度評論與社論', '2-2 Essays & Commentary', 'Include: 雜誌評論、觀點專欄、辯論型節目（強化寫作／口說論點）。Exclude: 純娛樂八卦。', 'Include: magazine audio essays, op-eds, debates for writing/speaking ideas. Exclude: celebrity gossip.', 'The Economist, The Daily, El País, Deutschlandfunk.'],
+['3-1 環境科學與地理', '3-1 Environment & Science', 'Include: 氣候變遷、生態、天文、生物等高頻考題領域。Exclude: 金融市場。', 'Include: climate, ecology, biology, astronomy high-frequency exam topics. Exclude: finance.', 'Nature Podcast, Science Friday, Quirks & Quarks.'],
+['3-2 社會心理與教育', '3-2 Psychology & Education', 'Include: 行為心理、學習方法、城市規劃與社會研究。Exclude: 純醫療臨床。', 'Include: behavioral psychology, education, urban studies. Exclude: clinical medicine.', 'Hidden Brain, Freakonomics, Speaking of Psychology.'],
+['3-3 經濟商業與科技', '3-3 Economy & Technology', 'Include: 產業變革、消費行為、人工智慧與職場趨勢。Exclude: 股票報牌。', 'Include: industry shifts, consumer behavior, AI & workplace trends. Exclude: stock tips.', 'Planet Money, WSJ Tech News Briefing, Marketplace.'],
+['3-4 歷史藝術與文化', '3-4 History, Arts & Culture', 'Include: 歷史事件、建築、博物館、文學與文化比較。Exclude: 即時新聞。', 'Include: history, architecture, arts, literature, cultural comparisons. Exclude: breaking news.', 'In Our Time, 99% Invisible, History Extra.'],
+['4-1 核心詞彙與慣用語', '4-1 Vocabulary & Idioms', 'Include: 主題詞彙精講、同義替換、片語與語境例句。Exclude: 整本有聲書。', 'Include: topic vocabulary, paraphrasing, idioms in context. Exclude: full audiobooks.', 'All Ears English, English We Speak, Español Automático.'],
+['4-2 通勤泛聽與磨耳朵', '4-2 Commute Extensive Listening', 'Include: 輕鬆不費力、適合通勤與運動背景播放的沉浸節目。Exclude: 需盯文本的精聽課。', 'Include: engaging extensive audio for commute/workout immersion. Exclude: textbook drills.', 'Stuff You Should Know, This American Life.'],
 ],
 },
 starter_biz_tech_18: {
@@ -4084,67 +4125,67 @@ labelEn: 'Business & Tech Pro (18)',
 descZh: '面向產品／工程／創業／投資與跨國職場聽眾。',
 descEn: 'Built for engineering, product, startup, finance, and global leadership.',
 folders: [
-['1-1 每日全球政經快訊', '1-1 Global Macro Briefings', 'Include: 10–20 分鐘每日全球政經與市場頭條。Exclude: 超過 1 小時長訪談。Future examples: FT News Briefing, WSJ What\'s News, Bloomberg Daybreak.', 'Include: 10–20m daily macro & market briefings. Exclude: >1h interviews. Future examples: FT News Briefing, WSJ What\'s News, Bloomberg Daybreak.'],
-['1-2 總體經濟與地緣政治', '1-2 Macroeconomics & Geopolitics', 'Include: 央行政策、供應鏈、國際貿易、地緣趨勢分析。Exclude: 單一公司產品評測。Future examples: Odd Lots, Economist Money Talks, Geopolitics.', 'Include: central banks, supply chains, trade, geopolitics. Exclude: gadget reviews. Future examples: Odd Lots, Economist Money Talks, Geopolitics.'],
-['1-3 股市投資與財富管理', '1-3 Investing & Capital Markets', 'Include: 價值投資、基金配置、財報拆解與市場週期。Exclude: 幣圈短線喊單。Future examples: Invest Like the Best, Animal Spirits, Rational Reminder.', 'Include: value investing, portfolio allocation, earnings analysis. Exclude: hype trading. Future examples: Invest Like the Best, Animal Spirits, Rational Reminder.'],
-['2-1 AI 前沿與模型研究', '2-1 AI Frontier & Research', 'Include: 大語言模型、多模態研究、AI 產業鏈與技術訪談。Exclude: 泛消費電子開箱。Future examples: Latent Space, Dwarkesh, Practical AI, No Priors.', 'Include: LLMs, multimodal research, AI infra & deep interviews. Exclude: consumer unboxing. Future examples: Latent Space, Dwarkesh, Practical AI, No Priors.'],
-['2-2 軟體工程與系統架構', '2-2 Software & Architecture', 'Include: 分散式系統、開發者工具、資安、雲端與程式設計實務。Exclude: 純商業融資新聞。Future examples: Software Engineering Daily, Changelog, Syntax.', 'Include: distributed systems, dev tools, security, cloud architecture. Exclude: VC funding news. Future examples: Software Engineering Daily, Changelog, Syntax.'],
-['2-3 科技產業與巨頭動態', '2-3 Big Tech & Industry', 'Include: 科技巨頭策略、晶片半導體、監管與平台競爭。Exclude: 程式語法教學。Future examples: Stratechery, Hard Fork, Big Technology, All-In.', 'Include: platform strategy, semiconductors, regulation, big tech analysis. Exclude: coding syntax. Future examples: Stratechery, Hard Fork, Big Technology, All-In.'],
-['3-1 產品設計與用戶增長', '3-1 Product & Growth', 'Include: PM 方法論、UX 研究、定價策略、PLG 與留存分析。Exclude: 純硬體評測。Future examples: Lenny\'s Podcast, Masters of Scale, Design Matters.', 'Include: PM frameworks, UX research, pricing, PLG & retention. Exclude: hardware reviews. Future examples: Lenny\'s Podcast, Masters of Scale, Design Matters.'],
-['3-2 創業故事與創投視角', '3-2 Startups & Venture Capital', 'Include: 創辦人復盤、商業模式拆解、募資與早期成長。Exclude: 職場求職履歷課。Future examples: Acquired, How I Built This, Y Combinator, 20VC.', 'Include: founder breakdowns, business models, fundraising & early growth. Exclude: resume tips. Future examples: Acquired, How I Built This, Y Combinator, 20VC.'],
-['3-3 行銷品牌與商業策略', '3-3 Marketing & Strategy', 'Include: 品牌定位、內容增長、B2B 銷售與競爭戰略。Exclude: 基礎文法課。Future examples: Marketing Over Coffee, Business Breakdowns.', 'Include: brand positioning, content growth, B2B sales, competitive strategy. Exclude: grammar. Future examples: Marketing Over Coffee, Business Breakdowns.'],
-['4-1 領導力與組織管理', '4-1 Leadership & Management', 'Include: 團隊管理、跨部門溝通、決策框架與企業文化。Exclude: 個人時間管理雜談。Future examples: HBR IdeaCast, Coaching for Leaders, Manager Tools.', 'Include: team leadership, cross-functional communication, decision frameworks. Exclude: casual vlogs. Future examples: HBR IdeaCast, Coaching for Leaders, Manager Tools.'],
-['4-2 商務溝通訊與談判', '4-2 Business Communication', 'Include: 跨國會議、簡報表達、談判技巧與高階職場溝通。Exclude: 初級日常問候。Future examples: Business English Pod, Think Fast Talk Smart.', 'Include: global meetings, executive presentations, negotiation skills. Exclude: beginner greetings. Future examples: Business English Pod, Think Fast Talk Smart.'],
-['4-3 個人效率與心智模型', '4-3 Productivity & Mental Models', 'Include: 深度工作、決策偏誤、認知科學與知識管理。Exclude: 娛樂八卦。Future examples: Knowledge Project, Deep Questions, Hidden Brain.', 'Include: deep work, cognitive biases, systems thinking, PKM. Exclude: gossip. Future examples: Knowledge Project, Deep Questions, Hidden Brain.'],
-['5-1 能源氣候與硬科技', '5-1 Energy, Climate & Deep Tech', 'Include: 新能源、生技醫療、太空航太與先進製造。Exclude: 純 SaaS。Future examples: Catalyst, a16z Bio, Hard Tech.', 'Include: clean energy, biotech, aerospace, advanced manufacturing. Exclude: pure SaaS. Future examples: Catalyst, a16z Bio, Hard Tech.'],
-['5-2 科學與健康優化', '5-2 Science & Healthspan', 'Include: 睡眠、運動生理、專注力與循證健康科普。Exclude: 商業財報。Future examples: Huberman Lab, The Drive, Science Vs.', 'Include: sleep, exercise physiology, focus, evidence-based health. Exclude: earnings. Future examples: Huberman Lab, The Drive, Science Vs.'],
-['5-3 歷史商業案例與人物', '5-3 Business History & Biographies', 'Include: 企業興衰史、傳奇人物傳記與長週期視角。Exclude: 當日快訊。Future examples: Founders Podcast, Business Wars, Acquired.', 'Include: corporate history, founder biographies, long-cycle lessons. Exclude: daily tickers. Future examples: Founders Podcast, Business Wars, Acquired.'],
-['6-1 深度長訪談（>45 分）', '6-1 Long-Form Deep Dives (>45m)', 'Include: 週末或長途飛行專用高密度深度長訪談。Exclude: 10 分鐘短評。Future examples: Lex Fridman, Conversations with Tyler.', 'Include: weekend/flight high-density long interviews. Exclude: 10m recaps. Future examples: Lex Fridman, Conversations with Tyler.'],
-['6-2 文化視野與下班放鬆', '6-2 Culture & Unwind', 'Include: 影視、設計、旅遊、幽默敘事，讓大腦切換放鬆。Exclude: 嚴肅財報與簡報課。Future examples: 99% Invisible, Freakonomics, Conan.', 'Include: design, film, travel, narrative storytelling to recharge. Exclude: corporate training. Future examples: 99% Invisible, Freakonomics, Conan.'],
+['1-1 每日全球政經快訊', '1-1 Global Macro Briefings', 'Include: 10–20 分鐘每日全球政經與市場頭條。Exclude: 超過 1 小時長訪談。', 'Include: 10–20m daily macro & market briefings. Exclude: >1h interviews.', 'FT News Briefing, WSJ What\'s News, Bloomberg Daybreak.'],
+['1-2 總體經濟與地緣政治', '1-2 Macroeconomics & Geopolitics', 'Include: 央行政策、供應鏈、國際貿易、地緣趨勢分析。Exclude: 單一公司產品評測。', 'Include: central banks, supply chains, trade, geopolitics. Exclude: gadget reviews.', 'Odd Lots, Economist Money Talks, Geopolitics.'],
+['1-3 股市投資與財富管理', '1-3 Investing & Capital Markets', 'Include: 價值投資、基金配置、財報拆解與市場週期。Exclude: 幣圈短線喊單。', 'Include: value investing, portfolio allocation, earnings analysis. Exclude: hype trading.', 'Invest Like the Best, Animal Spirits, Rational Reminder.'],
+['2-1 AI 前沿與模型研究', '2-1 AI Frontier & Research', 'Include: 大語言模型、多模態研究、AI 產業鏈與技術訪談。Exclude: 泛消費電子開箱。', 'Include: LLMs, multimodal research, AI infra & deep interviews. Exclude: consumer unboxing.', 'Latent Space, Dwarkesh, Practical AI, No Priors.'],
+['2-2 軟體工程與系統架構', '2-2 Software & Architecture', 'Include: 分散式系統、開發者工具、資安、雲端與程式設計實務。Exclude: 純商業融資新聞。', 'Include: distributed systems, dev tools, security, cloud architecture. Exclude: VC funding news.', 'Software Engineering Daily, Changelog, Syntax.'],
+['2-3 科技產業與巨頭動態', '2-3 Big Tech & Industry', 'Include: 科技巨頭策略、晶片半導體、監管與平台競爭。Exclude: 程式語法教學。', 'Include: platform strategy, semiconductors, regulation, big tech analysis. Exclude: coding syntax.', 'Stratechery, Hard Fork, Big Technology, All-In.'],
+['3-1 產品設計與用戶增長', '3-1 Product & Growth', 'Include: PM 方法論、UX 研究、定價策略、PLG 與留存分析。Exclude: 純硬體評測。', 'Include: PM frameworks, UX research, pricing, PLG & retention. Exclude: hardware reviews.', 'Lenny\'s Podcast, Masters of Scale, Design Matters.'],
+['3-2 創業故事與創投視角', '3-2 Startups & Venture Capital', 'Include: 創辦人復盤、商業模式拆解、募資與早期成長。Exclude: 職場求職履歷課。', 'Include: founder breakdowns, business models, fundraising & early growth. Exclude: resume tips.', 'Acquired, How I Built This, Y Combinator, 20VC.'],
+['3-3 行銷品牌與商業策略', '3-3 Marketing & Strategy', 'Include: 品牌定位、內容增長、B2B 銷售與競爭戰略。Exclude: 基礎文法課。', 'Include: brand positioning, content growth, B2B sales, competitive strategy. Exclude: grammar.', 'Marketing Over Coffee, Business Breakdowns.'],
+['4-1 領導力與組織管理', '4-1 Leadership & Management', 'Include: 團隊管理、跨部門溝通、決策框架與企業文化。Exclude: 個人時間管理雜談。', 'Include: team leadership, cross-functional communication, decision frameworks. Exclude: casual vlogs.', 'HBR IdeaCast, Coaching for Leaders, Manager Tools.'],
+['4-2 商務溝通與談判', '4-2 Business Communication', 'Include: 跨國會議、簡報表達、談判技巧與高階職場溝通。Exclude: 初級日常問候。', 'Include: global meetings, executive presentations, negotiation skills. Exclude: beginner greetings.', 'Business English Pod, Think Fast Talk Smart.'],
+['4-3 個人效率與心智模型', '4-3 Productivity & Mental Models', 'Include: 深度工作、決策偏誤、認知科學與知識管理。Exclude: 娛樂八卦。', 'Include: deep work, cognitive biases, systems thinking, PKM. Exclude: gossip.', 'Knowledge Project, Deep Questions, Hidden Brain.'],
+['5-1 能源氣候與硬科技', '5-1 Energy, Climate & Deep Tech', 'Include: 新能源、生技醫療、太空航太與先進製造。Exclude: 純 SaaS。', 'Include: clean energy, biotech, aerospace, advanced manufacturing. Exclude: pure SaaS.', 'Catalyst, a16z Bio, Hard Tech.'],
+['5-2 科學與健康優化', '5-2 Science & Healthspan', 'Include: 睡眠、運動生理、專注力與循證健康科普。Exclude: 商業財報。', 'Include: sleep, exercise physiology, focus, evidence-based health. Exclude: earnings.', 'Huberman Lab, The Drive, Science Vs.'],
+['5-3 歷史商業案例與人物', '5-3 Business History & Biographies', 'Include: 企業興衰史、傳奇人物傳記與長週期視角。Exclude: 當日快訊。', 'Include: corporate history, founder biographies, long-cycle lessons. Exclude: daily tickers.', 'Founders Podcast, Business Wars, Acquired.'],
+['6-1 深度長訪談（>45 分）', '6-1 Long-Form Deep Dives (>45m)', 'Include: 週末或長途飛行專用高密度深度長訪談。Exclude: 10 分鐘短評。', 'Include: weekend/flight high-density long interviews. Exclude: 10m recaps.', 'Lex Fridman, Conversations with Tyler.'],
+['6-2 文化視野與下班放鬆', '6-2 Culture & Unwind', 'Include: 影視、設計、旅遊、幽默敘事，讓大腦切換放鬆。Exclude: 嚴肅財報與簡報課。', 'Include: design, film, travel, narrative storytelling to recharge. Exclude: corporate training.', '99% Invisible, Freakonomics, Conan.'],
 ],
 },
 starter_knowledge_36: {
 id: 'starter_knowledge_36',
 labelZh: '知識百科 36 夾',
 labelEn: 'Full Knowledge Library (36)',
-descZh: '完整編號知識體系（0-1 至 7-5），適合重度播客與百頻收藏玩家。',
-descEn: 'Comprehensive numbered taxonomy (0-1 to 7-5) for power listeners with 100+ shows.',
+descZh: '完整編號知識體系（0-1 至 7-2），適合重度播客與百頻收藏玩家。',
+descEn: 'Comprehensive numbered taxonomy (0-1 to 7-2) for power listeners with 100+ shows.',
 folders: [
-['0-1 每日精聽核心', '0-1 Daily Core Intensive', 'Include: 每日必聽高品質短篇與精聽重點。Exclude: 閒聊雜談。Future examples: 6 Minute English, NPR News Now.', 'Include: high-value daily intensive audio. Exclude: casual banter. Future examples: 6 Minute English, NPR News Now.'],
-['0-2 慢速與分級過渡', '0-2 Graded & Slow Audio', 'Include: A2–B2 分級新聞、慢速說書與清晰發音節目。Exclude: 高速脫口秀。Future examples: VOA Learning, News in Slow.', 'Include: A2–B2 graded news and slow clear speech. Exclude: fast comedy. Future examples: VOA Learning, News in Slow.'],
-['0-3 跟讀發音與口語', '0-3 Shadowing & Speaking', 'Include: 連音、語調、地道口語與跟讀訓練。Exclude: 長篇紀錄片。Future examples: All Ears English, Easy Languages.', 'Include: pronunciation, intonation, natural speaking & shadowing. Exclude: documentaries. Future examples: All Ears English, Easy Languages.'],
-['0-4 檢定與學術應試', '0-4 Exam & Academic Prep', 'Include: 檢定真題、校園對話與學術演講訓練。Exclude: 娛樂節目。Future examples: IELTS/TOEFL/DELE/DELF prep.', 'Include: exam practice, campus dialogues, academic prep. Exclude: entertainment. Future examples: IELTS/TOEFL/DELE/DELF prep.'],
-['0-5 詞彙句型與文法', '0-5 Vocabulary & Grammar', 'Include: 詞源、慣用語、同義表達與語境文法。Exclude: 完整小說。Future examples: Grammar Girl, The English We Speak.', 'Include: etymology, idioms, expressions, grammar in context. Exclude: full novels. Future examples: Grammar Girl, The English We Speak.'],
-['1-1 全球頭條快訊', '1-1 Global Headlines', 'Include: 5–15 分鐘國際每日新聞速報。Exclude: 深度長專題。Future examples: BBC Global News, Reuters World News.', 'Include: 5–15m international news roundups. Exclude: long features. Future examples: BBC Global News, Reuters World News.'],
-['1-2 深度新聞特寫', '1-2 In-Depth News Features', 'Include: 單一重大事件 25–45 分鐘背景拆解。Exclude: 5 分鐘簡報。Future examples: The Daily, Today Explained, Post Reports.', 'Include: 25–45m single-topic news deep dives. Exclude: 5m bulletins. Future examples: The Daily, Today Explained, Post Reports.'],
-['1-3 國際關係與地緣政治', '1-3 Geopolitics & Diplomacy', 'Include: 外交政策、區域局勢、國際法與國防分析。Exclude: 地方生活新聞。Future examples: Economist Intelligence, CSIS, Foreign Affairs.', 'Include: foreign policy, regional dynamics, diplomacy. Exclude: local lifestyle news. Future examples: Economist Intelligence, CSIS, Foreign Affairs.'],
-['1-4 調查報導與紀實', '1-4 Investigative Journalism', 'Include: 長期追蹤調查、揭秘報導與非虛構系列。Exclude: 虛構故事。Future examples: Serial, Slow Burn, Reveal.', 'Include: long-form investigative series and non-fiction reporting. Exclude: fiction. Future examples: Serial, Slow Burn, Reveal.'],
-['1-5 公共政策與法律', '1-5 Public Policy & Law', 'Include: 司法判例、公共治理、選舉制度與社會政策。Exclude: 娛樂評論。Future examples: Strict Scrutiny, Lawfare, Policy podcasts.', 'Include: legal analysis, governance, elections, public policy. Exclude: entertainment. Future examples: Strict Scrutiny, Lawfare, Policy podcasts.'],
-['2-1 AI 與機器學習', '2-1 AI & Machine Learning', 'Include: LLM、AI 論文解讀、AI 應用與前沿訪談。Exclude: 一般手機開箱。Future examples: Latent Space, Practical AI, Lex Fridman.', 'Include: LLMs, AI papers, engineering & frontier interviews. Exclude: phone unboxings. Future examples: Latent Space, Practical AI, Lex Fridman.'],
-['2-2 軟體開發與架構', '2-2 Software Engineering', 'Include: 程式設計、系統架構、開源生態與 DevOps。Exclude: 財經新聞。Future examples: Changelog, SE Daily, Syntax.', 'Include: coding, architecture, open source, DevOps. Exclude: finance news. Future examples: Changelog, SE Daily, Syntax.'],
-['2-3 科技巨頭與數位趨勢', '2-3 Big Tech & Digital Trends', 'Include: 科技公司策略、消費電子、隱私與網路文化。Exclude: 基礎程式課。Future examples: Hard Fork, Vergecast, Decoder.', 'Include: big tech strategy, consumer tech, internet culture. Exclude: beginner coding. Future examples: Hard Fork, Vergecast, Decoder.'],
-['2-4 網路安全與隱私', '2-4 Cybersecurity & Privacy', 'Include: 資安事件復盤、密碼學、攻防故事與數位隱私。Exclude: 純商業行銷。Future examples: Darknet Diaries, Risky Business.', 'Include: security incidents, cryptography, privacy stories. Exclude: marketing. Future examples: Darknet Diaries, Risky Business.'],
-['2-5 硬科技與製造能源', '2-5 Deep Tech & Energy', 'Include: 半導體、航太、機器人、潔淨能源與硬體創新。Exclude: 純內容媒體。Future examples: Catalyst, Acquired Semi, Hard Tech.', 'Include: chips, aerospace, robotics, clean energy. Exclude: media gossip. Future examples: Catalyst, Acquired Semi, Hard Tech.'],
-['3-1 總體經濟與貨幣', '3-1 Macroeconomics & Money', 'Include: 通膨、利率、經濟史與經濟學原理。Exclude: 個股推薦。Future examples: Planet Money, Odd Lots, Economics Explained.', 'Include: inflation, rates, economic history & principles. Exclude: stock tips. Future examples: Planet Money, Odd Lots, Economics Explained.'],
-['3-2 投資理財與市場', '3-2 Investing & Markets', 'Include: 資產配置、財報分析、量化與個人理財。Exclude: 情緒化短線雜訊。Future examples: Invest Like the Best, Rational Reminder.', 'Include: asset allocation, earnings, personal finance. Exclude: hype noise. Future examples: Invest Like the Best, Rational Reminder.'],
-['3-3 商業案例與創業', '3-3 Business & Startups', 'Include: 公司發展史、商業模式、創辦人訪談與創投。Exclude: 求職技巧。Future examples: Acquired, How I Built This, Business Wars.', 'Include: company histories, business models, founders & VC. Exclude: job hunting. Future examples: Acquired, How I Built This, Business Wars.'],
-['3-4 產品設計與行銷', '3-4 Product, UX & Marketing', 'Include: 產品管理、設計思維、品牌增長與定價。Exclude: 伺服器運維。Future examples: Lenny\'s Podcast, 99% Invisible.', 'Include: product management, UX, brand growth & pricing. Exclude: server ops. Future examples: Lenny\'s Podcast, 99% Invisible.'],
-['3-5 管理職場與談判', '3-5 Leadership & Career', 'Include: 組織管理、商務溝通、談判與職涯成長。Exclude: 初級日常對話。Future examples: HBR IdeaCast, Think Fast Talk Smart.', 'Include: management, executive communication, negotiation & career. Exclude: beginner chat. Future examples: HBR IdeaCast, Think Fast Talk Smart.'],
-['4-1 物理天文與宇宙', '4-1 Physics & Space', 'Include: 宇宙學、量子物理、太空探索與基礎科學。Exclude: 星座占星。Future examples: StarTalk, Mindscape, Quanta.', 'Include: cosmology, physics, space exploration. Exclude: astrology. Future examples: StarTalk, Mindscape, Quanta.'],
-['4-2 生命科學與自然生態', '4-2 Biology & Nature', 'Include: 生物演化、生態保育、氣候與地球科學。Exclude: 商業生技股評。Future examples: Nature Podcast, Ologies, Science Vs.', 'Include: evolution, ecology, climate & earth science. Exclude: biotech stocks. Future examples: Nature Podcast, Ologies, Science Vs.'],
-['4-3 醫學健康與腦神經', '4-3 Medicine & Neuroscience', 'Include: 睡眠、營養、運動科學、腦神經與預防醫學。Exclude: 無根據偏方。Future examples: Huberman Lab, The Drive, Sawbones.', 'Include: sleep, nutrition, exercise science, neuroscience. Exclude: pseudoscience. Future examples: Huberman Lab, The Drive, Sawbones.'],
-['4-4 心理學與認知思維', '4-4 Psychology & Cognition', 'Include: 社會心理、行為經濟、決策偏誤與情緒覺察。Exclude: 宗教講道。Future examples: Hidden Brain, Freakonomics, Happiness Lab.', 'Include: social psychology, behavioral economics, mental models. Exclude: sermons. Future examples: Hidden Brain, Freakonomics, Happiness Lab.'],
-['4-5 跨界科普與冷知識', '4-5 General Science & Curiosity', 'Include: 萬事萬物運作原理、跨領域趣味探索。Exclude: 嚴肅學術論文。Future examples: Radiolab, Stuff You Should Know, No Such Thing.', 'Include: how things work, interdisciplinary curiosity. Exclude: dense papers. Future examples: Radiolab, Stuff You Should Know, No Such Thing.'],
-['5-1 世界歷史與文明', '5-1 World History', 'Include: 古代文明、近現代史、戰爭與歷史轉折點。Exclude: 即時新聞。Future examples: Hardcore History, The Rest Is History, Throughline.', 'Include: ancient & modern history, civilizations, turning points. Exclude: breaking news. Future examples: Hardcore History, The Rest Is History, Throughline.'],
-['5-2 哲學思想與宗教', '5-2 Philosophy & Ideas', 'Include: 哲學流派、倫理思辨、古典思想與人文講座。Exclude: 商業雞湯。Future examples: Philosophize This, In Our Time, Partially Examined.', 'Include: philosophy, ethics, history of ideas. Exclude: business cliches. Future examples: Philosophize This, In Our Time, Partially Examined.'],
-['5-3 建築設計與藝術', '5-3 Design, Architecture & Art', 'Include: 城市空間、工業設計、美術史與音樂賞析。Exclude: 軟體程式碼。Future examples: 99% Invisible, Song Exploder, Art Curious.', 'Include: urbanism, design, art history, music breakdown. Exclude: coding. Future examples: 99% Invisible, Song Exploder, Art Curious.'],
-['5-4 文學書評與寫作', '5-4 Literature & Books', 'Include: 作家訪談、經典導讀、書評與非虛構寫作。Exclude: 語法測驗。Future examples: New Yorker Fiction, NYT Book Review.', 'Include: author interviews, literary analysis, book reviews. Exclude: grammar quizzes. Future examples: New Yorker Fiction, NYT Book Review.'],
-['5-5 社會觀察與文化', '5-5 Society & Culture', 'Include: 世代現象、媒體文化、人類學與跨文化比較。Exclude: 純科技硬體。Future examples: This American Life, Culture Study, Rough Translation.', 'Include: generational trends, media, anthropology, cross-cultural stories. Exclude: hardware. Future examples: This American Life, Culture Study, Rough Translation.'],
-['6-1 深度人物訪談', '6-1 Long-Form Interviews', 'Include: 跨界思想家、藝術家與科學家深度對談。Exclude: 短新聞。Future examples: Tim Ferriss, Ezra Klein, Conversations with Tyler.', 'Include: deep interviews with thinkers, artists, scientists. Exclude: news clips. Future examples: Tim Ferriss, Ezra Klein, Conversations with Tyler.'],
-['6-2 敘事紀實與人生故事', '6-2 Narrative & True Stories', 'Include: 真實人物故事、口述歷史與高製作水準敘事。Exclude: 訪談聊天。Future examples: The Moth, Snap Judgment, Heavyweight.', 'Include: true personal stories, crafted audio essays. Exclude: unedited chat. Future examples: The Moth, Snap Judgment, Heavyweight.'],
-['6-3 有聲書與廣播劇', '6-3 Audiobooks & Fiction', 'Include: 完整有聲書、短篇小說、懸疑或科幻廣播劇。Exclude: 新聞評論。Future examples: LeVar Burton Reads, Welcome to Night Vale.', 'Include: audiobooks, short fiction, sci-fi & mystery audio drama. Exclude: news. Future examples: LeVar Burton Reads, Welcome to Night Vale.'],
-['7-1 影視音樂與流行文化', '7-1 Film, Music & Pop Culture', 'Include: 電影影評、劇集解析、音樂與藝文娛樂。Exclude: 財經新聞。Future examples: Pop Culture Happy Hour, The Big Picture.', 'Include: film/TV criticism, music, pop culture. Exclude: finance. Future examples: Pop Culture Happy Hour, The Big Picture.'],
-['7-2 旅行美食與生活風格', '7-2 Travel, Food & Lifestyle', 'Include: 旅遊見聞、飲食文化、居家生活與幽默閒聊。Exclude: 考試真題。Future examples: Gastropod, Amateur Traveler, SmartLess.', 'Include: travel, food history, everyday lifestyle & comedy. Exclude: exams. Future examples: Gastropod, Amateur Traveler, SmartLess.'],
+['0-1 每日精聽核心', '0-1 Daily Core Intensive', 'Include: 每日必聽高品質短篇與精聽重點。Exclude: 閒聊雜談。', 'Include: high-value daily intensive audio. Exclude: casual banter.', '6 Minute English, NPR News Now.'],
+['0-2 慢速與分級過渡', '0-2 Graded & Slow Audio', 'Include: A2–B2 分級新聞、慢速說書與清晰發音節目。Exclude: 高速脫口秀。', 'Include: A2–B2 graded news and slow clear speech. Exclude: fast comedy.', 'VOA Learning, News in Slow.'],
+['0-3 跟讀發音與口語', '0-3 Shadowing & Speaking', 'Include: 連音、語調、地道口語與跟讀訓練。Exclude: 長篇紀錄片。', 'Include: pronunciation, intonation, natural speaking & shadowing. Exclude: documentaries.', 'All Ears English, Easy Languages.'],
+['0-4 檢定與學術應試', '0-4 Exam & Academic Prep', 'Include: 檢定真題、校園對話與學術演講訓練。Exclude: 娛樂節目。', 'Include: exam practice, campus dialogues, academic prep. Exclude: entertainment.', 'IELTS/TOEFL/DELE/DELF prep.'],
+['0-5 詞彙句型與文法', '0-5 Vocabulary & Grammar', 'Include: 詞源、慣用語、同義表達與語境文法。Exclude: 完整小說。', 'Include: etymology, idioms, expressions, grammar in context. Exclude: full novels.', 'Grammar Girl, The English We Speak.'],
+['1-1 全球頭條快訊', '1-1 Global Headlines', 'Include: 5–15 分鐘國際每日新聞速報。Exclude: 深度長專題。', 'Include: 5–15m international news roundups. Exclude: long features.', 'BBC Global News, Reuters World News.'],
+['1-2 深度新聞特寫', '1-2 In-Depth News Features', 'Include: 單一重大事件 25–45 分鐘背景拆解。Exclude: 5 分鐘簡報。', 'Include: 25–45m single-topic news deep dives. Exclude: 5m bulletins.', 'The Daily, Today Explained, Post Reports.'],
+['1-3 國際關係與地緣政治', '1-3 Geopolitics & Diplomacy', 'Include: 外交政策、區域局勢、國際法與國防分析。Exclude: 地方生活新聞。', 'Include: foreign policy, regional dynamics, diplomacy. Exclude: local lifestyle news.', 'Economist Intelligence, CSIS, Foreign Affairs.'],
+['1-4 調查報導與紀實', '1-4 Investigative Journalism', 'Include: 長期追蹤調查、揭秘報導與非虛構系列。Exclude: 虛構故事。', 'Include: long-form investigative series and non-fiction reporting. Exclude: fiction.', 'Serial, Slow Burn, Reveal.'],
+['1-5 公共政策與法律', '1-5 Public Policy & Law', 'Include: 司法判例、公共治理、選舉制度與社會政策。Exclude: 娛樂評論。', 'Include: legal analysis, governance, elections, public policy. Exclude: entertainment.', 'Strict Scrutiny, Lawfare, Policy podcasts.'],
+['2-1 AI 與機器學習', '2-1 AI & Machine Learning', 'Include: LLM、AI 論文解讀、AI 應用與前沿訪談。Exclude: 一般手機開箱。', 'Include: LLMs, AI papers, engineering & frontier interviews. Exclude: phone unboxings.', 'Latent Space, Practical AI, Lex Fridman.'],
+['2-2 軟體開發與架構', '2-2 Software Engineering', 'Include: 程式設計、系統架構、開源生態與 DevOps。Exclude: 財經新聞。', 'Include: coding, architecture, open source, DevOps. Exclude: finance news.', 'Changelog, SE Daily, Syntax.'],
+['2-3 科技巨頭與數位趨勢', '2-3 Big Tech & Digital Trends', 'Include: 科技公司策略、消費電子、隱私與網路文化。Exclude: 基礎程式課。', 'Include: big tech strategy, consumer tech, internet culture. Exclude: beginner coding.', 'Hard Fork, Vergecast, Decoder.'],
+['2-4 網路安全與隱私', '2-4 Cybersecurity & Privacy', 'Include: 資安事件復盤、密碼學、攻防故事與數位隱私。Exclude: 純商業行銷。', 'Include: security incidents, cryptography, privacy stories. Exclude: marketing.', 'Darknet Diaries, Risky Business.'],
+['2-5 硬科技與製造能源', '2-5 Deep Tech & Energy', 'Include: 半導體、航太、機器人、潔淨能源與硬體創新。Exclude: 純內容媒體。', 'Include: chips, aerospace, robotics, clean energy. Exclude: media gossip.', 'Catalyst, Acquired Semi, Hard Tech.'],
+['3-1 總體經濟與貨幣', '3-1 Macroeconomics & Money', 'Include: 通膨、利率、經濟史與經濟學原理。Exclude: 個股推薦。', 'Include: inflation, rates, economic history & principles. Exclude: stock tips.', 'Planet Money, Odd Lots, Economics Explained.'],
+['3-2 投資理財與市場', '3-2 Investing & Markets', 'Include: 資產配置、財報分析、量化與個人理財。Exclude: 情緒化短線雜訊。', 'Include: asset allocation, earnings, personal finance. Exclude: hype noise.', 'Invest Like the Best, Rational Reminder.'],
+['3-3 商業案例與創業', '3-3 Business & Startups', 'Include: 公司發展史、商業模式、創辦人訪談與創投。Exclude: 求職技巧。', 'Include: company histories, business models, founders & VC. Exclude: job hunting.', 'Acquired, How I Built This, Business Wars.'],
+['3-4 產品設計與行銷', '3-4 Product, UX & Marketing', 'Include: 產品管理、設計思維、品牌增長與定價。Exclude: 伺服器運維。', 'Include: product management, UX, brand growth & pricing. Exclude: server ops.', 'Lenny\'s Podcast, 99% Invisible.'],
+['3-5 管理職場與談判', '3-5 Leadership & Career', 'Include: 組織管理、商務溝通、談判與職涯成長。Exclude: 初級日常對話。', 'Include: management, executive communication, negotiation & career. Exclude: beginner chat.', 'HBR IdeaCast, Think Fast Talk Smart.'],
+['4-1 物理天文與宇宙', '4-1 Physics & Space', 'Include: 宇宙學、量子物理、太空探索與基礎科學。Exclude: 星座占星。', 'Include: cosmology, physics, space exploration. Exclude: astrology.', 'StarTalk, Mindscape, Quanta.'],
+['4-2 生命科學與自然生態', '4-2 Biology & Nature', 'Include: 生物演化、生態保育、氣候與地球科學。Exclude: 商業生技股評。', 'Include: evolution, ecology, climate & earth science. Exclude: biotech stocks.', 'Nature Podcast, Ologies, Science Vs.'],
+['4-3 醫學健康與腦神經', '4-3 Medicine & Neuroscience', 'Include: 睡眠、營養、運動科學、腦神經與預防醫學。Exclude: 無根據偏方。', 'Include: sleep, nutrition, exercise science, neuroscience. Exclude: pseudoscience.', 'Huberman Lab, The Drive, Sawbones.'],
+['4-4 心理學與認知思維', '4-4 Psychology & Cognition', 'Include: 社會心理、行為經濟、決策偏誤與情緒覺察。Exclude: 宗教講道。', 'Include: social psychology, behavioral economics, mental models. Exclude: sermons.', 'Hidden Brain, Freakonomics, Happiness Lab.'],
+['4-5 跨界科普與冷知識', '4-5 General Science & Curiosity', 'Include: 萬事萬物運作原理、跨領域趣味探索。Exclude: 嚴肅學術論文。', 'Include: how things work, interdisciplinary curiosity. Exclude: dense papers.', 'Radiolab, Stuff You Should Know, No Such Thing.'],
+['5-1 世界歷史與文明', '5-1 World History', 'Include: 古代文明、近現代史、戰爭與歷史轉折點。Exclude: 即時新聞。', 'Include: ancient & modern history, civilizations, turning points. Exclude: breaking news.', 'Hardcore History, The Rest Is History, Throughline.'],
+['5-2 哲學思想與宗教', '5-2 Philosophy & Ideas', 'Include: 哲學流派、倫理思辨、古典思想與人文講座。Exclude: 商業雞湯。', 'Include: philosophy, ethics, history of ideas. Exclude: business cliches.', 'Philosophize This, In Our Time, Partially Examined.'],
+['5-3 建築設計與藝術', '5-3 Design, Architecture & Art', 'Include: 城市空間、工業設計、美術史與音樂賞析。Exclude: 軟體程式碼。', 'Include: urbanism, design, art history, music breakdown. Exclude: coding.', '99% Invisible, Song Exploder, Art Curious.'],
+['5-4 文學書評與寫作', '5-4 Literature & Books', 'Include: 作家訪談、經典導讀、書評與非虛構寫作。Exclude: 語法測驗。', 'Include: author interviews, literary analysis, book reviews. Exclude: grammar quizzes.', 'New Yorker Fiction, NYT Book Review.'],
+['5-5 社會觀察與文化', '5-5 Society & Culture', 'Include: 世代現象、媒體文化、人類學與跨文化比較。Exclude: 純科技硬體。', 'Include: generational trends, media, anthropology, cross-cultural stories. Exclude: hardware.', 'This American Life, Culture Study, Rough Translation.'],
+['6-1 深度人物訪談', '6-1 Long-Form Interviews', 'Include: 跨界思想家、藝術家與科學家深度對談。Exclude: 短新聞。', 'Include: deep interviews with thinkers, artists, scientists. Exclude: news clips.', 'Tim Ferriss, Ezra Klein, Conversations with Tyler.'],
+['6-2 敘事紀實與人生故事', '6-2 Narrative & True Stories', 'Include: 真實人物故事、口述歷史與高製作水準敘事。Exclude: 訪談聊天。', 'Include: true personal stories, crafted audio essays. Exclude: unedited chat.', 'The Moth, Snap Judgment, Heavyweight.'],
+['6-3 有聲書與廣播劇', '6-3 Audiobooks & Fiction', 'Include: 完整有聲書、短篇小說、懸疑或科幻廣播劇。Exclude: 新聞評論。', 'Include: audiobooks, short fiction, sci-fi & mystery audio drama. Exclude: news.', 'LeVar Burton Reads, Welcome to Night Vale.'],
+['7-1 影視音樂與流行文化', '7-1 Film, Music & Pop Culture', 'Include: 電影影評、劇集解析、音樂與藝文娛樂。Exclude: 財經新聞。', 'Include: film/TV criticism, music, pop culture. Exclude: finance.', 'Pop Culture Happy Hour, The Big Picture.'],
+['7-2 旅行美食與生活風格', '7-2 Travel, Food & Lifestyle', 'Include: 旅遊見聞、飲食文化、居家生活與幽默閒聊。Exclude: 考試真題。', 'Include: travel, food history, everyday lifestyle & comedy. Exclude: exams.', 'Gastropod, Amateur Traveler, SmartLess.'],
 ],
 },
 };
@@ -4183,16 +4224,22 @@ if (!def) return null;
 const prod = (Products && Products.resolveProduct(opts.lang || 'en')) || (Products && Products.PRODUCTS.en) || { id: 'en', label: '英語聽力' };
 const uiLocale = Langs ? Langs.canonicalizeLocale(opts.uiLocale || 'zh-Hant') : String(opts.uiLocale || 'zh-Hant');
 const useZh = uiLocale === 'zh-Hant' || uiLocale === 'zh-Hans';
+const prodKeyMap = { en: 'auth.productEn', es: 'auth.productEs', fr: 'auth.productFr', de: 'auth.productDe' };
+const label = (I18n && typeof I18n.t === 'function' && prodKeyMap[prod.id])
+? I18n.t(uiLocale, prodKeyMap[prod.id])
+: prod.label;
 const collections = [
 mkCol('默认收藏夹', useZh ? '新訂閱暫存收件匣（定期分流至各主題夾）' : 'Default Inbox for newly subscribed shows (triage regularly).', true),
 ];
 for (const row of def.folders) {
-collections.push(mkCol(useZh ? row[0] : row[1], useZh ? row[2] : row[3], false));
+const baseDesc = useZh ? row[2] : row[3];
+const fullDesc = row[4] ? (baseDesc + ' Future examples: ' + row[4]) : baseDesc;
+collections.push(mkCol(useZh ? row[0] : row[1], fullDesc, false));
 }
 return {
 schema: P.SCHEMA_V2,
 lang: prod.id,
-label: prod.label,
+label,
 collections,
 };
 }
@@ -4233,7 +4280,7 @@ const prompt = [
 '',
 '### User Profile & Preferences',
 `- Target Listening Product: \`${cfg.prod.id}\``,
-`- Output Language for Folder Names & Descriptions ({{OUTPUT_LANGUAGE}}): **${outLangDisplay}**`,
+`- Output Language for Folder Names & Descriptions: **${outLangDisplay}**`,
 `- Target Folder Count: ~${cfg.folderCount} custom folders (plus 1 empty default Inbox)`,
 `- Current Listening Level: ${cfg.level}`,
 `- Primary Goals: ${cfg.goals}`,
@@ -4395,14 +4442,16 @@ if (ch && ch.uuid) inboxByUuid.set(ch.uuid, ch);
 }
 const outCols = liveDoc.collections.map((c) => {
 const isDefault = Boolean(c && (c.is_default || Number(c.collection_type) === 0));
-return {
-id: String((c && (c.id || c.uuid)) || '').trim(),
+const cid = String((c && (c.id || c.uuid)) || '').trim();
+const obj = {
 name: P.normalizeTitle((c && (c.name != null ? c.name : c.title)) || ''),
 is_default: isDefault,
 collection_type: isDefault ? 0 : 1,
 description: P.normalizeExcerpt(c && (c.description != null ? c.description : (c.desc || c.excerpt || ''))),
 channels: (c.channels || []).map((x) => P.sanitizeChannel(x)).filter(Boolean),
 };
+if (cid) obj.id = cid;
+return obj;
 });
 const outDef = outCols.find((c) => c.is_default);
 const colByName = new Map();
@@ -4422,7 +4471,9 @@ if (id && inboxByUuid.has(id)) explicitKeep.add(id);
 }
 const rawAssignments = Array.isArray(data.assignments)
 ? data.assignments
-: (Array.isArray(data.placements) ? data.placements : null);
+: (Array.isArray(data.placements)
+? data.placements
+: (Array.isArray(data.keep_in_inbox) && !Array.isArray(data.collections) ? [] : null));
 if (rawAssignments) {
 for (const a of rawAssignments) {
 if (!a || typeof a !== 'object') continue;
@@ -4785,10 +4836,19 @@ return null;
 }
 const PREFERRED_LANGS = ['zh-Hant', 'zh-Hans', 'en', 'es', 'fr', 'de', 'ja', 'ko', 'ar', 'pt'];
 function populateLanguageSelect(selectEl, query, selectedCode, preferred) {
-if (!selectEl) return;
+if (!selectEl) return [];
 const list = TingLanguages.searchLanguages(query || '', preferred || PREFERRED_LANGS);
 const current = selectedCode || selectEl.value || 'zh-Hant';
 selectEl.textContent = '';
+if (list.length === 0) {
+const emptyOpt = document.createElement('option');
+emptyOpt.value = '';
+emptyOpt.disabled = true;
+emptyOpt.textContent = '—';
+selectEl.appendChild(emptyOpt);
+selectEl.value = '';
+return list;
+}
 for (let i = 0; i < list.length; i++) {
 const lang = list[i];
 const opt = document.createElement('option');
@@ -4798,26 +4858,44 @@ selectEl.appendChild(opt);
 }
 if (list.some((x) => x.code === current)) {
 selectEl.value = current;
-} else if (list.length > 0) {
+} else {
 selectEl.value = list[0].code;
 }
+return list;
+}
+function isExactLangMatch(lang, rawQuery) {
+const q = String(rawQuery || '').trim().toLowerCase();
+if (!q || !lang) return false;
+const qNorm = q.replace(/_/g, '-');
+return lang.code.toLowerCase() === qNorm ||
+lang.gtCode.toLowerCase() === qNorm ||
+lang.en.toLowerCase() === q ||
+lang.native.toLowerCase() === q ||
+lang.aliases.some((a) => a.toLowerCase() === qNorm);
 }
 function bindLanguageCombobox(searchId, selectId, defaultCode, onChange) {
 const searchEl = $(searchId);
 const selectEl = $(selectId);
 if (!selectEl) return;
-populateLanguageSelect(selectEl, '', defaultCode, PREFERRED_LANGS);
+let activeCode = defaultCode || 'zh-Hant';
+populateLanguageSelect(selectEl, '', activeCode, PREFERRED_LANGS);
 if (searchEl) {
 searchEl.addEventListener('input', () => {
-const prev = selectEl.value;
-populateLanguageSelect(selectEl, searchEl.value, prev, PREFERRED_LANGS);
-if (typeof onChange === 'function' && selectEl.value && selectEl.value !== prev) {
-onChange(selectEl.value);
+const q = String(searchEl.value || '').trim();
+const list = populateLanguageSelect(selectEl, q, activeCode, PREFERRED_LANGS);
+if (typeof onChange === 'function' && q && list.length > 0 && selectEl.value && selectEl.value !== activeCode) {
+if (list.length === 1 || isExactLangMatch(list[0], q)) {
+activeCode = selectEl.value;
+onChange(activeCode);
+}
 }
 });
 }
 selectEl.addEventListener('change', () => {
-if (typeof onChange === 'function') onChange(selectEl.value);
+if (selectEl.value) {
+activeCode = selectEl.value;
+if (typeof onChange === 'function') onChange(activeCode);
+}
 });
 }
 function applyI18nToDom() {
@@ -4850,10 +4928,20 @@ if ($('tabImportBtn')) $('tabImportBtn').textContent = tr('tabs.import');
 renderStarterTemplates();
 renderPlannerChipsAndIdeas();
 syncPlannerModeUi();
+syncTranslateModeUi();
+if (LAST_DOC) {
+renderSmartShortcuts(LAST_DOC);
+LAST_MD = TingProtocol.toMarkdown(LAST_DOC, { locale: CURRENT_UI_LOCALE });
+const pv = LAST_MD.split('\n');
+if ($('prev')) $('prev').textContent = pv.slice(0, 28).join('\n') + (pv.length > 28 ? '\n…' : '');
 }
+}
+let _uiLocaleSeq = 0;
 async function setUiLocale(rawLocale) {
+const seq = ++_uiLocaleSeq;
 const canon = TingLanguages.canonicalizeLocale(rawLocale) || 'zh-Hant';
 const res = await TingI18n.loadLocale(canon, LOCALE_BASE);
+if (seq !== _uiLocaleSeq) return res;
 CURRENT_UI_LOCALE = canon;
 try {
 if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('ting_ui_lang', canon);
@@ -5677,7 +5765,8 @@ const preservePrefix = $('trPreservePrefix') ? Boolean($('trPreservePrefix').che
 const includeChannelMeta = $('trIncludeMeta') ? Boolean($('trIncludeMeta').checked) : false;
 const targetLang = ($('trTargetLang') && $('trTargetLang').value) || 'en';
 const ast = TingTranslate.extractTranslationAst(src.doc, { preservePrefix, includeChannelMeta });
-const r = await TingTranslate.translateViaBrowserApi(ast, CURRENT_UI_LOCALE, targetLang);
+const detectedSrc = TingTranslate.detectAstSourceLanguage(ast, (src.doc && src.doc.lang) || CURRENT_UI_LOCALE);
+const r = await TingTranslate.translateViaBrowserApi(ast, detectedSrc, targetLang);
 if (!r.ok) { say(r.error, 'warn'); return; }
 if ($('trTranslatedAst')) $('trTranslatedAst').value = JSON.stringify(r.items, null, 2);
 handleApplyTranslationAst(r.items);
@@ -5905,6 +5994,7 @@ LIVE_BACKUP_DOC = null;
 LAST_UPLOAD_UUIDS = null;
 LAST_UPLOADS_CHECKED = false;
 $('dlBackup').disabled = true;
+syncTranslateModeUi();
 invalidatePreview();
 }
 function syncLangCustomUi() {

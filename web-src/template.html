@@ -96,7 +96,7 @@
   .tip { margin-block-start:10px; padding-block:10px; padding-inline:12px; border-radius:11px; background:#f2f6ff; border:1px solid #dce6fb; color:#34558f; font-size:.8rem; line-height:1.55; text-align:start; border-inline-start:3px solid #4f8cff; }
   .tip.warn { background:#fff7e6; border-color:#f2d8a7; border-inline-start-color:#d9822b; color:#8f5700; }
   .tip strong { color:#22438a; }
-  .tip code { background:rgba(79,140,255,.12); padding-block:1px; padding-inline:5px; border-radius:5px; font-size:.76rem; }
+  .tip code { background:rgba(79,140,255,.12); padding-block:1px; padding-inline:5px; border-radius:5px; font-size:.76rem; direction:ltr; unicode-bidi:isolate; display:inline-block; }
   .ai-card { margin-block-start:14px; padding:14px; border-radius:14px; background:#f7f9ff; border:1.5px solid #dce6fb; text-align:start; }
   .ai-head { font-size:.91rem; font-weight:700; color:#22438a; }
   .ai-desc { font-size:.8rem; color:#4c5872; margin-block-start:4px; line-height:1.55; }
@@ -272,10 +272,10 @@
               <div>
                 <label for="planProduct" data-i18n="studio.fieldProduct">目標聽力版本</label>
                 <select id="planProduct">
-                  <option value="en">en</option>
-                  <option value="es">es</option>
-                  <option value="fr">fr</option>
-                  <option value="de">de</option>
+                  <option value="en" data-i18n="auth.productEn">英語聽力（en）</option>
+                  <option value="es" data-i18n="auth.productEs">西語聽力（es）</option>
+                  <option value="fr" data-i18n="auth.productFr">法語聽力（fr）</option>
+                  <option value="de" data-i18n="auth.productDe">德語聽力（de）</option>
                 </select>
               </div>
               <div>
@@ -333,7 +333,7 @@
 
           <div id="triageMergeBox" style="display:none;margin-block-start:12px;border-block-start:1px dashed #d5e0f5;padding-block-start:10px">
             <label for="triageJsonInput" data-i18n="studio.triageInputLabel">貼上 AI 回覆的收件匣增量分類 JSON</label>
-            <textarea id="triageJsonInput" class="ltr-iso" data-i18n-ph="studio.triageInputPh" placeholder="貼上 AI 回覆的 assignments / collections…"></textarea>
+            <textarea id="triageJsonInput" class="ltr-iso" dir="ltr" data-i18n-ph="studio.triageInputPh" placeholder="貼上 AI 回覆的 assignments / collections…"></textarea>
             <div class="dlrow">
               <button id="applyTriageBtn" class="ai-primary" type="button" data-i18n="studio.triageApplyBtn">🔀 合併增量結果並載入匯入</button>
             </div>
@@ -350,7 +350,7 @@
           </div>
           <div id="trUploadsStatus" class="tip warn" style="display:none"></div>
           <label for="trSourceJson" data-i18n="studio.trSourceLabel">來源分類樹 JSON（貼上或由匯出帶入）</label>
-          <textarea id="trSourceJson" class="ltr-iso" data-i18n-ph="studio.trSourcePh" placeholder="貼上已匯出的 Protocol v2 JSON…"></textarea>
+          <textarea id="trSourceJson" class="ltr-iso" dir="ltr" data-i18n-ph="studio.trSourcePh" placeholder="貼上已匯出的 Protocol v2 JSON…"></textarea>
 
           <label for="trMode" data-i18n="studio.trModeLabel">轉換模式</label>
           <select id="trMode">
@@ -362,10 +362,10 @@
           <div id="trTargetProductWrap" style="display:none">
             <label for="trTargetProduct" data-i18n="studio.trTargetProductLabel">目標聽力版本（空骨架模式）</label>
             <select id="trTargetProduct">
-              <option value="en">en</option>
-              <option value="es">es</option>
-              <option value="fr">fr</option>
-              <option value="de">de</option>
+              <option value="en" data-i18n="auth.productEn">英語聽力（en）</option>
+              <option value="es" data-i18n="auth.productEs">西語聽力（es）</option>
+              <option value="fr" data-i18n="auth.productFr">法語聽力（fr）</option>
+              <option value="de" data-i18n="auth.productDe">德語聽力（de）</option>
             </select>
           </div>
 
@@ -409,7 +409,7 @@
           </details>
 
           <label for="trTranslatedAst" data-i18n="studio.trPasteLabel">貼上翻譯後的 AST JSON（L1）或使用下方 L2 引擎</label>
-          <textarea id="trTranslatedAst" class="ltr-iso" data-i18n-ph="studio.trPastePh" placeholder="貼上 AI 回傳的翻譯 JSON 陣列或物件…"></textarea>
+          <textarea id="trTranslatedAst" class="ltr-iso" dir="ltr" data-i18n-ph="studio.trPastePh" placeholder="貼上 AI 回傳的翻譯 JSON 陣列或物件…"></textarea>
           <div class="dlrow">
             <button id="trApplyBtn" class="ai-primary" type="button" data-i18n="studio.trApplyBtn">✓ 驗證並合成轉換後 JSON</button>
           </div>
@@ -417,7 +417,7 @@
 
           <div id="trOutputWrap" style="display:none;margin-block-start:12px">
             <label for="trOutputJson" data-i18n="studio.trOutputLabel">轉換完成的 Protocol v2 JSON</label>
-            <textarea id="trOutputJson" class="ltr-iso" readonly></textarea>
+            <textarea id="trOutputJson" class="ltr-iso" dir="ltr" readonly></textarea>
             <div class="dlrow">
               <button id="trLoadImportBtn" class="ai-primary" type="button" data-i18n="studio.trLoadImportBtn">→ 載入「匯入整理」</button>
               <button id="trDlJsonBtn" type="button" data-i18n="export.dlJson">⬇ JSON (v2)</button>
@@ -433,7 +433,7 @@
       <label for="importFile" data-i18n="import.fileLabel">選擇目標分類樹檔案（JSON / AI 輸出文字）</label>
       <input type="file" id="importFile" accept=".json,.txt,.md,application/json,text/plain">
       <label for="importJson" data-i18n="import.jsonLabel">或直接貼上／編輯 JSON（支援直接貼入 AI 回覆的整段文字與簡化 UUID 清單）</label>
-      <textarea id="importJson" class="ltr-iso" data-i18n-ph="import.jsonPlaceholder" placeholder='可直接貼入完整 Protocol v2 JSON，或直接貼上 AI 回覆的 ```json ... ```（channels 可直接填 ["uuid1","uuid2"]）'></textarea>
+      <textarea id="importJson" class="ltr-iso" dir="ltr" data-i18n-ph="import.jsonPlaceholder" placeholder='可直接貼入完整 Protocol v2 JSON，或直接貼上 AI 回覆的 ```json ... ```（channels 可直接填 ["uuid1","uuid2"]）'></textarea>
       <div class="dlrow" style="margin-block-start:8px">
         <button id="stripExamplesBtn" type="button" data-i18n="studio.stripExamplesBtn">🧹 一鍵清除 AI 虛構範例頻道</button>
       </div>
@@ -475,7 +475,7 @@
     <div class="msg" id="msg"></div>
     <div class="detailbox" id="detailbox" style="display:none">
       <div class="detailtitle" data-i18n="status.detailTitle">逐請求紀錄（最近 14 筆，僅存於本分頁工作階段）：</div>
-      <div class="prev ltr-iso" id="detail" style="max-height:180px"></div>
+      <div class="prev ltr-iso" id="detail" dir="ltr" style="max-height:180px"></div>
     </div>
     <p class="note" data-i18n="meta.privacyNote">帳號密碼僅存於目前瀏覽器分頁記憶體，絕不儲存或上傳至任何第三方代理；匯入前強制下載線上快照備份。</p>
   </div>
@@ -682,10 +682,19 @@ function digKey(obj, key) {
 const PREFERRED_LANGS = ['zh-Hant', 'zh-Hans', 'en', 'es', 'fr', 'de', 'ja', 'ko', 'ar', 'pt'];
 
 function populateLanguageSelect(selectEl, query, selectedCode, preferred) {
-  if (!selectEl) return;
+  if (!selectEl) return [];
   const list = TingLanguages.searchLanguages(query || '', preferred || PREFERRED_LANGS);
   const current = selectedCode || selectEl.value || 'zh-Hant';
   selectEl.textContent = '';
+  if (list.length === 0) {
+    const emptyOpt = document.createElement('option');
+    emptyOpt.value = '';
+    emptyOpt.disabled = true;
+    emptyOpt.textContent = '—';
+    selectEl.appendChild(emptyOpt);
+    selectEl.value = '';
+    return list;
+  }
   for (let i = 0; i < list.length; i++) {
     const lang = list[i];
     const opt = document.createElement('option');
@@ -695,27 +704,46 @@ function populateLanguageSelect(selectEl, query, selectedCode, preferred) {
   }
   if (list.some((x) => x.code === current)) {
     selectEl.value = current;
-  } else if (list.length > 0) {
+  } else {
     selectEl.value = list[0].code;
   }
+  return list;
+}
+
+function isExactLangMatch(lang, rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  if (!q || !lang) return false;
+  const qNorm = q.replace(/_/g, '-');
+  return lang.code.toLowerCase() === qNorm ||
+    lang.gtCode.toLowerCase() === qNorm ||
+    lang.en.toLowerCase() === q ||
+    lang.native.toLowerCase() === q ||
+    lang.aliases.some((a) => a.toLowerCase() === qNorm);
 }
 
 function bindLanguageCombobox(searchId, selectId, defaultCode, onChange) {
   const searchEl = $(searchId);
   const selectEl = $(selectId);
   if (!selectEl) return;
-  populateLanguageSelect(selectEl, '', defaultCode, PREFERRED_LANGS);
+  let activeCode = defaultCode || 'zh-Hant';
+  populateLanguageSelect(selectEl, '', activeCode, PREFERRED_LANGS);
   if (searchEl) {
     searchEl.addEventListener('input', () => {
-      const prev = selectEl.value;
-      populateLanguageSelect(selectEl, searchEl.value, prev, PREFERRED_LANGS);
-      if (typeof onChange === 'function' && selectEl.value && selectEl.value !== prev) {
-        onChange(selectEl.value);
+      const q = String(searchEl.value || '').trim();
+      const list = populateLanguageSelect(selectEl, q, activeCode, PREFERRED_LANGS);
+      if (typeof onChange === 'function' && q && list.length > 0 && selectEl.value && selectEl.value !== activeCode) {
+        if (list.length === 1 || isExactLangMatch(list[0], q)) {
+          activeCode = selectEl.value;
+          onChange(activeCode);
+        }
       }
     });
   }
   selectEl.addEventListener('change', () => {
-    if (typeof onChange === 'function') onChange(selectEl.value);
+    if (selectEl.value) {
+      activeCode = selectEl.value;
+      if (typeof onChange === 'function') onChange(activeCode);
+    }
   });
 }
 
@@ -750,11 +778,21 @@ function applyI18nToDom() {
   renderStarterTemplates();
   renderPlannerChipsAndIdeas();
   syncPlannerModeUi();
+  syncTranslateModeUi();
+  if (LAST_DOC) {
+    renderSmartShortcuts(LAST_DOC);
+    LAST_MD = TingProtocol.toMarkdown(LAST_DOC, { locale: CURRENT_UI_LOCALE });
+    const pv = LAST_MD.split('\n');
+    if ($('prev')) $('prev').textContent = pv.slice(0, 28).join('\n') + (pv.length > 28 ? '\n…' : '');
+  }
 }
 
+let _uiLocaleSeq = 0;
 async function setUiLocale(rawLocale) {
+  const seq = ++_uiLocaleSeq;
   const canon = TingLanguages.canonicalizeLocale(rawLocale) || 'zh-Hant';
   const res = await TingI18n.loadLocale(canon, LOCALE_BASE);
+  if (seq !== _uiLocaleSeq) return res;
   CURRENT_UI_LOCALE = canon;
   try {
     if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('ting_ui_lang', canon);
@@ -1639,7 +1677,8 @@ async function handleBrowserTranslate() {
   const includeChannelMeta = $('trIncludeMeta') ? Boolean($('trIncludeMeta').checked) : false;
   const targetLang = ($('trTargetLang') && $('trTargetLang').value) || 'en';
   const ast = TingTranslate.extractTranslationAst(src.doc, { preservePrefix, includeChannelMeta });
-  const r = await TingTranslate.translateViaBrowserApi(ast, CURRENT_UI_LOCALE, targetLang);
+  const detectedSrc = TingTranslate.detectAstSourceLanguage(ast, (src.doc && src.doc.lang) || CURRENT_UI_LOCALE);
+  const r = await TingTranslate.translateViaBrowserApi(ast, detectedSrc, targetLang);
   if (!r.ok) { say(r.error, 'warn'); return; }
   if ($('trTranslatedAst')) $('trTranslatedAst').value = JSON.stringify(r.items, null, 2);
   handleApplyTranslationAst(r.items);
@@ -1884,6 +1923,7 @@ function invalidateSession() {
   LAST_UPLOAD_UUIDS = null;
   LAST_UPLOADS_CHECKED = false;
   $('dlBackup').disabled = true;
+  syncTranslateModeUi();
   invalidatePreview();
 }
 function syncLangCustomUi() {

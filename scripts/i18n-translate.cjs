@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Langs = require('../lib/languages.cjs');
+const AI = require('../lib/ai-helper.cjs');
 const { checkLocales } = require('./i18n-check.cjs');
 
 const LOCALES_DIR = path.join(__dirname, '..', 'locales');
@@ -43,6 +44,7 @@ function parseArgs(argv) {
     if (tok === '--base-url' && i + 1 < argv.length) { opts.baseUrl = argv[++i]; continue; }
     if (tok.startsWith('--base-url=')) { opts.baseUrl = tok.slice('--base-url='.length); continue; }
     if (tok === '--batch-size' && i + 1 < argv.length) { opts.batchSize = Number(argv[++i]) || 50; continue; }
+    if (tok.startsWith('--batch-size=')) { opts.batchSize = Number(tok.slice('--batch-size='.length)) || 50; continue; }
   }
   return opts;
 }
@@ -99,8 +101,9 @@ function planTranslation(opts) {
     const pendingKeys = [];
     for (const k of enKeys) {
       const missingVal = typeof existingObj[k] !== 'string' || !existingObj[k].trim();
-      const changedSrc = prevLocaleHashes[k] && prevLocaleHashes[k] !== currentHashes[k];
-      if (missingVal || changedSrc) {
+      const changedLocaleHash = prevLocaleHashes[k] && prevLocaleHashes[k] !== currentHashes[k];
+      const changedEnHash = savedHashes.en && savedHashes.en[k] && savedHashes.en[k] !== currentHashes[k];
+      if (missingVal || changedLocaleHash || changedEnHash) {
         pendingKeys.push(k);
       }
     }
@@ -148,7 +151,9 @@ async function translateBatch(batchObj, lang, opts) {
     const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
       data.candidates[0].content.parts && data.candidates[0].content.parts[0] &&
       data.candidates[0].content.parts[0].text;
-    return JSON.parse(String(raw || '').trim());
+    const parsed = AI.extractJsonText(String(raw || '').trim());
+    if (!parsed.ok) throw new Error('Gemini API returned invalid JSON: ' + parsed.error);
+    return parsed.data;
   }
 
   const apiKey = process.env.OPENAI_API_KEY;
@@ -173,7 +178,9 @@ async function translateBatch(batchObj, lang, opts) {
   if (!res.ok) throw new Error('OpenAI-compatible API HTTP ' + res.status);
   const data = await res.json();
   const raw = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-  return JSON.parse(String(raw || '').trim());
+  const parsed = AI.extractJsonText(String(raw || '').trim());
+  if (!parsed.ok) throw new Error('OpenAI-compatible API returned invalid JSON: ' + parsed.error);
+  return parsed.data;
 }
 
 async function run(argv) {

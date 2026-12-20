@@ -124,6 +124,29 @@ function checkLocales(localesDir) {
     }
   }
 
+  // When checking repo locales, also verify every data-i18n / tr('...') key in template.html & protocol.cjs exists in en.json
+  if (!localesDir) {
+    const repoRoot = path.join(__dirname, '..');
+    const enKeySet = new Set(enKeys);
+    const tplPath = path.join(repoRoot, 'web-src', 'template.html');
+    if (fs.existsSync(tplPath)) {
+      const tpl = fs.readFileSync(tplPath, 'utf8');
+      for (const m of tpl.matchAll(/data-i18n(?:-ph)?="([^"]+)"/g)) {
+        if (!enKeySet.has(m[1])) errors.push(`web-src/template.html: missing i18n key "${m[1]}" in locales/en.json`);
+      }
+      for (const m of tpl.matchAll(/\btr\(\s*'([^']+)'/g)) {
+        if (!enKeySet.has(m[1])) errors.push(`web-src/template.html: missing tr() key "${m[1]}" in locales/en.json`);
+      }
+    }
+    const protoPath = path.join(repoRoot, 'lib', 'protocol.cjs');
+    if (fs.existsSync(protoPath)) {
+      const proto = fs.readFileSync(protoPath, 'utf8');
+      for (const m of proto.matchAll(/\btr\(\s*'([^']+)'/g)) {
+        if (!enKeySet.has(m[1])) errors.push(`lib/protocol.cjs: missing tr() key "${m[1]}" in locales/en.json`);
+      }
+    }
+  }
+
   return {
     ok: errors.length === 0,
     errors,

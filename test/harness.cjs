@@ -603,6 +603,14 @@ try {
     if (!els.tabExportBtn.textContent.includes(expectedTab)) fail(`${loc} 分頁標題未更新: ${els.tabExportBtn.textContent}`);
   }
   // Test RTL Arabic (ungenerated lazy locale -> falls back to en text while setting dir="rtl")
+  // First verify an ambiguous 1-letter query ("s") does NOT thrash UI away from zh-Hans
+  els.uiLangSearch.value = 's';
+  els.uiLangSearch._handlers.input();
+  await new Promise((r) => setTimeout(r, 20));
+  if (sandbox.document.documentElement.lang !== 'zh-Hans') {
+    fail('模糊單字元搜尋不應誤切換 UI 語系: ' + sandbox.document.documentElement.lang);
+  }
+  // Exact native search ("العربية") switches immediately to RTL ar
   els.uiLangSearch.value = 'العربية';
   els.uiLangSearch._handlers.input();
   await new Promise((r) => setTimeout(r, 20));
@@ -611,9 +619,13 @@ try {
     fail(`RTL ar 切換異常: lang=${sandbox.document.documentElement.lang}, dir=${sandbox.document.documentElement.dir}`);
   }
   if (els.uiLangNotice.style.display !== 'block') fail('未翻譯語系未顯示 fallback 提示');
-  // Switch back to zh-Hant
+  // Zero-match search ("zzz-none") + clearing search must preserve active "ar" instead of resetting to zh-Hant
+  els.uiLangSearch.value = 'zzz-none';
+  els.uiLangSearch._handlers.input();
   els.uiLangSearch.value = '';
   els.uiLangSearch._handlers.input();
+  if (els.uiLangSelect.value !== 'ar') fail('清空無結果搜尋後應保留原選中語系 ar，實際: ' + els.uiLangSelect.value);
+  // Switch back to zh-Hant
   els.uiLangSelect.value = 'zh-Hant';
   els.uiLangSelect._handlers.change();
   await new Promise((r) => setTimeout(r, 20));

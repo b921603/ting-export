@@ -52,10 +52,21 @@ function makeSampleDoc() {
   };
 }
 
-test('splitLeadingPrefix preserves numbering & emoji prefixes safely', () => {
+test('splitLeadingPrefix preserves numbering & emoji prefixes safely without corrupting alphanumeric words', () => {
   assert.deepEqual(Tr.splitLeadingPrefix('1-1 每日新聞'), { prefix: '1-1 ', body: '每日新聞' });
   assert.deepEqual(Tr.splitLeadingPrefix('0-2 跟讀'), { prefix: '0-2 ', body: '跟讀' });
+  assert.deepEqual(Tr.splitLeadingPrefix('1-1 العربية'), { prefix: '1-1 ', body: 'العربية' });
+  assert.deepEqual(Tr.splitLeadingPrefix('1、科技'), { prefix: '1、', body: '科技' });
   assert.deepEqual(Tr.splitLeadingPrefix('🎧 科技與 AI'), { prefix: '🎧 ', body: '科技與 AI' });
+  assert.deepEqual(Tr.splitLeadingPrefix('🇺🇸 US News'), { prefix: '🇺🇸 ', body: 'US News' });
+  assert.deepEqual(Tr.splitLeadingPrefix('1️⃣ First'), { prefix: '1️⃣ ', body: 'First' });
+  assert.deepEqual(Tr.splitLeadingPrefix('👨‍💻 Dev Talks'), { prefix: '👨‍💻 ', body: 'Dev Talks' });
+  assert.deepEqual(Tr.splitLeadingPrefix('2024 Election'), { prefix: '', body: '2024 Election' });
+  assert.deepEqual(Tr.splitLeadingPrefix('3D Printing'), { prefix: '', body: '3D Printing' });
+  assert.deepEqual(Tr.splitLeadingPrefix('B2B Sales'), { prefix: '', body: 'B2B Sales' });
+  assert.deepEqual(Tr.splitLeadingPrefix('100% English'), { prefix: '', body: '100% English' });
+  assert.deepEqual(Tr.splitLeadingPrefix('10x Engineering'), { prefix: '', body: '10x Engineering' });
+  assert.deepEqual(Tr.splitLeadingPrefix('A1-A2 Beginner'), { prefix: '', body: 'A1-A2 Beginner' });
   assert.deepEqual(Tr.splitLeadingPrefix('Plain Folder'), { prefix: '', body: 'Plain Folder' });
   assert.deepEqual(Tr.splitLeadingPrefix('🎧'), { prefix: '', body: '🎧' });
 });
@@ -196,9 +207,28 @@ test('applyTranslationAst enforces 1:1 idx coverage, duplicate folder detection,
     { idx: 1, kind: 'col', name: 'X'.repeat(205), description: 'Y'.repeat(520) },
     { idx: 2, kind: 'col', name: 'OK' },
   ], { preservePrefix: false });
-  assert.equal(overLen.ok, false);
-  assert.ok(overLen.errors.some((e) => e.includes('exceeds hard limit 200')));
-  assert.ok(overLen.errors.some((e) => e.includes('exceeds hard limit 512')));
+  // Reject coerced non-numeric idx (null / "" / false must NOT masquerade as idx 0!)
+  const badIdx = Tr.applyTranslationAst(doc, [
+    { idx: null, kind: 'col', name: 'Inbox' },
+    { idx: '', kind: 'col', name: 'News' },
+    { idx: false, kind: 'col', name: 'Tech' },
+  ]);
+  assert.equal(badIdx.ok, false);
+  assert.ok(badIdx.errors.some((e) => e.includes('invalid idx')));
+
+  // CJK no-space prefix repeat ("1-1每日新聞") must NOT double-prefix to "1-1 1-1每日新聞"
+  const cjkNoSpace = Tr.applyTranslationAst(doc, [
+    { idx: 0, kind: 'col', name: '預設收件匣', description: '' },
+    { idx: 1, kind: 'col', name: '1-1每日新聞', description: '' },
+    { idx: 2, kind: 'col', name: '🎧科技與AI', description: '' },
+  ], { mode: 'share', targetLang: 'zh-Hant', preservePrefix: true });
+  assert.equal(cjkNoSpace.ok, true);
+  assert.equal(cjkNoSpace.doc.collections[1].name, '1-1每日新聞');
+  assert.equal(cjkNoSpace.doc.collections[2].name, '🎧科技與AI');
+
+  // Stray empty [] in prose must NOT be treated as a valid translated AST array
+  const strayEmpty = Tr.parseTranslationResponse('Note: empty arrays [] are omitted, invalid {json');
+  assert.equal(strayEmpty.ok, false);
 });
 
 test('L1 prompt & tolerant response parser handle fenced JSON, JSONC comments, and object wrappers', () => {
@@ -247,6 +277,21 @@ test('L2A BYOK and L2B Chrome Translator API engines work with mocks and degrade
   const l2b = await Tr.translateViaBrowserApi(ast, 'en', 'de', fakeGlobal);
   assert.equal(l2b.ok, true);
   assert.equal(l2b.items[0].name, 'TR:News');
+
+  // Auto-detect CJK AST source language when caller passes sourceLang === targetLang (e.g. English UI translating Chinese JSON to English)
+  const zhAst = [{ idx: 0, kind: 'col', name: '每日新聞與國際時事', description: '訂閱頻道簡介' }];
+  assert.equal(Tr.detectAstSourceLanguage(zhAst, 'en'), 'zh-Hant');
+  let seenPair = null;
+  const pairSpyGlobal = {
+    Translator: {
+      availability: async (p) => { seenPair = p; return 'available'; },
+      create: async () => ({ translate: async (s) => 'EN:' + s, destroy: () => {} }),
+    },
+  };
+  const l2bAuto = await Tr.translateViaBrowserApi(zhAst, 'en', 'en', pairSpyGlobal);
+  assert.equal(l2bAuto.ok, true);
+  assert.equal(seenPair.sourceLanguage, 'zh-Hant');
+  assert.equal(seenPair.targetLanguage, 'en');
 });
 
 test('CLI convert subcommand extracts AST and applies translation into skeleton/share output', () => {

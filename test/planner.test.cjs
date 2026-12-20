@@ -19,10 +19,14 @@ test('all 4 zero-AI starter templates have exact counts, empty channels, <=450 d
       const doc = Planner.getStarterTemplate(id, { lang: 'es', uiLocale });
       assert.ok(doc, `missing template ${id}`);
       assert.equal(doc.lang, 'es');
+      if (uiLocale === 'en') {
+        assert.ok(!/[\u4E00-\u9FFF]/.test(doc.label), `expected localized English label, got ${doc.label}`);
+      }
       assert.equal(doc.collections.length, count, `${id} count mismatch`);
       assert.equal(doc.collections[0].is_default, true);
       for (const c of doc.collections) {
         assert.deepEqual(c.channels, []);
+        assert.ok(!c.name.includes('溝通訊'), `typo found in ${c.name}`);
         assert.ok(c.description.length <= 450, `${id} "${c.name}" desc > 450 (${c.description.length})`);
       }
       const norm = P.normalizeDesiredDocument(doc);
@@ -47,6 +51,7 @@ test('buildBlueprintPrompt supports all 249 languages, enforces channels: [], In
   assert.equal(res.outputLanguage.code, 'ar');
   assert.ok(res.prompt.includes('Arabic'));
   assert.ok(res.prompt.includes('العربية'));
+  assert.ok(!res.prompt.includes('{{OUTPUT_LANGUAGE}}'), 'rendered prompt must not leak raw {{OUTPUT_LANGUAGE}} placeholder');
   assert.ok(res.prompt.includes('"channels": []'));
   assert.ok(res.prompt.includes('Include:'));
   assert.ok(res.prompt.includes('Exclude:'));
@@ -137,6 +142,12 @@ test('buildInboxTriagePrompt packs ONLY folder rule table + inbox channels, and 
   assert.deepEqual(techCol.channels.map((x) => x.uuid), ['old-organized-2', 'new-1']);
   assert.deepEqual(defCol.channels.map((x) => x.uuid), ['new-2', 'new-3']);
   assert.equal(P.normalizeDesiredDocument(merged.doc).ok, true);
+
+  // Also accept keep_in_inbox-only payload when AI decides nothing should move out of inbox
+  const keepOnly = Planner.applyInboxTriageResult(liveDoc, JSON.stringify({ keep_in_inbox: ['new-1', 'new-2', 'new-3'] }));
+  assert.equal(keepOnly.ok, true, keepOnly.errors.join('; '));
+  assert.equal(keepOnly.placedCount, 0);
+  assert.equal(keepOnly.keptInInboxCount, 3);
 });
 
 test('stripExampleChannels strips AI-fabricated channels on 0-sub blueprint and preserves live subscriptions', () => {

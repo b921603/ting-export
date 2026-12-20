@@ -65,6 +65,29 @@ test('loadLocale lazy-loads via fetch, caches in memory, and falls back graceful
   const koRes = await I18n.loadLocale('ko', '', null);
   assert.equal(koRes.fallback, true);
   assert.equal(koRes.dir, 'ltr');
+
+  // Transient 503 error must NOT permanently poison the cache (next retry succeeds)
+  let transientAttempts = 0;
+  const transientFetch = async () => {
+    transientAttempts++;
+    if (transientAttempts === 1) return { status: 503, text: async () => 'unavailable' };
+    return { status: 200, text: async () => JSON.stringify({ 'tabs.export': '내보내기' }) };
+  };
+  const koFail = await I18n.loadLocale('ko', 'https://host-a.test/locales', transientFetch);
+  assert.equal(koFail.fallback, true);
+  const koOk = await I18n.loadLocale('ko', 'https://host-a.test/locales', transientFetch);
+  assert.equal(koOk.loaded, true);
+  assert.equal(I18n.t('ko', 'tabs.export'), '내보내기');
+
+  // 404 on host A must NOT poison host B
+  const vi404 = await I18n.loadLocale('vi', 'https://host-a.test/locales', async () => ({ status: 404, text: async () => 'nope' }));
+  assert.equal(vi404.fallback, true);
+  const viHostB = await I18n.loadLocale('vi', 'https://host-b.test/locales', async () => ({
+    status: 200, text: async () => JSON.stringify({ 'tabs.export': 'Xuất bản sao lưu' }),
+  }));
+  assert.equal(viHostB.loaded, true);
+  assert.equal(I18n.t('vi', 'tabs.export'), 'Xuất bản sao lưu');
+
   I18n.clearLazyCache();
 });
 
@@ -81,26 +104,29 @@ test('toMarkdown(doc, opts) defaults to zh-Hant for backwards compat and localiz
     lang: 'en',
     account: 'ab***yz',
     collections: [
-      { id: 'c1', name: '1-1 News', is_default: false, description: 'Daily world news', channels: [{ uuid: 'u1', item_type: 1, title: 'BBC News' }] },
+      { id: 'c1', name: '1-1 News', is_default: false, description: 'Daily world news', channels: [{ uuid: 'u1', item_type: 1, title: 'BBC News', tags: ['World', 'Daily'] }] },
     ],
   });
   const mdDefault = P.toMarkdown(doc);
-  assert.ok(mdDefault.includes('訂閱頻道與收藏夾分類樹'));
+  assert.ok(mdDefault.includes('# 英語聽力 — 訂閱頻道與收藏夾分類樹'));
   assert.ok(mdDefault.includes('## 【1-1 News】（1 頻道）'));
+  assert.ok(mdDefault.includes('〔World、Daily〕'));
 
   const mdEn = P.toMarkdown(doc, { locale: 'en' });
+  assert.ok(mdEn.includes('English Listening') && !mdEn.includes('英語聽力'));
   assert.ok(mdEn.includes('Subscription Channels & Collection Tree'));
   assert.ok(mdEn.includes('## [1-1 News] (1 channels)'));
+  assert.ok(mdEn.includes('[World, Daily]'));
 
   const mdEs = P.toMarkdown(doc, { locale: 'es' });
-  assert.ok(mdEs.includes('Canales suscritos y árbol de carpetas'));
+  assert.ok(mdEs.includes('Canales suscritos y árbol de carpetas') && !mdEs.includes('英語聽力'));
   assert.ok(mdEs.includes('## [1-1 News] (1 canales)'));
 
   const mdFr = P.toMarkdown(doc, { locale: 'fr' });
-  assert.ok(mdFr.includes('Chaînes abonnées et arborescence'));
+  assert.ok(mdFr.includes('Chaînes abonnées et arborescence') && !mdFr.includes('英語聽力'));
 
   const mdDe = P.toMarkdown(doc, { locale: 'de' });
-  assert.ok(mdDe.includes('Abonnierte Kanäle & Ordnerstruktur'));
+  assert.ok(mdDe.includes('Abonnierte Kanäle & Ordnerstruktur') && !mdDe.includes('英語聽力'));
 });
 
 test('i18n-check validates repo locales cleanly and rejects missing keys, placeholder mismatches, XSS, and forbidden strings', () => {
